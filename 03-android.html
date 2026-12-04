@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Android nativo · Aplicaciones móviles · Aplicaciones móviles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se construye una app para el teléfono: nativa, multiplataforma, híbrida o PWA, con su ciclo de vida, sus datos sin conexión, sus patrones de arquitectura, su seguridad y el camino hasta la tienda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="android">
+<header class="topbar"><a class="brand" href="index.html">Aplicaciones <b>móviles</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 03 DE 11</span><h1>Android nativo: Kotlin y Jetpack Compose</h1><p class="lede">Esteban Arango ya tiene la pantalla de la tienda en iOS; ahora la quiere en Android, con las mismas dos vistas: la lista de productos y el pedido 59521 de Renata Ortiz. Este capítulo recorre lo justo para escribirla: Android Studio, el emulador y la fragmentación; el Kotlin que hace falta para leerla, con su seguridad frente a null en el tipo; las corrutinas y Flow, que esperan a la red sin congelar la pantalla; y Jetpack Compose, donde la interfaz es una función del estado y solo se vuelve a dibujar lo que cambió. El código se compila y se corre de verdad, y la pantalla consume la API de pedidos con su sobre data y su traceId.</p></header>
+<section><h2>Android Studio, el emulador y la fragmentación de versiones y dispositivos</h2><div class="prose"><p>Esteban Arango, el desarrollador móvil de Tienda Ejemplo, terminó en el <a href="02-ios.html">capítulo 2</a> la pantalla de la tienda para iOS. La segunda mitad de los clientes usa Android, y la pantalla tiene que ser la misma: la lista de productos que manda la API de Diego Paz y el detalle del pedido 59521 de Renata Ortiz, entregado, con su reloj de pared, sus dos parlantes y su total de 173,70 USD. Lo que cambia es el taller.</p></div><div class="analogia"><b>Imagínalo así</b><p>Abrir una panadería en otro país: la receta es la misma, pero el horno, las medidas y los inspectores son otros. En iOS hay un solo fabricante de hornos y pocos modelos. En Android hay cientos de fabricantes, cada uno con su versión del horno, y tu pan tiene que salir bien en todos, desde el último modelo hasta uno de hace ocho años.</p></div><div class="prose"><p>El taller de Android es <b>Android Studio</b>, el <b>entorno de desarrollo integrado</b> (<i>integrated development environment</i>, IDE) oficial de Google, construido sobre IntelliJ IDEA de JetBrains, la misma empresa que creó Kotlin. Es gratuito, corre en Windows, macOS y Linux, y en diciembre de 2026 su versión estable es <b>Android Studio Rabbit 2</b> (2026.2.2). Trae el <b>SDK de Android</b> (<i>Software Development Kit</i>, el conjunto de bibliotecas y herramientas de cada versión del sistema), el editor con vista previa de las pantallas y el <b>emulador</b> (<i>Android Emulator</i>), que corre un teléfono virtual en tu computadora. Cada teléfono virtual es un <b>AVD</b> (<i>Android Virtual Device</i>, dispositivo virtual de Android): eliges el tamaño de pantalla y la versión del sistema, y lo arrancas como si fuera real, con su modo avión, su rotación y su GPS simulado.</p><p>A diferencia de Xcode, Android Studio no te pide una cuenta para compilar ni para instalar la app en tu propio teléfono: basta activar las opciones de desarrollador y conectarlo por USB o por wifi. La cuenta llega al publicar: Google Play pide una <b>cuenta de desarrollador</b> con una cuota de registro única de 25 USD, según la Ayuda de Play Console. Firmar la app y el viaje a la tienda son del <a href="10-pruebas-y-publicacion.html">capítulo 10</a>.</p><p>Por debajo, Android Studio usa <b>Gradle</b> (<i>Gradle build tool</i>), la herramienta que descarga las dependencias, compila y empaqueta. El recorrido de tu código hasta el teléfono tiene varias estaciones:</p></div><figure class="fig fig-arquitectura" id="03-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="De los archivos de Kotlin al teléfono. A la izquierda, lo que escribe el desarrollador: archivos .kt con las funciones de Compose, los recursos y el manifiesto con el identificador com.ejemplo.tienda. En el centro, Gradle, dentro de Android Studio, los pasa por cuatro estaciones: el compilador de Kotlin con el complemento de Compose produce archivos .class; D8, o R8 que además reduce el código, los convierte en bytecode DEX; AAPT2 compila los recursos; y el empaquetador arma y firma un APK o un AAB. A la derecha, dos destinos: el APK va al emulador o a un teléfono conectado con adb, donde ART ejecuta el DEX; el AAB va a Google Play, que arma un APK a la medida de cada teléfono. Abajo, la base: el SDK de Android y el JDK.">
+<defs>
+<marker id="f03d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="95" y="30" class="t t-xs t-m" text-anchor="middle">LO QUE ESCRIBES</text>
+<rect x="20" y="48" width="150" height="70" rx="10" class="c-apl"/>
+<text x="95" y="74" class="t t-b t-mono" text-anchor="middle">*.kt</text>
+<text x="95" y="92" class="t t-s" text-anchor="middle">Kotlin y las</text>
+<text x="95" y="106" class="t t-s" text-anchor="middle">funciones de Compose</text>
+<rect x="20" y="138" width="150" height="70" rx="10" class="caja"/>
+<text x="95" y="164" class="t t-b" text-anchor="middle">Recursos</text>
+<text x="95" y="182" class="t t-s t-mono" text-anchor="middle">res/</text>
+<text x="95" y="196" class="t t-s" text-anchor="middle">textos, íconos, colores</text>
+<rect x="20" y="228" width="150" height="70" rx="10" class="caja"/>
+<text x="95" y="254" class="t t-b" text-anchor="middle">Manifiesto</text>
+<text x="95" y="272" class="t t-s t-mono" text-anchor="middle">com.ejemplo.tienda</text>
+<text x="95" y="286" class="t t-s" text-anchor="middle">permisos, pantallas</text>
+<rect x="200" y="40" width="450" height="270" rx="12" class="d-sis"/>
+<text x="216" y="60" class="t t-xs k-sis">GRADLE, DESDE ANDROID STUDIO</text>
+<rect x="216" y="74" width="196" height="76" rx="10" class="caja"/>
+<text x="314" y="96" class="t t-s t-m" text-anchor="middle">① compilar</text>
+<text x="314" y="116" class="t t-b" text-anchor="middle">Kotlin + Compose</text>
+<text x="314" y="136" class="t t-s t-mono" text-anchor="middle">.kt → .class</text>
+<rect x="438" y="74" width="196" height="76" rx="10" class="caja"/>
+<text x="536" y="96" class="t t-s t-m" text-anchor="middle">② convertir</text>
+<text x="536" y="116" class="t t-b" text-anchor="middle">D8 (o R8, que reduce)</text>
+<text x="536" y="136" class="t t-s t-mono" text-anchor="middle">.class → classes.dex</text>
+<rect x="216" y="184" width="196" height="76" rx="10" class="caja"/>
+<text x="314" y="206" class="t t-s t-m" text-anchor="middle">③ compilar recursos</text>
+<text x="314" y="226" class="t t-b" text-anchor="middle">AAPT2</text>
+<text x="314" y="246" class="t t-s" text-anchor="middle">XML e imágenes → binario</text>
+<rect x="438" y="184" width="196" height="76" rx="10" class="c-tra"/>
+<text x="536" y="206" class="t t-s t-m" text-anchor="middle">④ empaquetar y firmar</text>
+<text x="536" y="226" class="t t-b" text-anchor="middle">APK o AAB</text>
+<text x="536" y="246" class="t t-s" text-anchor="middle">un zip con la firma</text>
+<text x="425" y="292" class="t t-s t-m" text-anchor="middle">compileSdk 36 · minSdk 24 · targetSdk 36</text>
+<path d="M170 83H214" class="ln" marker-end="url(#f03d1-a)"/>
+<path d="M170 173C190 173 196 210 214 214" class="ln" marker-end="url(#f03d1-a)"/>
+<path d="M170 263C190 263 196 236 214 232" class="ln" marker-end="url(#f03d1-a)"/>
+<path d="M412 112H436" class="ln" marker-end="url(#f03d1-a)"/>
+<path d="M536 150V182" class="ln" marker-end="url(#f03d1-a)"/>
+<path d="M412 222H436" class="ln" marker-end="url(#f03d1-a)"/>
+<text x="775" y="30" class="t t-xs t-m" text-anchor="middle">A DÓNDE VA</text>
+<rect x="680" y="48" width="200" height="110" rx="10" class="caja"/>
+<text x="780" y="72" class="t t-b" text-anchor="middle">APK de depuración</text>
+<text x="780" y="92" class="t t-s" text-anchor="middle">al emulador (AVD) o a tu</text>
+<text x="780" y="106" class="t t-s" text-anchor="middle">teléfono, con <tspan class="t-mono">adb install</tspan></text>
+<text x="780" y="132" class="t t-s t-m" text-anchor="middle">en el teléfono, ART</text>
+<text x="780" y="146" class="t t-s t-m" text-anchor="middle">ejecuta el DEX</text>
+<rect x="680" y="190" width="200" height="110" rx="10" class="c-tra"/>
+<text x="780" y="214" class="t t-b" text-anchor="middle">AAB a Google Play</text>
+<text x="780" y="234" class="t t-s" text-anchor="middle">la tienda lo parte y arma</text>
+<text x="780" y="248" class="t t-s" text-anchor="middle">un APK a la medida de cada</text>
+<text x="780" y="262" class="t t-s" text-anchor="middle">teléfono (idioma, pantalla,</text>
+<text x="780" y="276" class="t t-s" text-anchor="middle">procesador)</text>
+<path d="M634 210C656 210 656 110 678 104" class="ln" marker-end="url(#f03d1-a)"/>
+<path d="M634 236C656 236 660 244 678 244" class="ln" marker-end="url(#f03d1-a)"/>
+<rect x="20" y="326" width="860" height="38" rx="8" class="caja"/>
+<text x="450" y="350" class="t t-s t-m" text-anchor="middle">Debajo de todo: el SDK de Android (las bibliotecas de cada nivel de API) y un JDK. Android Studio los descarga y los mantiene.</text>
+</svg></div><figcaption><b>De los archivos de Kotlin al teléfono.</b> A la izquierda, lo que escribe Esteban: los archivos <code>.kt</code> (con las funciones de Compose), los recursos (textos, íconos) y el manifiesto con el identificador <code>com.ejemplo.tienda</code>. Gradle los toma y los pasa por cuatro estaciones: el compilador de Kotlin con el complemento de Compose produce archivos <code>.class</code>; D8 (o R8, que además reduce el código) los convierte en bytecode DEX; AAPT2 compila los recursos; y el empaquetador arma un APK para probar o un AAB para Google Play, firmado con una clave. A la derecha, dos destinos: el emulador o un teléfono conectado (con <code>adb</code>), y Google Play, que genera desde el AAB un APK a la medida de cada teléfono. Abajo, en el teléfono, ART ejecuta el DEX.</figcaption></figure><div class="prose"><p>Dos siglas de la figura vuelven en todo el curso. El <b>APK</b> (<i>Android Package</i>) es el archivo instalable, un zip con el código, los recursos y la firma. El <b>AAB</b> (<i>Android App Bundle</i>) es el formato que se sube a Google Play: la tienda lo parte y le entrega a cada teléfono solo lo que necesita (su idioma, su densidad de pantalla, su procesador). El código no es el de la JVM de una computadora sino bytecode <b>DEX</b> (<i>Dalvik Executable</i>), que ejecuta <b>ART</b> (<i>Android Runtime</i>), el entorno de ejecución de Android, que lo compila a código de máquina en el teléfono.</p><h3>La fragmentación</h3><p>Ahora el país de los cien hornos. La <b>fragmentación</b> (<i>fragmentation</i>) es la variedad de versiones de Android, fabricantes, tamaños de pantalla y potencias que conviven en la calle. Cada versión del sistema tiene un número entero, el <b>nivel de API</b> (<i>API level</i>): Android 7.0 es el 24 y Android 16 es el 36. Una app declara tres en su configuración:</p><ul><li><b><code>minSdk</code></b>, la versión más vieja donde se instala. Las bibliotecas de Jetpack (AndroidX) usan hoy un <code>minSdk</code> por omisión de 24, que según developer.android.com cubre al 99 % de los usuarios por los registros de Google Play, la misma cifra que muestra el asistente de proyecto nuevo de Android Studio. Es un punto de partida razonable para la app de la tienda.</li><li><b><code>targetSdk</code></b>, la versión para la que la probaste: el sistema activa los comportamientos nuevos solo si la app dice conocerlos. Google Play exige que las apps nuevas y las actualizaciones apunten a Android 16 (API 36) o más nuevo desde el 31 de agosto de 2026.</li><li><b><code>compileSdk</code></b>, el SDK contra el que se compila, normalmente el más nuevo.</li></ul><p>Cuántos teléfonos hay de cada versión cambia cada mes. La página de distribución de developer.android.com (con datos al 24 de noviembre de 2025) remite para el detalle a «Alcance y dispositivos» (<i>Reach and devices</i>) de Play Console, que muestra la distribución real de las instalaciones de tu app. Este capítulo no copia porcentajes: se miran ahí, con su fecha, el día que se decide.</p><p>La fragmentación también es de pantallas: teléfonos chicos, plegables, tabletas, letra agrandada. Por eso la interfaz no se dibuja en píxeles fijos sino en <b>dp</b> (<i>density-independent pixels</i>, píxeles independientes de la densidad), y por eso conviene probar en dos o tres AVD distintos. Y es de redes: el teléfono de Renata pasa del wifi de su casa a una red celular con más latencia, algo que se explica en <a href="https://aaramirez.github.io/telco/24-la-red-movil.html" target="_blank" rel="noopener">Cómo funciona un telco</a>.</p></div></section>
+<section><h2>Kotlin en lo justo: <code>val</code> y <code>var</code>, nulabilidad, clases de datos y funciones de extensión</h2><div class="prose"><p><b>Kotlin</b> es el lenguaje de JetBrains presentado en 2011, con la versión 1.0 en febrero de 2016. Google lo anunció como lenguaje oficial de Android en 2017, y desde 2019 Android es <i>Kotlin-first</i>: Jetpack, Compose, la documentación y los proyectos nuevos de Android Studio están pensados para Kotlin. La versión más reciente es la 2.5.0, del 2 de diciembre de 2026, según kotlinlang.org. Kotlin corre sobre la JVM y se mezcla con Java en el mismo proyecto, y además compila a JavaScript, a WebAssembly y a código nativo, la base de Kotlin Multiplatform del <a href="04-multiplataforma.html">capítulo 4</a>.</p><p>Si vienes de JavaScript, la mayor parte se lee sola. Esto es lo justo para la pantalla de la tienda.</p><p><b><code>val</code> y <code>var</code>.</b> <code>val</code> es como <code>const</code>: no se reasigna. <code>var</code> es como <code>let</code>. El tipo se infiere, y cuando se escribe va después del nombre: <code>val clienta: String = "Renata Ortiz"</code>. La regla de la casa es <code>val</code> siempre que se pueda.</p><p><b>Clases de datos.</b> Una <b>clase de datos</b> (<i>data class</i>) guarda valores y nada más, y el compilador le escribe <code>equals</code>, <code>hashCode</code>, <code>toString</code> y <code>copy</code>. Dos objetos con los mismos valores son iguales (<code>==</code>), y <code>copy</code> crea uno nuevo cambiando solo un campo. Es la forma natural de representar lo que llega de la API:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">data class Dinero(val monto: String, val moneda: String = "USD")</span>
+<span class="ln">data class Linea(val nombre: String, val cantidad: Int, val precioUnitario: Dinero)</span>
+<span class="ln">data class Pedido(</span>
+<span class="ln">    val pedidoId: Int,</span>
+<span class="ln">    val estado: String,</span>
+<span class="ln">    val lineas: List&lt;Linea&gt;,</span>
+<span class="ln">    val total: Dinero,</span>
+<span class="ln">    val enviadoEn: String? = null,   // el ? dice: puede no haber fecha de envío</span>
+<span class="ln">)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><b>Funciones de extensión.</b> Una <b>función de extensión</b> (<i>extension function</i>) agrega un método a un tipo que no es tuyo, sin heredar ni modificar la clase. Es azúcar sintáctica: por dentro es una función normal que recibe el objeto como primer parámetro.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">fun Dinero.comoTexto(): String = "${monto.replace('.', ',')} $moneda"</span>
+<span class="ln">// Dinero("173.70").comoTexto()  da  "173,70 USD"</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><h3>La nulabilidad: el <code>null</code> está en el tipo</h3><p>Aquí está la idea que más distingue a Kotlin. En JavaScript, <code>pedido.total</code> compila siempre y, si <code>pedido</code> es <code>null</code>, revienta al correr con <code>TypeError: Cannot read properties of null</code>. En Java pasa lo mismo con la famosa <code>NullPointerException</code>. Kotlin mueve esa pregunta del momento de correr al momento de compilar: la <b>nulabilidad</b> (<i>null safety</i>) es parte del tipo. <code>Pedido</code> nunca es <code>null</code>. <code>Pedido?</code> puede serlo, y el compilador no te deja usarlo como si no lo fuera.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">fun buscarPedido(id: Int): Pedido? = …   // 59521 existe; 99999 no</span>
+<span class="ln"></span>
+<span class="ln">val pedido = buscarPedido(99999)</span>
+<span class="ln">println(pedido.total)</span>
+<span class="ln">// error: unsafe call on receiver of nullable type 'Pedido?'. Consider using</span>
+<span class="ln">// a safe call '?.' or non-null asserted call '!!.'.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Ese mensaje es el que imprime de verdad <code>kotlinc</code> 2.5.0. Para usar un <code>Pedido?</code> hay que decidir qué pasa si es <code>null</code>, y Kotlin da cinco formas:</p></div><figure class="fig fig-esquema" id="03-diagrama-2"><div class="lienzo"><svg viewBox="0 0 920 400" style="min-width:780px" role="img" aria-label="Cinco formas de abrir un Pedido con signo de interrogación. Arriba, buscarPedido devuelve un Pedido que puede ser null: con el 59521 trae el pedido y con el 99999 viene vacío. Abajo, seis columnas con lo que da cada forma con el 59521 y con null. Llamada segura, pedido?.total: 173,70 USD o null. Operador Elvis, pedido?.total ?: no existe: 173,70 USD o no existe. Conversión inteligente, if pedido distinto de null: usa pedido.total dentro del bloque, o pasa al else. let: corre el bloque o no lo corre. Aserción, pedido!!.total: 173,70 USD o NullPointerException al correr, la única que puede fallar con la app abierta. Y en gris, pedido.total sin nada: no compila en ningún caso.">
+<defs>
+<marker id="f03d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="300" y="14" width="320" height="86" rx="10" class="c-apl"/>
+<text x="460" y="38" class="t t-b t-mono" text-anchor="middle">buscarPedido(id): Pedido?</text>
+<text x="460" y="62" class="t t-s" text-anchor="middle">con el 59521: el pedido de Renata</text>
+<text x="460" y="80" class="t t-s" text-anchor="middle">con el 99999: <tspan class="t-mono t-b">null</tspan> (no hay pedido)</text>
+<path d="M460 100V120H83V138" class="ln" marker-end="url(#f03d2-a)"/>
+<path d="M235 120V138M387 120V138M539 120V138M691 120V138" class="ln" marker-end="url(#f03d2-a)"/>
+<path d="M691 120H843V138" class="ln ln-d" marker-end="url(#f03d2-a)"/>
+<g>
+<rect x="9" y="140" width="146" height="196" rx="10" class="caja"/>
+<text x="82" y="162" class="t t-xs t-m" text-anchor="middle">LLAMADA SEGURA</text>
+<text x="82" y="190" class="t t-s t-mono t-b" text-anchor="middle">pedido?.total</text>
+<text x="82" y="228" class="t t-xs t-m" text-anchor="middle">CON EL 59521</text>
+<text x="82" y="246" class="t t-s" text-anchor="middle">173,70 USD</text>
+<text x="82" y="284" class="t t-xs t-m" text-anchor="middle">CON NULL</text>
+<text x="82" y="302" class="t t-s t-mono" text-anchor="middle">null</text>
+<text x="82" y="322" class="t t-s t-m" text-anchor="middle">tipo: Dinero?</text>
+</g>
+<g>
+<rect x="161" y="140" width="146" height="196" rx="10" class="caja"/>
+<text x="234" y="162" class="t t-xs t-m" text-anchor="middle">OPERADOR ELVIS</text>
+<text x="234" y="184" class="t t-s t-mono t-b" text-anchor="middle">pedido?.estado</text>
+<text x="234" y="200" class="t t-s t-mono t-b" text-anchor="middle">?: "no existe"</text>
+<text x="234" y="228" class="t t-xs t-m" text-anchor="middle">CON EL 59521</text>
+<text x="234" y="246" class="t t-s" text-anchor="middle">entregado</text>
+<text x="234" y="284" class="t t-xs t-m" text-anchor="middle">CON NULL</text>
+<text x="234" y="302" class="t t-s" text-anchor="middle">«no existe»</text>
+<text x="234" y="322" class="t t-s t-m" text-anchor="middle">tipo: String</text>
+</g>
+<g>
+<rect x="313" y="140" width="146" height="196" rx="10" class="caja"/>
+<text x="386" y="158" class="t t-xs t-m" text-anchor="middle">CONVERSIÓN</text>
+<text x="386" y="171" class="t t-xs t-m" text-anchor="middle">INTELIGENTE</text>
+<text x="386" y="192" class="t t-s t-mono t-b" text-anchor="middle">if (pedido != null)</text>
+<text x="386" y="228" class="t t-xs t-m" text-anchor="middle">CON EL 59521</text>
+<text x="386" y="246" class="t t-s" text-anchor="middle">dentro, pedido es</text>
+<text x="386" y="260" class="t t-s" text-anchor="middle">un Pedido</text>
+<text x="386" y="284" class="t t-xs t-m" text-anchor="middle">CON NULL</text>
+<text x="386" y="302" class="t t-s" text-anchor="middle">va al else</text>
+<text x="386" y="322" class="t t-s t-m" text-anchor="middle">sin operadores</text>
+</g>
+<g>
+<rect x="465" y="140" width="146" height="196" rx="10" class="caja"/>
+<text x="538" y="162" class="t t-xs t-m" text-anchor="middle">LET</text>
+<text x="538" y="190" class="t t-s t-mono t-b" text-anchor="middle">pedido?.let { … }</text>
+<text x="538" y="228" class="t t-xs t-m" text-anchor="middle">CON EL 59521</text>
+<text x="538" y="246" class="t t-s" text-anchor="middle">corre el bloque</text>
+<text x="538" y="260" class="t t-s" text-anchor="middle">con it = el pedido</text>
+<text x="538" y="284" class="t t-xs t-m" text-anchor="middle">CON NULL</text>
+<text x="538" y="302" class="t t-s" text-anchor="middle">no corre nada</text>
+<text x="538" y="322" class="t t-s t-m" text-anchor="middle">ojo: pantalla vacía</text>
+</g>
+<g>
+<rect x="617" y="140" width="146" height="196" rx="10" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="690" y="162" class="t t-xs k-warm" text-anchor="middle">ASERCIÓN</text>
+<text x="690" y="190" class="t t-s t-mono t-b" text-anchor="middle">pedido!!.total</text>
+<text x="690" y="228" class="t t-xs t-m" text-anchor="middle">CON EL 59521</text>
+<text x="690" y="246" class="t t-s" text-anchor="middle">173,70 USD</text>
+<text x="690" y="284" class="t t-xs t-m" text-anchor="middle">CON NULL</text>
+<text x="690" y="302" class="t t-s t-b k-warm" text-anchor="middle">NullPointerException</text>
+<text x="690" y="322" class="t t-s t-m" text-anchor="middle">falla al correr</text>
+</g>
+<g class="apagado">
+<rect x="769" y="140" width="146" height="196" rx="10" class="caja"/>
+<text x="842" y="162" class="t t-xs t-m" text-anchor="middle">SIN NADA</text>
+<text x="842" y="190" class="t t-s t-mono t-b" text-anchor="middle">pedido.total</text>
+<text x="842" y="228" class="t t-xs t-m" text-anchor="middle">CON EL 59521</text>
+<text x="842" y="246" class="t t-s" text-anchor="middle">no compila</text>
+<text x="842" y="284" class="t t-xs t-m" text-anchor="middle">CON NULL</text>
+<text x="842" y="302" class="t t-s" text-anchor="middle">no compila</text>
+<text x="842" y="322" class="t t-s t-m" text-anchor="middle">unsafe call</text>
+</g>
+<text x="460" y="368" class="t t-s t-m" text-anchor="middle">Las cuatro primeras deciden qué pasa con null y nunca fallan. !! promete que no hay null: si la promesa es falsa, la app se cierra.</text>
+<text x="460" y="386" class="t t-s t-m" text-anchor="middle">Sin nada, el compilador detiene la línea antes de que llegue al teléfono.</text>
+</svg></div><figcaption><b>Cinco formas de abrir un <code>Pedido?</code>.</b> Arriba, <code>buscarPedido(id)</code> devuelve un <code>Pedido?</code>: una caja que puede traer el pedido 59521 o estar vacía (<code>null</code>). Abajo, cinco caminos, cada uno con lo que da si hay pedido y si no. La <b>llamada segura</b> <code>pedido?.total</code> da el total o <code>null</code>. El <b>operador Elvis</b> <code>pedido?.estado ?: "no existe"</code> da el estado o un valor por omisión. La <b>conversión inteligente</b> <code>if (pedido != null)</code> deja usar <code>pedido</code> como <code>Pedido</code> dentro del bloque. <code>pedido?.let { … }</code> corre el bloque solo si hay pedido. Y la <b>aserción</b> <code>pedido!!.total</code>, en naranja, da el total o lanza <code>NullPointerException</code>: es la única que puede fallar al correr, y se escribe a propósito. A la derecha, en gris, <code>pedido.total</code> sin nada: no compila.</figcaption></figure><div class="prose"><p>La <b>conversión inteligente</b> (<i>smart cast</i>) es la más elegante: después de comprobar <code>if (pedido != null)</code>, el compilador sabe que dentro del bloque no lo es, y no pide nada más. El <b>operador Elvis</b> (<i>Elvis operator</i>) <code>?:</code>, llamado así por el copete que dibuja de lado, es el que más se usa en pantallas: «si no hay dato, muestra esto». Y <code>!!</code> existe para cuando sabes algo que el compilador no sabe; si te equivocas, la app se cierra. En una pantalla, casi nunca es la respuesta.</p></div><div class="lab" id="03-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>La nulabilidad de Kotlin: escribe una línea que pueda fallar con null y mira al compilador detenerla</h3></div><p class="hint">Elige qué pedido busca la pantalla (el 59521, que existe, o el 99999, que no) y cómo escribes la línea que muestra su total en <code>Text</code>. Mira primero al compilador: si la línea no compila, el teléfono ni siquiera recibe la app. Si compila, mira lo que muestra el teléfono, o cómo se cierra con <code>!!</code>. Abajo, la misma línea en JavaScript, que compila siempre y falla al correr. Los mensajes del compilador son los que imprime <code>kotlinc</code> 2.5.0; el teléfono y la compilación están simulados en JavaScript.</p><style>
+[id="03-lab-1"] .c3a-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:4px 0 6px}
+[id="03-lab-1"] .c3a-lineas{display:grid;gap:6px}
+[id="03-lab-1"] .c3a-lineas label{display:flex;gap:8px;align-items:flex-start;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);cursor:pointer}
+[id="03-lab-1"] .c3a-lineas label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+[id="03-lab-1"] .c3a-lineas input{margin-top:3px;accent-color:var(--accent);flex:none}
+[id="03-lab-1"] .c3a-lineas code{font-variant-ligatures:none;font:500 .78rem/1.45 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;background:none;padding:0}
+[id="03-lab-1"] .c3a-cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:12px}
+@media (max-width:760px){[id="03-lab-1"] .c3a-cols{grid-template-columns:1fr}}
+[id="03-lab-1"] pre.c3a-cod{font-variant-ligatures:none;margin:0;background:var(--paper);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .76rem/1.5 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+[id="03-lab-1"] pre.c3a-cod .err{color:var(--warm);font-weight:600}
+[id="03-lab-1"] pre.c3a-cod .ok{color:var(--good);font-weight:600}
+[id="03-lab-1"] pre.c3a-cod .sel{background:var(--accent-soft);border-radius:3px}
+[id="03-lab-1"] pre.c3a-cod .m{color:var(--muted)}
+[id="03-lab-1"] .c3a-tel{width:100%;max-width:300px;margin:0 auto;border:9px solid var(--ink);border-radius:30px;background:var(--card);min-height:430px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+[id="03-lab-1"] .c3a-barra{display:flex;justify-content:space-between;font:600 .68rem var(--f-mono);color:var(--muted);padding:6px 14px 2px}
+[id="03-lab-1"] .c3a-pant{flex:1;padding:10px 14px;display:flex;flex-direction:column;gap:8px;font:500 .88rem var(--f-body);color:var(--ink)}
+[id="03-lab-1"] .c3a-pant h4{margin:0;font:700 1.02rem var(--f-display)}
+[id="03-lab-1"] .c3a-pant .lin{font-size:.8rem;color:var(--muted)}
+[id="03-lab-1"] .c3a-total{font:700 1.05rem var(--f-display);border-top:1px solid var(--line);padding-top:8px}
+[id="03-lab-1"] .c3a-vacio{border:1.5px dashed var(--line);border-radius:8px;padding:14px;color:var(--muted);font-size:.82rem;text-align:center}
+[id="03-lab-1"] .c3a-gris{color:var(--muted);font-size:.84rem;text-align:center;margin:auto 0}
+[id="03-lab-1"] .c3a-choque{position:absolute;inset:0;background:color-mix(in srgb,var(--ink) 55%,transparent);display:flex;align-items:center;justify-content:center;padding:16px}
+[id="03-lab-1"] .c3a-dialogo{background:var(--card);border-radius:12px;padding:14px;font:500 .84rem var(--f-body);color:var(--ink);display:grid;gap:8px;max-width:240px}
+[id="03-lab-1"] .c3a-dialogo b{font-family:var(--f-display)}
+[id="03-lab-1"] .c3a-log{font:500 .68rem/1.4 var(--f-mono);color:var(--warm);overflow-wrap:anywhere}
+[id="03-lab-1"] .c3a-js{margin-top:10px}
+[id="03-lab-1"] .readout.c3a-txt{display:block;font-family:var(--f-body);line-height:1.55;white-space:normal}
+</style>
+<p class="hint">El compilador y el teléfono están <b>simulados en JavaScript</b>. Los mensajes de error son los que imprime de verdad <code>kotlinc</code> 2.5.0 con este mismo código, y los datos son los del pedido 59521 de la API del proyecto.</p>
+<span class="c3a-rot">Qué pedido busca la pantalla</span>
+<div class="btns" id="c3a-id" role="group" aria-label="Pedido que se busca">
+  <button type="button" data-v="59521" aria-pressed="true">59521 (existe)</button>
+  <button type="button" data-v="99999" aria-pressed="false">99999 (no existe: null)</button>
+</div>
+<span class="c3a-rot">Cómo escribes la línea que muestra el total</span>
+<div class="c3a-lineas" id="c3a-lineas" role="radiogroup" aria-label="Línea de Kotlin"></div>
+<div class="c3a-cols">
+  <div>
+    <span class="c3a-rot">El compilador (kotlinc 2.5.0, simulado)</span>
+    <pre class="c3a-cod" id="c3a-cod" aria-live="polite"></pre>
+    <div class="c3a-js">
+      <span class="c3a-rot">La misma idea en JavaScript</span>
+      <pre class="c3a-cod" id="c3a-js"></pre>
+    </div>
+  </div>
+  <div>
+    <span class="c3a-rot">El teléfono (simulado)</span>
+    <div class="c3a-tel" id="c3a-tel" aria-label="Teléfono simulado">
+      <div class="c3a-barra"><span>19:32</span><span>Tienda Ejemplo</span><span>▮▮▮ 80 %</span></div>
+      <div class="c3a-pant" id="c3a-pant"></div>
+    </div>
+  </div>
+</div>
+<div class="readout c3a-txt" id="c3a-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Compila Kotlin en tu computadora y lee la API de pedidos</h3></div><p>Vas a compilar con <code>kotlinc</code> dos archivos de Kotlin puro del proyecto: <code>Basicos.kt</code>, con todo lo de esta sección, y <code>LeerApi.kt</code>, que pide los productos y el pedido 59521 a la API con el cliente HTTP de Java. Necesitas Node 22.18 o más nuevo y un JDK (si <code>java -version</code> no responde, instala uno, por ejemplo el de Eclipse Temurin). Primero, en una terminal, descarga el proyecto y levanta la API:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Deja esa terminal abierta. En otra, desde <code>tienda-movil</code>, instala el compilador de Kotlin (en Windows, se descomprime dentro de la carpeta y vale solo para esa terminal), compila y corre:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o kotlin-compiler.zip https://github.com/JetBrains/kotlin/releases/download/v2.5.0/kotlin-compiler-2.5.0.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf kotlin-compiler.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>$env:Path = "$PWD\kotlinc\bin;" + $env:Path</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>kotlinc cap03_android/kotlin/Basicos.kt -include-runtime -d basicos.jar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>[Console]::OutputEncoding = [Text.Encoding]::UTF8</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>java "-Dstdout.encoding=UTF-8" -jar basicos.jar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>kotlinc cap03_android/kotlin/LeerApi.kt -include-runtime -d leerapi.jar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>java "-Dstdout.encoding=UTF-8" -jar leerapi.jar</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>brew install kotlin</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>kotlinc cap03_android/kotlin/Basicos.kt -include-runtime -d basicos.jar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>java -jar basicos.jar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>kotlinc cap03_android/kotlin/LeerApi.kt -include-runtime -d leerapi.jar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>java -jar leerapi.jar</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>sudo snap install --classic kotlin</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>kotlinc cap03_android/kotlin/Basicos.kt -include-runtime -d basicos.jar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>java -jar basicos.jar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>kotlinc cap03_android/kotlin/LeerApi.kt -include-runtime -d leerapi.jar</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>java -jar leerapi.jar</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Lee la salida de <code>basicos.jar</code> al lado de <code>Basicos.kt</code>: cada línea sale de una de las ideas de la sección.</span></li><li><span>Abre <code>Basicos.kt</code>, quita las barras <code>//</code> de la línea <code>// println(otro.total)</code> y vuelve a compilar.</span></li><li><span>Compara los <code>X-Trace-Id</code> que imprime <code>leerapi.jar</code> con los que anota la terminal de la API. Al terminar, detén la API con Ctrl+C.</span></li></ol><p><b>Qué observar:</b> cada compilación tarda unos segundos y no imprime nada si todo está bien. <code>basicos.jar</code> imprime, entre otras, <code>Total del 59521: 173,70 USD</code>, <code>Total del 99999: null</code>, <code>Estado del 99999: no existe</code> (el Elvis), <code>Linea(nombre=Parlante modelo D, cantidad=2, precioUnitario=Dinero(monto=79.90, moneda=USD))</code> (el <code>toString</code> de la clase de datos), <code>¿Iguales? true</code> y al final <code>otro!! lanzó NullPointerException</code>. Al quitar el comentario, <code>kotlinc</code> se niega a compilar con <code>unsafe call on receiver of nullable type 'Pedido?'</code> y no genera el jar. <code>leerapi.jar</code> imprime <code>GET /api/v1/productos → 200</code>, que el sobre empieza con <code>{"data":[</code> y que trae 10 productos, el pedido 59521 <code>entregado</code> con total <code>173.70 USD</code>, y para el 99999 <code>ErrorDeApi 404 pedido-no-encontrado: «No existe el pedido 99999.»</code> con un <code>traceId</code> de 16 caracteres: el mismo que anotó la terminal de la API para esa petición. Sin instalar nada, puedes pegar <code>Basicos.kt</code> entero en <a href="https://play.kotlinlang.org" target="_blank" rel="noopener">Kotlin Playground</a> y tocar «Run».</p></div></section>
+<section><h2>Corrutinas y <code>Flow</code></h2><div class="prose"><p>La pantalla de la tienda tiene que pedir dos cosas a la red, la lista de productos y el pedido 59521, y mientras tanto no puede congelarse. En Android, todo lo que se dibuja pasa por un solo hilo, el <b>hilo principal</b> (<i>main thread</i>). Si ese hilo se queda esperando la red, la pantalla no responde, y si pasan unos segundos el sistema muestra el aviso de «la app no responde» (<i>Application Not Responding</i>, ANR). En JavaScript resolviste esto con promesas y <code>async</code>/<code>await</code> (las explica el curso de <a href="https://aaramirez.github.io/javascript/temario.html" target="_blank" rel="noopener">JavaScript</a>). En Kotlin, con corrutinas.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un mesero con muchas mesas. No se queda parado junto a la cocina esperando un plato: toma el pedido, lo deja en la ventanilla y atiende otra mesa. Cuando el plato está listo, vuelve a esa mesa y sigue donde estaba. Una corrutina es ese pedido en curso; el mesero es el hilo, que nunca se queda quieto.</p></div><div class="prose"><p>Una <b>corrutina</b> (<i>coroutine</i>) es un trabajo que puede pausarse sin bloquear el hilo y retomarse después. Una <b>función de suspensión</b> (<i>suspending function</i>), marcada con <code>suspend</code>, es una función que puede pausar: <code>delay(300)</code>, una petición HTTP o una lectura de la base. Se parece a una función <code>async</code> de JavaScript, con una diferencia que se agradece: no hace falta escribir <code>await</code> en cada llamada; la suspensión se ve en el tipo.</p><p>Las corrutinas siempre viven dentro de un <b>alcance</b> (<i>CoroutineScope</i>). Es la regla de la <b>concurrencia estructurada</b> (<i>structured concurrency</i>): si el alcance se cancela, se cancelan todas sus corrutinas hijas, y un error en una hija sube al padre. En la app, el alcance es <code>viewModelScope</code>, que se cancela solo cuando la pantalla se va para siempre: ninguna petición queda huérfana escribiendo en una pantalla que ya no existe. Y cada corrutina corre en un <b>despachador</b> (<i>dispatcher</i>) que elige el hilo: <code>Dispatchers.Main</code> para tocar la interfaz, <code>Dispatchers.IO</code> para esperar la red o el disco.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">fun cargar(pedidoId: Int): Job = alcance.launch {      // empieza una corrutina</span>
+<span class="ln">    _estado.value = EstadoPantalla.Cargando</span>
+<span class="ln">    _estado.value = try {</span>
+<span class="ln">        coroutineScope {</span>
+<span class="ln">            val productos = async { ApiSimulada.productos() }    // las dos a la vez</span>
+<span class="ln">            val pedido = async { ApiSimulada.pedido(pedidoId) }</span>
+<span class="ln">            EstadoPantalla.Listo(productos.await(), pedido.await())</span>
+<span class="ln">        }</span>
+<span class="ln">    } catch (e: ErrorDeApi) {</span>
+<span class="ln">        EstadoPantalla.Error(e.message, e.traceId)</span>
+<span class="ln">    }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>launch</code> empieza una corrutina y no devuelve resultado; <code>async</code> empieza una que devuelve un valor futuro, que se espera con <code>await()</code>, como <code>Promise.all</code> cuando hay varias. Las dos peticiones salen juntas y la pantalla espera a la más lenta, no a la suma:</p></div><figure class="fig fig-flujo" id="03-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:760px" role="img" aria-label="Dos peticiones en paralelo sin congelar la pantalla. Cuatro participantes: el hilo principal, la corrutina del ViewModel, el despachador de entrada y salida y la API de pedidos. Paso 1: la pantalla aparece y el ViewModel lanza una corrutina en viewModelScope; el estado pasa a cargando. Paso 2: la corrutina abre dos async, GET productos y GET pedido 59521, en Dispatchers.IO. Paso 3: la corrutina se suspende y el hilo principal queda libre para dibujar y responder a toques. Paso 4: la lista de productos llega a los 300 milisegundos y el pedido a los 500, cada uno en su sobre data. Paso 5: la corrutina se retoma en el hilo principal y publica listo en el StateFlow; la pantalla se vuelve a dibujar. A la derecha: en serie la espera sería de unos 800 milisegundos; en paralelo, unos 500.">
+<defs>
+<marker id="f03d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f03d3-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker>
+<marker id="f03d3-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker>
+</defs>
+<rect x="30" y="16" width="150" height="48" rx="10" class="caja"/>
+<text x="105" y="37" class="t t-b" text-anchor="middle">Hilo principal</text>
+<text x="105" y="54" class="t t-s t-m" text-anchor="middle">dibuja la pantalla</text>
+<rect x="210" y="16" width="170" height="48" rx="10" class="c-apl"/>
+<text x="295" y="37" class="t t-b" text-anchor="middle">Corrutina</text>
+<text x="295" y="54" class="t t-s t-mono" text-anchor="middle">viewModelScope</text>
+<rect x="410" y="16" width="150" height="48" rx="10" class="caja"/>
+<text x="485" y="37" class="t t-b" text-anchor="middle">Dispatchers.IO</text>
+<text x="485" y="54" class="t t-s t-m" text-anchor="middle">espera la red</text>
+<rect x="590" y="16" width="150" height="48" rx="10" class="c-tra"/>
+<text x="665" y="37" class="t t-b" text-anchor="middle">API de pedidos</text>
+<text x="665" y="54" class="t t-s t-mono" text-anchor="middle">/api/v1</text>
+<path d="M105 64V440M295 64V440M485 64V440M665 64V440" class="vida"/>
+<path d="M105 96H292" class="ln s-apl" marker-end="url(#f03d3-b)"/>
+<text x="112" y="88" class="t t-s">① launch · estado = Cargando</text>
+<path d="M295 136H482" class="ln s-apl" marker-end="url(#f03d3-b)"/>
+<text x="302" y="128" class="t t-s">② async × 2</text>
+<path d="M485 156H662" class="ln s-tra" marker-end="url(#f03d3-c)"/>
+<text x="492" y="150" class="t t-s t-mono">GET /productos</text>
+<path d="M485 176H662" class="ln s-tra" marker-end="url(#f03d3-c)"/>
+<text x="492" y="192" class="t t-s t-mono">GET /pedidos/59521</text>
+<rect x="286" y="200" width="18" height="140" rx="4" style="fill:var(--accent-soft);stroke:var(--accent);stroke-dasharray:4 4"/>
+<text x="218" y="236" class="t t-s" text-anchor="end">③ se suspende:</text>
+<text x="218" y="252" class="t t-s" text-anchor="end">el hilo principal</text>
+<text x="218" y="268" class="t t-s" text-anchor="end">queda libre</text>
+<rect x="96" y="210" width="18" height="120" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="56" y="300" class="t t-xs t-m" text-anchor="middle" transform="rotate(-90 56 300)">TOCA Y DESPLAZA</text>
+<path d="M662 236H488" class="ln s-tra" marker-end="url(#f03d3-c)"/>
+<text x="655" y="228" class="t t-s" text-anchor="end">④ 300 ms · { data: [10 productos] }</text>
+<path d="M662 300H488" class="ln s-tra" marker-end="url(#f03d3-c)"/>
+<text x="655" y="292" class="t t-s" text-anchor="end">500 ms · { data: pedido 59521 }</text>
+<path d="M482 330H298" class="ln" marker-end="url(#f03d3-a)"/>
+<text x="476" y="322" class="t t-s t-m" text-anchor="end">await() · await()</text>
+<path d="M292 384H108" class="ln s-apl" marker-end="url(#f03d3-b)"/>
+<text x="286" y="376" class="t t-s" text-anchor="end">⑤ estado = Listo (StateFlow)</text>
+<text x="112" y="410" class="t t-s">la pantalla se recompone con los productos y el pedido</text>
+<rect x="770" y="96" width="110" height="128" rx="8" class="caja"/>
+<text x="825" y="116" class="t t-xs t-m" text-anchor="middle">EN SERIE</text>
+<rect x="785" y="128" width="30" height="48" rx="3" class="c-tra"/>
+<rect x="785" y="176" width="30" height="40" rx="3" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="822" y="156" class="t t-s">300</text>
+<text x="822" y="200" class="t t-s">+500</text>
+<text x="825" y="242" class="t t-b" text-anchor="middle">≈ 800 ms</text>
+<rect x="770" y="262" width="110" height="128" rx="8" class="caja"/>
+<text x="825" y="282" class="t t-xs t-m" text-anchor="middle">EN PARALELO</text>
+<rect x="785" y="294" width="22" height="48" rx="3" class="c-tra"/>
+<rect x="811" y="294" width="22" height="80" rx="3" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="838" y="340" class="t t-s">500</text>
+<text x="825" y="408" class="t t-b" text-anchor="middle">≈ 500 ms</text>
+<text x="450" y="460" class="t t-s t-m" text-anchor="middle">Los tiempos son los de la API simulada de Corrutinas.kt, medidos en esta máquina y en Kotlin Playground.</text>
+</svg></div><figcaption><b>Dos peticiones en paralelo sin congelar la pantalla.</b> Cuatro participantes: el hilo principal, la corrutina del ViewModel, el hilo de entrada y salida y la API de pedidos. ① La pantalla aparece y el ViewModel lanza una corrutina en <code>viewModelScope</code>; el estado pasa a «cargando». ② La corrutina abre dos <code>async</code>: <code>GET /api/v1/productos</code> y <code>GET /api/v1/pedidos/59521</code>, en <code>Dispatchers.IO</code>. ③ La corrutina se suspende (franja punteada): el hilo principal queda libre y la persona puede desplazarse o tocar botones. ④ Llega la lista de productos a los 300 ms y luego el pedido a los 500 ms, cada uno en su sobre <code>{ data }</code>. ⑤ La corrutina se retoma en el hilo principal y publica «listo» en el <code>StateFlow</code>; la pantalla se vuelve a dibujar. A la derecha, la cuenta de la demostración: en serie, unos 800 ms; en paralelo, unos 500 ms.</figcaption></figure><div class="prose"><h3><code>Flow</code>: valores que llegan en el tiempo</h3><p>Una función <code>suspend</code> devuelve un valor. Para una secuencia de valores que llegan con el tiempo (los estados de un pedido, los cambios de una base local), Kotlin tiene <b><code>Flow</code></b> (flujo). Un <code>Flow</code> es <b>frío</b> (<i>cold</i>): no hace nada hasta que alguien lo recolecta con <code>collect</code>, y se encadena con operadores conocidos como <code>map</code> y <code>filter</code>. Si conoces los observables de RxJS, es la misma idea, hecha con corrutinas.</p><p>Para el estado de una pantalla se usa una variante, <b><code>StateFlow</code></b>: siempre tiene un valor actual, quien empieza a observarlo recibe ese valor de inmediato, y solo avisa cuando el valor cambia de verdad (si se asigna uno igual, no emite). Es exactamente lo que una pantalla necesita: «¿cómo está esto ahora?» y «avísame cuando cambie».</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Corre las corrutinas en Kotlin Playground</h3></div><p>Kotlin Playground (<code>play.kotlinlang.org</code>) compila y corre Kotlin en el navegador, sin cuenta, y ya trae la biblioteca de corrutinas. Vas a correr <code>Corrutinas.kt</code>, que simula la API con los mismos datos del proyecto: la lista de productos tarda 300 ms y el pedido 500 ms.</p><ol class="steps"><li><span>Abre <a href="https://play.kotlinlang.org" target="_blank" rel="noopener">Kotlin Playground</a>, borra el ejemplo y pega el contenido de <code>cap03_android/kotlin/Corrutinas.kt</code> (está en el proyecto que descargaste en la práctica anterior). Toca «Run».</span></li><li><span>En <code>TiendaViewModel.cargar</code>, cambia las dos líneas con <code>async { … }</code> y sus <code>await()</code> por llamadas directas, una después de otra. Vuelve a correr.</span></li><li><span>En <code>main</code>, cambia <code>vm.cargar(99999)</code> por <code>vm.cargar(59530)</code> y corre otra vez.</span></li></ol><p><b>Qué observar:</b> la primera corrida imprime <code>1) En serie: unos 800 ms · en paralelo: unos 500 ms</code>; el flow imprime <code>creado</code>, <code>enviado</code> y <code>entregado</code> (el <code>filter</code> quitó <code>pagado</code>) solo después de la línea que dice que nadie lo recolectaba; la pantalla pasa por <code>cargando…</code>, <code>3 productos y el pedido 59521 (173,70 USD)</code>, <code>cargando…</code> y <code>error «No existe el pedido 99999.» · traceId 9daa37e51b591d75</code>; y el sondeo se consulta tres veces antes de cancelarse. Sin <code>async</code>, el ViewModel tarda la suma de las dos esperas. Con el 59530 también sale un error: la API simulada de este archivo solo conoce el pedido de Renata. La salida es la misma en el Playground y en la terminal de esta máquina, con Kotlin 2.5.0 y <code>kotlinx-coroutines</code> 1.11.0.</p></div></section>
+<section><h2>Jetpack Compose: funciones composables y recomposición</h2><div class="prose"><p><b>Jetpack Compose</b> es el conjunto de herramientas de interfaz de Android, estable desde la versión 1.0 del 28 de julio de 2021. Es declarativo, como SwiftUI y como React: no le dices a la pantalla «cambia este texto», le describes cómo se ve para un estado dado, y Compose se encarga del resto. La idea y su historia, desde React, están en <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">Aplicaciones web</a>.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un tablero de aeropuerto. Nadie sube con una escalera a cambiar una letra cuando un vuelo se atrasa: el sistema recibe el estado nuevo de cada vuelo y las paletas que deben cambiar giran solas. Las demás se quedan quietas. Compose es el tablero: tú cambias el estado; él decide qué paletas giran.</p></div><div class="prose"><p>Una <b>función composable</b> (<i>composable function</i>) es una función de Kotlin marcada con <code>@Composable</code> que describe un pedazo de interfaz. No devuelve nada: emite elementos al llamar a otras composables, como <code>Text</code>, <code>Button</code>, <code>Row</code> o <code>Column</code>. Se escriben con mayúscula inicial, como los componentes de React:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">@Composable</span>
+<span class="ln">fun TarjetaProducto(producto: Producto, enCarrito: Int, alAgregar: () -&gt; Unit) {</span>
+<span class="ln">    Card(Modifier.fillMaxWidth()) {</span>
+<span class="ln">        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="ln">            Column(Modifier.weight(1f)) {</span>
+<span class="ln">                Text(producto.nombre, style = MaterialTheme.typography.titleMedium)</span>
+<span class="ln">                Text("${producto.categoria} · ${producto.precio.comoTexto()}")</span>
+<span class="ln">                if (enCarrito &gt; 0) Text("En el carrito: $enCarrito")</span>
+<span class="ln">            }</span>
+<span class="ln">            Button(onClick = alAgregar) { Text("Agregar") }</span>
+<span class="ln">        }</span>
+<span class="ln">    }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Tres detalles para quien viene de React. El <code>if</code> va directo en el código: no hay JSX ni operadores ternarios dentro de llaves. Los <b>modificadores</b> (<i>modifiers</i>), <code>Modifier.fillMaxWidth().padding(12.dp)</code>, hacen el trabajo del CSS: tamaño, margen, fondo, clic; se encadenan y el orden importa. Y la tarjeta no sabe nada de la API ni del carrito: recibe valores y una lambda para avisar el clic.</p><p>La primera vez que corre, Compose ejecuta las funciones y arma un árbol, la <b>composición</b> (<i>composition</i>). Cuando un estado cambia, vuelve a ejecutar solo las funciones que leen ese estado: es la <b>recomposición</b> (<i>recomposition</i>). Antes de volver a llamar a una función hija, compara sus parámetros con los de la vez anterior; si son iguales, la salta.</p></div><figure class="fig fig-esquema" id="03-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="El árbol de composición y lo que se recompone al agregar al carrito. Arriba, AppTienda, y debajo PantallaProductos, que lee el estado del ViewModel. De ella cuelgan Encabezado con el parámetro unidades, el campo de búsqueda con el texto y LazyColumn, que tiene una TarjetaProducto por cada producto visible: Reloj de pared modelo D, Cafetera modelo A, Olla modelo E y Parlante modelo D. Renata agrega la Cafetera modelo A al carrito y el carrito pasa de 0 a 1. En naranja, lo que se vuelve a ejecutar: AppTienda y PantallaProductos, que leen el estado, Encabezado, porque unidades pasó de 0 a 1, LazyColumn, y la tarjeta de la cafetera, porque enCarrito pasó de 0 a 1. En gris, lo que Compose salta porque sus parámetros no cambiaron: el campo de búsqueda y las otras tres tarjetas.">
+<defs>
+<marker id="f03d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="20" y="16" width="230" height="64" rx="10" class="c-apl"/>
+<text x="135" y="40" class="t t-b" text-anchor="middle">Evento: «Agregar»</text>
+<text x="135" y="58" class="t t-s" text-anchor="middle">en la Cafetera modelo A</text>
+<text x="135" y="72" class="t t-s t-mono" text-anchor="middle">carrito: {} → {40=1}</text>
+<rect x="335" y="20" width="230" height="44" rx="10" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="450" y="47" class="t t-b t-mono" text-anchor="middle">AppTienda</text>
+<text x="575" y="40" class="t t-s t-m">lee vm.estado</text>
+<rect x="335" y="96" width="230" height="44" rx="10" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="450" y="123" class="t t-b t-mono" text-anchor="middle">PantallaProductos(estado)</text>
+<path d="M450 64V94" class="ln" marker-end="url(#f03d4-a)"/>
+<path d="M250 48H333" class="ln ln-d" marker-end="url(#f03d4-a)"/>
+<path d="M450 140V160H130V182M450 160V182M450 160H770V182" class="ln" marker-end="url(#f03d4-a)"/>
+<rect x="30" y="184" width="200" height="62" rx="10" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="130" y="208" class="t t-b t-mono" text-anchor="middle">Encabezado</text>
+<text x="130" y="228" class="t t-s t-mono" text-anchor="middle">unidades: 0 → 1</text>
+<g class="apagado">
+<rect x="350" y="184" width="200" height="62" rx="10" class="caja"/>
+<text x="450" y="208" class="t t-b t-mono" text-anchor="middle">OutlinedTextField</text>
+<text x="450" y="228" class="t t-s t-mono" text-anchor="middle">texto: "" → ""</text>
+</g>
+<rect x="670" y="184" width="200" height="62" rx="10" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="770" y="208" class="t t-b t-mono" text-anchor="middle">LazyColumn</text>
+<text x="770" y="228" class="t t-s" text-anchor="middle">items(visibles, key)</text>
+<path d="M770 246V262H125V280M335 262V280M545 262V280M755 262V280" class="ln" marker-end="url(#f03d4-a)"/>
+<g class="apagado">
+<rect x="40" y="282" width="170" height="74" rx="10" class="caja"/>
+<text x="125" y="304" class="t t-s t-b" text-anchor="middle">TarjetaProducto</text>
+<text x="125" y="322" class="t t-s" text-anchor="middle">Reloj de pared modelo D</text>
+<text x="125" y="342" class="t t-s t-mono" text-anchor="middle">enCarrito: 0 → 0</text>
+</g>
+<rect x="250" y="282" width="170" height="74" rx="10" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="335" y="304" class="t t-s t-b" text-anchor="middle">TarjetaProducto</text>
+<text x="335" y="322" class="t t-s" text-anchor="middle">Cafetera modelo A</text>
+<text x="335" y="342" class="t t-s t-mono" text-anchor="middle">enCarrito: 0 → 1</text>
+<g class="apagado">
+<rect x="460" y="282" width="170" height="74" rx="10" class="caja"/>
+<text x="545" y="304" class="t t-s t-b" text-anchor="middle">TarjetaProducto</text>
+<text x="545" y="322" class="t t-s" text-anchor="middle">Olla modelo E</text>
+<text x="545" y="342" class="t t-s t-mono" text-anchor="middle">enCarrito: 0 → 0</text>
+</g>
+<g class="apagado">
+<rect x="670" y="282" width="170" height="74" rx="10" class="caja"/>
+<text x="755" y="304" class="t t-s t-b" text-anchor="middle">TarjetaProducto</text>
+<text x="755" y="322" class="t t-s" text-anchor="middle">Parlante modelo D</text>
+<text x="755" y="342" class="t t-s t-mono" text-anchor="middle">enCarrito: 0 → 0</text>
+</g>
+<rect x="40" y="378" width="16" height="16" rx="3" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="64" y="391" class="t t-s">se vuelve a ejecutar: lee el estado o recibió un parámetro distinto</text>
+<rect x="520" y="378" width="16" height="16" rx="3" class="caja" opacity=".4"/>
+<text x="544" y="391" class="t t-s">se salta: recibió lo mismo</text>
+<text x="450" y="414" class="t t-s t-m" text-anchor="middle">Producto es una clase de datos con val: Compose la compara por valor (equals).</text>
+</svg></div><figcaption><b>El árbol de composición y lo que se recompone al agregar al carrito.</b> Arriba, <code>AppTienda</code> y debajo <code>PantallaProductos</code>, que lee el estado del ViewModel. De ella cuelgan <code>Encabezado(unidades)</code>, <code>OutlinedTextField(texto)</code> y <code>LazyColumn</code>, con una <code>TarjetaProducto</code> por cada producto visible (en la figura, cuatro). Renata toca «Agregar» en la «Cafetera modelo A»: el carrito pasa de 0 a 1. En naranja, lo que se vuelve a ejecutar: <code>AppTienda</code> y <code>PantallaProductos</code> (leen el estado), <code>Encabezado</code> (su parámetro <code>unidades</code> pasó de 0 a 1), <code>LazyColumn</code> y la tarjeta de la cafetera (<code>enCarrito</code> pasó de 0 a 1). En gris, lo que Compose salta porque sus parámetros no cambiaron: el buscador y las demás tarjetas. Abajo, la regla: se recompone quien lee el estado que cambió, y se salta quien recibe lo mismo.</figcaption></figure><div class="prose"><p>¿Cómo sabe Compose que un parámetro es «igual»? Por su <b>estabilidad</b> (<i>stability</i>). Una clase de datos con solo <code>val</code> de tipos estables, como <code>Producto</code>, es estable, y se compara con <code>equals</code>: dos productos con los mismos valores son iguales aunque sean objetos distintos. Desde Kotlin 2.0.20 está activa por omisión la <b>omisión fuerte</b> (<i>strong skipping</i>): incluso los parámetros inestables, como una <code>List</code> que llega de otro módulo, permiten saltar, pero se comparan por identidad (<code>===</code>). Eso tiene una consecuencia práctica: si en cada recomposición creas una lista nueva con <code>filter</code>, la hija siempre ve un objeto distinto y nunca se salta. Por eso la pantalla guarda el filtro con <code>remember(productos, texto) { … }</code>, que solo lo recalcula cuando cambia una de sus claves.</p><p>Dos reglas más, de la documentación oficial («Thinking in Compose»): una composable puede ejecutarse muchas veces, en cualquier orden, y una recomposición puede cancelarse a la mitad. Así que una composable no debe tener <b>efectos secundarios</b> (<i>side effects</i>): no hace peticiones, no escribe en una variable global, no cuenta clics en una variable propia. Lo que deba pasar una sola vez va en un efecto con su clave, como <code>LaunchedEffect(pedidoId) { … }</code>, que se verá en la navegación.</p></div><div class="lab" id="03-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Recomposición: cambia un estado y mira qué composables se vuelven a dibujar</h3></div><p class="hint">El teléfono muestra la lista de productos de la tienda. Agrega un producto al carrito, escribe en el buscador, desplaza la lista u ordénala por precio, y mira en el árbol qué funciones se vuelven a ejecutar (naranja), cuáles se saltan (gris) y cuáles se componen por primera vez (verde), con su contador. Cambia dos decisiones del código: si el filtro se guarda con <code>remember</code> y si las filas del <code>LazyColumn</code> llevan <code>key</code>. Es un modelo simplificado de las reglas de Compose, escrito en JavaScript para este curso; no es Compose.</p><style>
+[id="03-lab-2"] .c3b-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:4px 0 6px}
+[id="03-lab-2"] .c3b-chk{display:flex;gap:8px;align-items:flex-start;font:500 .86rem var(--f-body);margin:6px 0 0}
+[id="03-lab-2"] .c3b-chk input{margin-top:3px;accent-color:var(--accent);flex:none}
+[id="03-lab-2"] .c3b-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start;margin-top:12px}
+@media (max-width:760px){[id="03-lab-2"] .c3b-cols{grid-template-columns:1fr}}
+[id="03-lab-2"] .c3b-tel{width:100%;max-width:330px;margin:0 auto;border:9px solid var(--ink);border-radius:30px;background:var(--card);min-height:560px;display:flex;flex-direction:column;overflow:hidden}
+[id="03-lab-2"] .c3b-barra{display:flex;justify-content:space-between;font:600 .68rem var(--f-mono);color:var(--muted);padding:6px 14px 2px}
+[id="03-lab-2"] .c3b-pant{padding:8px 10px 12px;display:flex;flex-direction:column;gap:8px;font:500 .84rem var(--f-body);color:var(--ink)}
+[id="03-lab-2"] .c3b-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;border-radius:8px;padding:4px 6px;border:2px solid transparent}
+[id="03-lab-2"] .c3b-cab b{font:700 1rem var(--f-display)}
+[id="03-lab-2"] .c3b-busca{border-radius:8px;border:2px solid transparent;padding:2px}
+[id="03-lab-2"] .c3b-busca input{width:100%;box-sizing:border-box;font:500 .86rem var(--f-body);padding:7px 9px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+[id="03-lab-2"] .c3b-fila{border:2px solid var(--line);border-radius:10px;padding:6px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;background:var(--card)}
+[id="03-lab-2"] .c3b-fila .n{font-weight:700;font-size:.82rem}
+[id="03-lab-2"] .c3b-fila .p{font-size:.76rem;color:var(--muted)}
+[id="03-lab-2"] .c3b-fila .acc{display:flex;gap:4px;grid-row:span 2}
+[id="03-lab-2"] .c3b-fila button{font:600 .74rem var(--f-display);padding:4px 7px;border-radius:6px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+[id="03-lab-2"] .c3b-fila button.est{min-width:30px}
+[id="03-lab-2"] .c3b-fila button.est[aria-pressed="true"]{color:var(--warm);border-color:var(--warm)}
+[id="03-lab-2"] .R{border-color:var(--warm)!important;background:var(--warm-soft)!important}
+[id="03-lab-2"] .C{border-color:var(--good)!important;background:var(--good-soft)!important}
+[id="03-lab-2"] .c3b-mas{font-size:.74rem;color:var(--muted);text-align:center}
+[id="03-lab-2"] ul.c3b-arbol{font-variant-ligatures:none;list-style:none;margin:0;padding:0;font:500 .78rem/1.35 var(--f-mono)}
+[id="03-lab-2"] ul.c3b-arbol li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;border:1.5px solid var(--line);border-radius:6px;padding:3px 6px;margin:3px 0;background:var(--card)}
+[id="03-lab-2"] ul.c3b-arbol li span.nom{overflow-wrap:anywhere}
+[id="03-lab-2"] ul.c3b-arbol li.S{opacity:.55}
+[id="03-lab-2"] ul.c3b-arbol li.N{opacity:.8}
+[id="03-lab-2"] ul.c3b-arbol li.D{border-style:dashed;opacity:.7;text-decoration:line-through}
+[id="03-lab-2"] ul.c3b-arbol .e{font:700 .64rem var(--f-display);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+[id="03-lab-2"] ul.c3b-arbol li.R .e{color:var(--warm)}
+[id="03-lab-2"] ul.c3b-arbol li.C .e{color:var(--good)}
+[id="03-lab-2"] ul.c3b-arbol li small{display:block;color:var(--muted);font-size:.68rem}
+[id="03-lab-2"] .c3b-ley{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 .74rem var(--f-body);color:var(--muted);margin-top:6px}
+[id="03-lab-2"] .c3b-ley i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;border:1.5px solid var(--line)}
+[id="03-lab-2"] .readout.c3b-txt{display:block;font-family:var(--f-body);line-height:1.55;white-space:normal}
+</style>
+<p class="hint">Un <b>modelo simplificado de las reglas de Compose</b>, escrito en JavaScript para este curso (no es Compose): se recompone quien lee el estado que cambió; una función hija se salta si recibe los mismos parámetros; <code>LazyColumn</code> compone solo las filas que se ven (aquí, cinco). Los productos y los precios son los de la API del proyecto. Los contadores imitan las columnas del Inspector de diseño de Android Studio.</p>
+<span class="c3b-rot">Decisiones del código</span>
+<label class="c3b-chk"><input type="checkbox" id="c3b-rem" checked> <span>El filtro se guarda con <code>remember(productos, texto, orden) { … }</code></span></label>
+<label class="c3b-chk"><input type="checkbox" id="c3b-key" checked> <span>Las filas llevan clave: <code>items(visibles, key = { it.productoId })</code></span></label>
+<span class="c3b-rot" style="margin-top:10px">Qué hace Renata (también puedes tocar el teléfono)</span>
+<div class="btns" id="c3b-acc" role="group" aria-label="Acciones">
+  <button type="button" data-a="cafetera">Agregar «Cafetera modelo A»</button>
+  <button type="button" data-a="buscar">Escribir «reloj»</button>
+  <button type="button" data-a="orden">Ordenar por precio</button>
+  <button type="button" data-a="bajar">Desplazar 2 filas</button>
+  <button type="button" data-a="cero">Contadores en cero</button>
+</div>
+<div class="c3b-cols">
+  <div class="c3b-tel" aria-label="Teléfono simulado">
+    <div class="c3b-barra"><span>19:32</span><span>Tienda Ejemplo</span><span>▮▮▮ 80 %</span></div>
+    <div class="c3b-pant">
+      <div class="c3b-cab" id="c3b-cab"></div>
+      <div class="c3b-busca" id="c3b-buscaw"><input type="text" id="c3b-busca" placeholder="Buscar productos" aria-label="Buscar productos" autocomplete="off"></div>
+      <div id="c3b-lista" style="display:grid;gap:6px"></div>
+    </div>
+  </div>
+  <div>
+    <span class="c3b-rot">El árbol de composición tras el último cambio</span>
+    <ul class="c3b-arbol" id="c3b-arbol" aria-label="Árbol de composición"></ul>
+    <div class="c3b-ley"><span><i style="background:var(--warm-soft);border-color:var(--warm)"></i>recompuesta</span><span><i style="opacity:.55"></i>saltada</span><span><i style="background:var(--good-soft);border-color:var(--good)"></i>compuesta por primera vez</span><span><i style="border-style:dashed"></i>descartada</span><span>«c» compuesta · «s» saltada</span></div>
+  </div>
+</div>
+<div class="readout c3b-txt" id="c3b-out" aria-live="polite"></div></div></section>
+<section><h2>Estado en Compose y <code>ViewModel</code></h2><div class="prose"><p>Hay dos clases de estado en la pantalla, y conviene no mezclarlas. El estado <b>de la interfaz</b>, como el texto del buscador, vive en la propia composable. El estado <b>de la pantalla</b>, lo que viene de la red y sobrevive a todo lo demás, vive en un <code>ViewModel</code>.</p><p>Para el primero, Compose tiene <code>mutableStateOf</code>: un valor observable que, al cambiar, provoca la recomposición de quien lo lee. Como la función se vuelve a ejecutar, el valor tiene que guardarse fuera de ella: eso hace <code>remember</code>. Y <code>rememberSaveable</code> lo guarda además en el estado que el sistema conserva cuando gira la pantalla o cierra la app en segundo plano (ese ciclo de vida es del <a href="06-ciclo-de-vida.html">capítulo 6</a>):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">var texto by rememberSaveable { mutableStateOf("") }</span>
+<span class="ln">OutlinedTextField(value = texto, onValueChange = { texto = it }, label = { Text("Buscar productos") })</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Es el mismo <code>useState</code> de React con otra sintaxis. Y como en React, la regla es <b>elevar el estado</b> (<i>state hoisting</i>): una composable reutilizable no guarda su estado, lo recibe como parámetro y avisa los cambios con una lambda. <code>TarjetaProducto</code> no sabe cuántos productos hay en el carrito: lo recibe en <code>enCarrito</code> y avisa con <code>alAgregar</code>.</p><p>Para el segundo, Android tiene el <b><code>ViewModel</code></b>, de la biblioteca Lifecycle de Jetpack: el <b>contenedor del estado</b> (<i>state holder</i>) de una pantalla. Su virtud principal, según la documentación, es que sobrevive a los cambios de configuración: al girar el teléfono, Android destruye y recrea la actividad, pero el <code>ViewModel</code> sigue vivo, con su estado y sus peticiones en curso. No vuelve a pedir los productos. La forma recomendada de exponer su estado es un <code>StateFlow</code> de solo lectura:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">class TiendaViewModel(private val api: ApiTienda = ApiTienda()) : ViewModel() {</span>
+<span class="ln">    private val _estado = MutableStateFlow(EstadoTienda())</span>
+<span class="ln">    val estado: StateFlow&lt;EstadoTienda&gt; = _estado.asStateFlow()   // la pantalla solo lee</span>
+<span class="ln"></span>
+<span class="ln">    init { cargarProductos() }</span>
+<span class="ln"></span>
+<span class="ln">    fun cargarProductos() {</span>
+<span class="ln">        _estado.update { it.copy(productos = Carga.Cargando) }</span>
+<span class="ln">        viewModelScope.launch {</span>
+<span class="ln">            val resultado = intentar { api.productos() }</span>
+<span class="ln">            _estado.update { it.copy(productos = resultado) }</span>
+<span class="ln">        }</span>
+<span class="ln">    }</span>
+<span class="ln"></span>
+<span class="ln">    fun agregarAlCarrito(productoId: Int) {</span>
+<span class="ln">        _estado.update { actual -&gt;</span>
+<span class="ln">            val cantidad = actual.carrito[productoId] ?: 0</span>
+<span class="ln">            actual.copy(carrito = actual.carrito + (productoId to cantidad + 1))</span>
+<span class="ln">        }</span>
+<span class="ln">    }</span>
+<span class="ln">    // abrirPedido(pedidoId) es igual a cargarProductos, con api.pedido(pedidoId)</span>
+<span class="ln">}</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 22 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>EstadoTienda</code> es una clase de datos inmutable con todo lo que la pantalla necesita, y <code>Carga</code> es una <b>interfaz sellada</b> (<i>sealed interface</i>), un tipo con un número cerrado de formas: <code>Cargando</code>, <code>Listo(valor)</code> o <code>Fallo(mensaje, traceId)</code>. Un <code>when</code> sobre una interfaz sellada obliga a cubrir los tres casos, así que nadie puede olvidarse de dibujar el error. Es la misma idea de los cuatro estados de una petición de <a href="https://aaramirez.github.io/frontend/05-consumir-apis.html" target="_blank" rel="noopener">Frontend</a>, escrita en el tipo.</p><p>El cliente de la API vive aparte, en <code>ApiTienda.kt</code>, y hace en Kotlin lo que <code>comun/api.js</code> hace en JavaScript: abre el sobre <code>{ data }</code> de los lineamientos de referencia (<a href="https://aaramirez.github.io/backend/14-lineamientos.html" target="_blank" rel="noopener">Backend y APIs, capítulo 14</a>) y convierte el error <code>{"error": {"codigo", "mensaje"}, "traceId"}</code> en un <code>ErrorDeApi</code>. El <code>ViewModel</code> lo traduce a <code>Carga.Fallo</code>, y la pantalla muestra el mensaje y, debajo, «Si llamas a soporte, dicta este código» con el <code>traceId</code>.</p></div><figure class="fig fig-flujo" id="03-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 500" style="min-width:780px" role="img" aria-label="El flujo unidireccional: los eventos suben y el estado baja. Cinco participantes: Renata, la pantalla de Compose, el TiendaViewModel, ApiTienda y la API de pedidos. Paso 1: Renata abre su pedido y la pantalla llama a vm.abrirPedido 59521. Paso 2: el ViewModel pone el pedido en Cargando dentro de su StateFlow y lanza una corrutina. Paso 3: ApiTienda pide GET /api/v1/pedidos/59521 en Dispatchers.IO. Paso 4: la API responde 200 con el sobre data y ApiTienda lo abre y devuelve un Pedido. Paso 5: el ViewModel publica Listo; collectAsStateWithLifecycle entrega el estado nuevo y la pantalla se recompone con las dos líneas y el total de 173,70 USD. Abajo, en naranja, la otra rama: con el pedido 99999 la API responde 404 pedido-no-encontrado con un traceId; ApiTienda lanza ErrorDeApi, el ViewModel publica Fallo y la pantalla muestra el mensaje, el código para soporte y el botón Reintentar.">
+<defs>
+<marker id="f03d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f03d5-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker>
+<marker id="f03d5-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker>
+<marker id="f03d5-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<rect x="20" y="16" width="120" height="48" rx="10" class="caja"/>
+<text x="80" y="37" class="t t-b" text-anchor="middle">Renata</text>
+<text x="80" y="54" class="t t-s t-m" text-anchor="middle">clienta 1042</text>
+<rect x="170" y="16" width="150" height="48" rx="10" class="c-apl"/>
+<text x="245" y="37" class="t t-b" text-anchor="middle">Pantalla</text>
+<text x="245" y="54" class="t t-s t-m" text-anchor="middle">Compose</text>
+<rect x="350" y="16" width="160" height="48" rx="10" class="c-apl"/>
+<text x="430" y="37" class="t t-b t-mono" text-anchor="middle">TiendaViewModel</text>
+<text x="430" y="54" class="t t-s t-mono" text-anchor="middle">StateFlow</text>
+<rect x="540" y="16" width="140" height="48" rx="10" class="caja"/>
+<text x="610" y="37" class="t t-b t-mono" text-anchor="middle">ApiTienda</text>
+<text x="610" y="54" class="t t-s t-m" text-anchor="middle">abre el sobre</text>
+<rect x="710" y="16" width="170" height="48" rx="10" class="c-tra"/>
+<text x="795" y="37" class="t t-b" text-anchor="middle">API de pedidos</text>
+<text x="795" y="54" class="t t-s t-m" text-anchor="middle">de Diego Paz</text>
+<path d="M80 64V460M245 64V460M430 64V460M610 64V460M795 64V460" class="vida"/>
+<path d="M80 98H242" class="ln" marker-end="url(#f03d5-a)"/>
+<text x="86" y="90" class="t t-s">① toca «Ver pedido»</text>
+<path d="M245 128H427" class="ln s-apl" marker-end="url(#f03d5-b)"/>
+<text x="251" y="120" class="t t-s t-mono">abrirPedido(59521)</text>
+<text x="436" y="152" class="t t-s">② pedido = Cargando · launch</text>
+<path d="M430 176H607" class="ln s-apl" marker-end="url(#f03d5-b)"/>
+<text x="436" y="170" class="t t-s t-mono">api.pedido(59521)</text>
+<path d="M610 206H792" class="ln s-tra" marker-end="url(#f03d5-c)"/>
+<text x="616" y="198" class="t t-s t-mono">③ GET …/pedidos/59521</text>
+<path d="M792 240H613" class="ln s-tra" marker-end="url(#f03d5-c)"/>
+<text x="786" y="232" class="t t-s" text-anchor="end">④ 200 { "data": { … } }</text>
+<path d="M607 266H433" class="ln s-apl" marker-end="url(#f03d5-b)"/>
+<text x="601" y="258" class="t t-s t-mono" text-anchor="end">Pedido(59521, …)</text>
+<path d="M427 300H248" class="ln s-apl" marker-end="url(#f03d5-b)"/>
+<text x="421" y="292" class="t t-s" text-anchor="end">⑤ Listo(pedido)</text>
+<text x="251" y="320" class="t t-s">se recompone: 2 líneas · 173,70 USD</text>
+<rect x="20" y="342" width="860" height="112" rx="10" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="34" y="362" class="t t-xs k-warm">LA OTRA RAMA: EL PEDIDO 99999 NO EXISTE</text>
+<path d="M792 384H613" class="ln s-warm" marker-end="url(#f03d5-w)"/>
+<text x="786" y="376" class="t t-s" text-anchor="end">404 pedido-no-encontrado · traceId</text>
+<path d="M607 410H433" class="ln s-warm" marker-end="url(#f03d5-w)"/>
+<text x="601" y="402" class="t t-s t-mono" text-anchor="end">throw ErrorDeApi</text>
+<path d="M427 436H248" class="ln s-warm" marker-end="url(#f03d5-w)"/>
+<text x="421" y="428" class="t t-s t-mono" text-anchor="end">Fallo(mensaje, traceId)</text>
+<text x="34" y="400" class="t t-s">mensaje,</text>
+<text x="34" y="416" class="t t-s">código para</text>
+<text x="34" y="432" class="t t-s">soporte y</text>
+<text x="34" y="448" class="t t-s">«Reintentar»</text>
+<text x="450" y="486" class="t t-s t-m" text-anchor="middle">Los eventos suben (la pantalla llama al ViewModel); el estado baja (el ViewModel publica y la pantalla lo dibuja).</text>
+</svg></div><figcaption><b>El flujo unidireccional: los eventos suben, el estado baja.</b> Cinco participantes: la persona, la pantalla de Compose, el <code>TiendaViewModel</code>, <code>ApiTienda</code> y la API de pedidos. ① Renata abre su pedido; la pantalla llama a <code>vm.abrirPedido(59521)</code>. ② El ViewModel pone <code>pedido = Cargando</code> en su <code>StateFlow</code> y lanza una corrutina. ③ <code>ApiTienda</code> pide <code>GET /api/v1/pedidos/59521</code> en <code>Dispatchers.IO</code>. ④ La API responde <code>200</code> con <code>{ "data": { "pedidoId": 59521, … } }</code>; <code>ApiTienda</code> abre el sobre y devuelve un <code>Pedido</code>. ⑤ El ViewModel publica <code>Listo(pedido)</code>; <code>collectAsStateWithLifecycle</code> entrega el estado nuevo y la pantalla se recompone con las dos líneas y el total de 173,70 USD. Abajo, en naranja, la otra rama: con el 99999 la API responde <code>404</code> con <code>pedido-no-encontrado</code> y un <code>traceId</code>; el ViewModel publica <code>Fallo</code> y la pantalla muestra el mensaje, el código para soporte y «Reintentar».</figcaption></figure><div class="prose"><p>En la pantalla, el estado se lee con <code>collectAsStateWithLifecycle()</code>, que convierte el <code>StateFlow</code> en estado de Compose y deja de recolectar cuando la app pasa al fondo, para no gastar batería:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">@Composable</span>
+<span class="ln">fun AppTienda(vm: TiendaViewModel = viewModel()) {</span>
+<span class="ln">    val estado by vm.estado.collectAsStateWithLifecycle()</span>
+<span class="ln">    // … PantallaProductos(estado = estado, alAgregar = vm::agregarAlCarrito, …)</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Este reparto, la pantalla que solo dibuja el estado y avisa eventos y el <code>ViewModel</code> que guarda el estado y hace el trabajo, es el <b>flujo unidireccional de datos</b> (<i>unidirectional data flow</i>, UDF), y es la base de MVVM. Los patrones de arquitectura móvil (MVVM, MVI, el repositorio entre el <code>ViewModel</code> y la red) son del <a href="08-patrones-moviles.html">capítulo 8</a>; la base local y el modo sin conexión, del <a href="07-datos-sin-conexion.html">capítulo 7</a>.</p></div></section>
+<section><h2>Navegación y listas perezosas</h2><div class="prose"><p>La app tiene dos pantallas: la lista de productos y el detalle del pedido. Pasar de una a otra y volver con el gesto de atrás es la <b>navegación</b>, y Android la piensa como una <b>pila de navegación</b> (<i>back stack</i>): ir adelante es poner una pantalla encima; volver es quitarla.</p><p><b>Navigation 3</b>, la biblioteca de navegación de Jetpack pensada para Compose (versión estable 1.2.2 en diciembre de 2026), toma esa idea al pie de la letra: la pila es una lista que la app controla. Cada pantalla se identifica con una <b>clave</b> (<i>key</i>), normalmente un objeto o una clase de datos con sus argumentos, y <code>NavDisplay</code> dibuja la que está arriba:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">data object Productos</span>
+<span class="ln">data class DetallePedido(val pedidoId: Int)</span>
+<span class="ln"></span>
+<span class="ln">val pila = remember { mutableStateListOf&lt;Any&gt;(Productos) }</span>
+<span class="ln">NavDisplay(</span>
+<span class="ln">    backStack = pila,</span>
+<span class="ln">    onBack = { pila.removeLastOrNull() },</span>
+<span class="ln">    entryProvider = { clave -&gt;</span>
+<span class="ln">        when (clave) {</span>
+<span class="ln">            is Productos -&gt; NavEntry(clave) {</span>
+<span class="ln">                PantallaProductos(estado, alAbrirPedido = { id -&gt; pila.add(DetallePedido(id)) }, …)</span>
+<span class="ln">            }</span>
+<span class="ln">            is DetallePedido -&gt; NavEntry(clave) {</span>
+<span class="ln">                LaunchedEffect(clave.pedidoId) { vm.abrirPedido(clave.pedidoId) }</span>
+<span class="ln">                PantallaPedido(estado.pedido, alVolver = { pila.removeLastOrNull() }, …)</span>
+<span class="ln">            }</span>
+<span class="ln">            else -&gt; NavEntry(Unit) { Text("Pantalla desconocida") }</span>
+<span class="ln">        }</span>
+<span class="ln">    },</span>
+<span class="ln">)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>LaunchedEffect(clave.pedidoId)</code> es el efecto del que hablaba la sección anterior: corre la petición al entrar a la pantalla y solo vuelve a correrla si cambia el pedido, no en cada recomposición. Muchos proyectos existentes usan la biblioteca anterior, Navigation Compose, con un <code>NavHost</code> y rutas; la idea de la pila es la misma. El enlace profundo que abre el pedido 59521 desde la notificación «Tu pedido 59521 salió» es del <a href="06-ciclo-de-vida.html">capítulo 6</a>.</p><h3>Listas perezosas</h3><p>La tienda tiene diez productos en la muestra, pero una tienda real tiene miles. Dibujar mil tarjetas para mostrar seis es gastar memoria y batería. Una <b>lista perezosa</b> (<i>lazy list</i>) compone solo las filas que se ven, y al desplazarse compone las que entran y descarta las que salen. En Compose es <code>LazyColumn</code> (o <code>LazyRow</code> y <code>LazyVerticalGrid</code>):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="ln">    items(visibles, key = { it.productoId }) { producto -&gt;</span>
+<span class="ln">        TarjetaProducto(producto, enCarrito = estado.carrito[producto.productoId] ?: 0,</span>
+<span class="ln">            alAgregar = { alAgregar(producto.productoId) })</span>
+<span class="ln">    }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La <b>clave</b> de cada fila (<code>key = { it.productoId }</code>) le dice a Compose qué fila es cuál. Sin ella, la identidad es la posición: si la lista se reordena por precio, la fila 1 ahora muestra otro producto, Compose recompone todas las que cambiaron de lugar y el estado guardado con <code>remember</code> dentro de una fila queda pegado a la posición, no al producto. Con la clave, las filas se mueven con su producto y solo se recompone lo que cambió de verdad. Es el <code>key</code> de las listas de React, y lo pruebas en el laboratorio de la recomposición.</p></div><figure class="fig fig-esquema" id="03-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:760px" role="img" aria-label="La pila de navegación y la lista perezosa. A la izquierda, tres momentos de la pila de Navigation 3. Al abrir la app, la pila tiene Productos. Al tocar Ver mi pedido 59521, la app agrega DetallePedido 59521 y NavDisplay dibuja la clave de arriba. Al volver, removeLastOrNull deja otra vez solo Productos. A la derecha, los diez productos de la muestra y la ventana del teléfono: solo las seis filas que se ven están compuestas; las otras cuatro todavía no existen. Al desplazar, entran filas nuevas por abajo y salen las de arriba. Cada fila lleva como clave su productoId, que la sigue cuando la lista se reordena.">
+<defs>
+<marker id="f03d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="230" y="26" class="t t-xs t-m" text-anchor="middle">LA PILA DE NAVEGACIÓN (NAVIGATION 3)</text>
+<text x="80" y="140" class="t t-s t-b" text-anchor="middle">al abrir</text>
+<rect x="20" y="246" width="120" height="44" rx="8" class="c-apl"/>
+<text x="80" y="273" class="t t-s t-mono" text-anchor="middle">Productos</text>
+<text x="80" y="314" class="t t-s t-mono" text-anchor="middle">[Productos]</text>
+<path d="M146 268H178" class="ln" marker-end="url(#f03d6-a)"/>
+<text x="230" y="140" class="t t-s t-b" text-anchor="middle">«Ver mi pedido»</text>
+<rect x="170" y="246" width="120" height="44" rx="8" class="caja"/>
+<text x="230" y="273" class="t t-s t-mono" text-anchor="middle">Productos</text>
+<rect x="170" y="196" width="120" height="44" rx="8" class="c-apl"/>
+<text x="230" y="216" class="t t-s t-mono" text-anchor="middle">DetallePedido</text>
+<text x="230" y="231" class="t t-s t-mono" text-anchor="middle">(59521)</text>
+<text x="230" y="314" class="t t-s t-mono" text-anchor="middle">pila.add(…)</text>
+<text x="230" y="182" class="t t-s t-m" text-anchor="middle">NavDisplay dibuja esta</text>
+<path d="M296 268H328" class="ln" marker-end="url(#f03d6-a)"/>
+<text x="380" y="140" class="t t-s t-b" text-anchor="middle">atrás</text>
+<rect x="320" y="246" width="120" height="44" rx="8" class="c-apl"/>
+<text x="380" y="273" class="t t-s t-mono" text-anchor="middle">Productos</text>
+<g class="apagado">
+<rect x="320" y="196" width="120" height="44" rx="8" class="caja" style="stroke-dasharray:4 4"/>
+<text x="380" y="223" class="t t-s t-mono" text-anchor="middle">DetallePedido</text>
+</g>
+<text x="380" y="314" class="t t-s t-mono" text-anchor="middle">removeLastOrNull()</text>
+<text x="230" y="360" class="t t-s t-m" text-anchor="middle">La pila es una lista que la app controla:</text>
+<text x="230" y="376" class="t t-s t-m" text-anchor="middle">adelante = agregar una clave; atrás = quitar la última.</text>
+<path d="M470 40V400" class="ln ln-d"/>
+<text x="690" y="26" class="t t-xs t-m" text-anchor="middle">LA LISTA PEREZOSA (LAZYCOLUMN)</text>
+<rect x="600" y="70" width="190" height="236" rx="16" style="fill:none;stroke:var(--accent);stroke-width:2.5"/>
+<text x="695" y="62" class="t t-s" text-anchor="middle" style="fill:var(--accent)">lo que se ve en el teléfono</text>
+<g class="t t-s">
+<rect x="610" y="80" width="170" height="30" rx="6" style="fill:var(--good-soft);stroke:var(--good)"/><text x="618" y="100">1 · Lámpara de mesa A</text>
+<rect x="610" y="116" width="170" height="30" rx="6" style="fill:var(--good-soft);stroke:var(--good)"/><text x="618" y="136">5 · Reloj de pared A</text>
+<rect x="610" y="152" width="170" height="30" rx="6" style="fill:var(--good-soft);stroke:var(--good)"/><text x="618" y="172">17 · Reloj de pared C</text>
+<rect x="610" y="188" width="170" height="30" rx="6" style="fill:var(--good-soft);stroke:var(--good)"/><text x="618" y="208">23 · Reloj de pared D</text>
+<rect x="610" y="224" width="170" height="30" rx="6" style="fill:var(--good-soft);stroke:var(--good)"/><text x="618" y="244">40 · Cafetera A</text>
+<rect x="610" y="260" width="170" height="30" rx="6" style="fill:var(--good-soft);stroke:var(--good)"/><text x="618" y="280">61 · Olla E</text>
+</g>
+<g class="t t-s t-m">
+<rect x="610" y="316" width="170" height="24" rx="6" class="caja" style="stroke-dasharray:4 4"/><text x="618" y="333">88 · Parlante D</text>
+<rect x="610" y="344" width="170" height="24" rx="6" class="caja" style="stroke-dasharray:4 4"/><text x="618" y="361">104 · Agenda A</text>
+<rect x="610" y="372" width="170" height="24" rx="6" class="caja" style="stroke-dasharray:4 4"/><text x="618" y="389">140 · Mochila A · 175 · Bloques B</text>
+</g>
+<text x="590" y="190" class="t t-s" text-anchor="end">6 compuestas</text>
+<text x="590" y="206" class="t t-s t-m" text-anchor="end">de 10</text>
+<text x="590" y="350" class="t t-s t-m" text-anchor="end">todavía</text>
+<text x="590" y="366" class="t t-s t-m" text-anchor="end">no existen</text>
+<path d="M810 300V120" class="ln" marker-end="url(#f03d6-a)"/>
+<text x="820" y="200" class="t t-s">desplazar:</text>
+<text x="820" y="216" class="t t-s">entran por</text>
+<text x="820" y="232" class="t t-s">abajo, salen</text>
+<text x="820" y="248" class="t t-s">por arriba</text>
+<text x="690" y="418" class="t t-s t-m" text-anchor="middle">El número de cada fila es su clave (productoId): la sigue al reordenar.</text>
+</svg></div><figcaption><b>La pila de navegación y la lista perezosa.</b> A la izquierda, tres momentos de la pila de Navigation 3: al abrir la app, <code>[Productos]</code>; al tocar «Ver mi pedido 59521», <code>[Productos, DetallePedido(59521)]</code>, y <code>NavDisplay</code> dibuja la de arriba; al volver, <code>removeLastOrNull()</code> deja otra vez <code>[Productos]</code>. A la derecha, la lista de diez productos de la tienda y la ventana del teléfono: solo las seis filas que se ven están compuestas (verdes); las demás no existen todavía (punteadas). Al desplazar, entran dos filas nuevas y salen dos por arriba. Cada fila lleva delante su clave, el <code>productoId</code>, que la sigue cuando la lista se reordena.</figcaption></figure></section>
+<section><h2>Las vistas XML: lo que todavía vas a encontrar en proyectos existentes</h2><div class="prose"><p>Antes de Compose, y en buena parte de las apps que siguen en la calle, la interfaz de Android se escribía en dos lugares. El diseño iba en archivos XML de <b>diseño</b> (<i>layouts</i>), con elementos como <code>LinearLayout</code>, <code>TextView</code> y <code>Button</code>. El código, en Kotlin o en Java, buscaba cada elemento por su identificador y lo cambiaba a mano:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;LinearLayout android:orientation="horizontal" android:padding="12dp" …&gt;</span>
+<span class="ln">    &lt;TextView android:id="@+id/nombre" … /&gt;</span>
+<span class="ln">    &lt;TextView android:id="@+id/precio" … /&gt;</span>
+<span class="ln">    &lt;Button android:id="@+id/agregar" android:text="Agregar" … /&gt;</span>
+<span class="ln">&lt;/LinearLayout&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">override fun onBindViewHolder(fila: Fila, posicion: Int) {</span>
+<span class="ln">    val producto = getItem(posicion)</span>
+<span class="ln">    fila.nombre.text = producto.nombre</span>
+<span class="ln">    fila.precio.text = "${producto.categoria} · ${producto.precio.comoTexto()}"</span>
+<span class="ln">    fila.agregar.setOnClickListener { alAgregar(producto.productoId) }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Es el estilo <b>imperativo</b>: el código dice qué cambiar, paso a paso, y es fácil olvidarse de actualizar una vista cuando cambia el dato. Cada <b>vista</b> (<i>View</i>) es un objeto vivo con su propio estado, que el sistema crea al <b>inflar</b> (<i>inflate</i>) el XML. La lista equivalente al <code>LazyColumn</code> es <b><code>RecyclerView</code></b>: recicla las filas que salen de la pantalla y obliga a volver a llenarlas en <code>onBindViewHolder</code>, y su <code>DiffUtil</code> compara la lista vieja con la nueva para animar solo lo que cambió, el mismo trabajo que hacen las claves en Compose. La carpeta <code>legado/</code> del proyecto trae la tarjeta y el adaptador completos, para compararlos con <code>Pantallas.kt</code>.</p><p>Lo vas a encontrar en tres formas: proyectos enteros con vistas XML, a veces con <b>View Binding</b> (que genera una clase con las vistas de cada XML y evita <code>findViewById</code>); pantallas en Compose dentro de una app XML, con <code>ComposeView</code>; y vistas XML viejas dentro de Compose, con <code>AndroidView</code>. La migración se hace por pantallas, no de una vez.</p></div><div class="ml"><b>En la práctica</b><p>Las apps grandes no se reescriben en Compose de un día para otro. La documentación de Android recomienda empezar por las pantallas nuevas y por componentes chicos y reutilizables, metidos en las pantallas XML existentes con <code>ComposeView</code>, e ir subiendo. En el día a día, dos herramientas de Android Studio acompañan al código de este capítulo: la vista previa (<code>@Preview</code>), que dibuja una composable en el editor sin abrir el emulador, y el Inspector de diseño (<i>Layout Inspector</i>), que muestra el árbol de composición de la app en marcha y cuántas veces se recompuso y se saltó cada función, la versión de verdad del laboratorio de este capítulo. Y del lado de las dependencias, la <b>lista de materiales</b> de Compose (<i>Bill of Materials</i>, BOM) fija versiones que funcionan juntas: en diciembre de 2026 es <code>androidx.compose:compose-bom:2026.11.01</code>, y con ella cada biblioteca de Compose se declara sin número de versión.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Seguridad frente a <code>null</code> en el tipo y recomposición selectiva.</b> En Kotlin, <code>Pedido</code> y <code>Pedido?</code> son tipos distintos: el compilador detiene la línea que podría fallar con <code>null</code> y te obliga a decidir qué pasa con la llamada segura, el Elvis, la conversión inteligente o <code>let</code>, y deja <code>!!</code> para cuando lo escribes a propósito. Las clases de datos con <code>val</code> representan lo que llega de la API, se comparan por valor y se cambian con <code>copy</code>. Las corrutinas esperan a la red sin bloquear el hilo principal, viven en un alcance que las cancela juntas y corren en paralelo con <code>async</code>; <code>Flow</code> trae valores en el tiempo y <code>StateFlow</code> guarda el estado actual. En Compose, la interfaz es una función del estado: al cambiar un estado se vuelven a ejecutar solo las composables que lo leen, y se saltan las que reciben los mismos parámetros, siempre que sean estables, no se creen de nuevo en cada pasada y las filas de las listas lleven su clave. El <code>ViewModel</code> guarda el estado de la pantalla en un <code>StateFlow</code>, sobrevive al giro y traduce el sobre <code>data</code> y el error con <code>traceId</code> a estados que la pantalla sabe dibujar. El capítulo siguiente construye la misma pantalla una sola vez para las dos plataformas.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué diferencia hay entre <code>minSdk</code> y <code>targetSdk</code>?</summary><p><code>minSdk</code> es la versión más vieja de Android donde la app se instala. <code>targetSdk</code> es la versión para la que se probó: el sistema activa los comportamientos nuevos solo si la app dice conocerlos, y Google Play exige un mínimo.</p></details><details><summary>¿Por qué no compila <code>pedido.total</code> si <code>pedido</code> es de tipo <code>Pedido?</code>, y cuál de las formas de abrirlo puede fallar al correr?</summary><p>Porque <code>Pedido?</code> puede ser <code>null</code> y el compilador exige decidir qué pasa en ese caso. <code>!!</code> es la única que puede fallar al correr, con <code>NullPointerException</code>.</p></details><details><summary><code>Text</code> espera un <code>String</code>. ¿Por qué <code>Text(pedido?.total?.comoTexto())</code> no compila y cómo se arregla sin <code>!!</code>?</summary><p>La llamada segura da un <code>String?</code>, que no es un <code>String</code>. Se arregla con el Elvis: <code>?: "Pedido no encontrado"</code>, o con <code>if (pedido != null)</code>.</p></details><details><summary>La lista de productos tarda 300 ms y el pedido 500 ms. ¿Cuánto espera la pantalla con dos <code>async</code> y cuánto con dos llamadas seguidas?</summary><p>Unos 500 ms con <code>async</code>, porque las dos peticiones salen juntas, y unos 800 ms seguidas, porque se suman.</p></details><details><summary>Al agregar la «Cafetera modelo A» al carrito, ¿por qué no se recompone la tarjeta de la «Olla modelo E»?</summary><p>Porque sus parámetros (<code>producto</code> y <code>enCarrito</code>) son iguales a los de la vez anterior y son estables, así que Compose salta esa función.</p></details><details><summary>¿Qué gana la app al guardar el estado en un <code>ViewModel</code> en lugar de en la actividad?</summary><p>El <code>ViewModel</code> sobrevive a los cambios de configuración, como girar la pantalla: el estado y las peticiones en curso siguen, y no hay que volver a pedir los datos.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué hace R8 además de convertir a DEX, y por qué hay que darle reglas para que no borre clases que se usan por reflexión?<small>Pista: busca «R8 shrinking keep rules Android».</small></li><li>¿Qué fue Project Treble y por qué cambió la velocidad con que los fabricantes actualizan Android?<small>Pista: busca «Project Treble vendor interface Android 8.0».</small></li><li>¿En qué se diferencia un <code>SharedFlow</code> de un <code>StateFlow</code>, y cuándo conviene usarlo para eventos de una sola vez, como un aviso?<small>Pista: busca «SharedFlow vs StateFlow one-off events».</small></li><li>¿Qué es Kotlin Symbol Processing (KSP) y qué bibliotecas de Android lo usan para generar código?<small>Pista: busca «KSP Room Hilt».</small></li><li>¿Qué son los <i>Baseline Profiles</i> y por qué mejoran el arranque de una app con Compose?<small>Pista: busca «Baseline Profiles Compose startup».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://kotlinlang.org/docs/null-safety.html" target="_blank" rel="noopener">Null safety <small>la nulabilidad en la documentación de Kotlin, con cada operador y sus ejemplos, en inglés</small></a><a class="vid" href="https://kotlinlang.org/docs/coroutines-guide.html" target="_blank" rel="noopener">Coroutines guide <small>la guía oficial de corrutinas, Flow y la concurrencia estructurada, en inglés</small></a><a class="vid" href="https://developer.android.com/develop/ui/compose/mental-model" target="_blank" rel="noopener">Thinking in Compose <small>el modelo mental de Compose: funciones composables, recomposición y sus reglas, en inglés</small></a><a class="vid" href="https://developer.android.com/topic/libraries/architecture/viewmodel" target="_blank" rel="noopener">ViewModel overview <small>el <code>ViewModel</code>, su alcance y cómo expone el estado con <code>StateFlow</code>, en inglés</small></a><a class="vid" href="https://developer.android.com/guide/navigation/navigation-3" target="_blank" rel="noopener">Navigation 3 <small>la pila de navegación como una lista que controla la app, con <code>NavDisplay</code>, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="03-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  // Las seis formas de escribir la línea. err: mensaje real de kotlinc 2.5.0 (línea 5 del fragmento).
+  const LINEAS=[
+    {k:'sin',  cod:'Text(pedido.total.comoTexto())', col:12, marca:'^',
+     err:"error: unsafe call on receiver of nullable type 'Pedido?'. Consider using a safe call '?.' or non-null asserted call '!!.'."},
+    {k:'seg',  cod:'Text(pedido?.total?.comoTexto())', col:6, marca:'^^^^^^^^^^^^^^^^^^^^^^^^^^',
+     err:"error: argument type mismatch: actual type is 'String?', but 'String' was expected."},
+    {k:'elvis',cod:'Text(pedido?.total?.comoTexto() ?: "Pedido no encontrado")', tipo:'String'},
+    {k:'if',   cod:'if (pedido != null) Text(pedido.total.comoTexto())\nelse Text("Pedido no encontrado")', tipo:'Pedido (conversión inteligente)'},
+    {k:'let',  cod:'pedido?.let { Text(it.total.comoTexto()) }', tipo:'Pedido dentro del bloque'},
+    {k:'bang', cod:'Text(pedido!!.total.comoTexto())', tipo:'Pedido (prometido con !!)'}
+  ];
+  let id='59521', k='sin';
+  const lista=$('#c3a-lineas');
+  lista.innerHTML=LINEAS.map((l,i)=>'<label><input type="radio" name="c3a-l" value="'+l.k+'"'+(l.k===k?' checked':'')+'><code>'+esc(l.cod)+'</code></label>').join('');
+
+  function pintar(){
+    const l=LINEAS.find(x=>x.k===k), existe=id==='59521';
+    // 1. El compilador.
+    let c='<span class="m">data class Pedido(val pedidoId: Int, val total: Dinero)\nfun buscarPedido(id: Int): Pedido? = …</span>\n\nval pedido = buscarPedido('+id+')\n<span class="sel">'+esc(l.cod)+'</span>\n\n';
+    if(l.err){
+      c+='<span class="err">Pantalla.kt:5:'+l.col+': '+esc(l.err)+'\n'+esc(l.cod)+'\n'+' '.repeat(l.col-1)+l.marca+'</span>\n<span class="m">No se genera el APK: la app no llega al teléfono.</span>';
+    } else {
+      c+='<span class="ok">✓ compila</span> <span class="m">· pedido es Pedido? y la línea decide qué pasa con null ('+esc(l.tipo)+')</span>';
+    }
+    $('#c3a-cod').innerHTML=c;
+    // 2. JavaScript: compila siempre y falla al correr.
+    $('#c3a-js').innerHTML=esc('const pedido = buscarPedido('+id+');\nmostrar(pedido.total);')+'\n'+(existe?'<span class="ok">→ muestra 173.70</span>':'<span class="err">TypeError: Cannot read properties of null (reading \'total\')</span>\n<span class="m">Nadie lo avisó antes: falla en el teléfono de Renata.</span>');
+    // 3. El teléfono.
+    const pant=$('#c3a-pant');
+    const cab='<h4>Pedido '+id+'</h4>';
+    const detalle='<div class="lin">1 × Reloj de pared modelo C · 13,90 USD</div><div class="lin">2 × Parlante modelo D · 79,90 USD</div><div class="c3a-total">Total: 173,70 USD</div>';
+    let txt;
+    if(l.err){
+      pant.innerHTML='<div class="c3a-gris">La app no se instaló.<br>Gradle se detuvo en el error de compilación.</div>';
+      txt=k==='sin'
+        ? '<b>No compila.</b> <code>pedido</code> es un <code>Pedido?</code> y la línea lo usa como si nunca fuera <code>null</code>. El compilador la detiene aunque busques el 59521, que existe: el tipo dice que <i>podría</i> faltar, y eso basta. Arreglo: decide qué pasa con <code>null</code>.'
+        : '<b>No compila, pero por otra razón.</b> La llamada segura ya no revienta: devuelve <code>null</code> si falta el pedido. El problema es que el resultado es un <code>String?</code> y <code>Text</code> pide un <code>String</code>. Dale un valor por omisión con el Elvis (<code>?:</code>).';
+    } else if(existe){
+      pant.innerHTML=cab+detalle;
+      txt=k==='bang'
+        ? '<b>Compila y funciona… con este pedido.</b> <code>!!</code> le promete al compilador que no hay <code>null</code>. Con el 59521 la promesa es cierta. Cambia al 99999 y mira qué pasa cuando no lo es.'
+        : '<b>Compila y muestra el total.</b> Con el 59521 todas las formas que compilan dan lo mismo. La diferencia aparece cuando el pedido falta: cambia al 99999.';
+    } else if(k==='elvis'||k==='if'){
+      pant.innerHTML=cab+'<div class="c3a-vacio">Pedido no encontrado</div>';
+      txt='<b>Compila y no falla.</b> El pedido no existe y la pantalla lo dice con un texto propio. '+(k==='elvis'?'El Elvis convierte el <code>String?</code> en <code>String</code>: «si no hay total, muestra esto».':'Dentro del <code>if</code>, el compilador sabe que <code>pedido</code> no es <code>null</code> (conversión inteligente); el <code>else</code> cubre el otro caso.');
+    } else if(k==='let'){
+      pant.innerHTML=cab+'<div class="c3a-vacio" style="border-style:dotted">&nbsp;</div>';
+      txt='<b>Compila y no falla, pero la pantalla queda en blanco.</b> <code>let</code> no corre su bloque cuando el pedido es <code>null</code>, y nadie dibuja nada en su lugar. Seguro para la app, confuso para Renata: en una pantalla, el Elvis o el <code>if</code> con su <code>else</code> suelen ser mejores.';
+    } else {
+      pant.innerHTML=cab+'<div class="c3a-choque"><div class="c3a-dialogo"><b>Tienda Ejemplo se detuvo</b><span>La app se cerró por un error.</span><span class="c3a-log">FATAL EXCEPTION: main<br>java.lang.NullPointerException<br>at PantallaPedido(Pantalla.kt:5)</span></div></div>';
+      txt='<b>Compiló, y se cerró en el teléfono.</b> <code>!!</code> fue una promesa falsa: el 99999 no existe, <code>buscarPedido</code> devolvió <code>null</code> y la línea lanzó <code>NullPointerException</code>, el mismo error que Kotlin evita en todas las demás formas. Es la única que puede fallar al correr, y se escribe a propósito.';
+    }
+    $('#c3a-out').innerHTML=txt;
+  }
+  $('#c3a-id').addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b) return;
+    id=b.dataset.v; $('#c3a-id').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false')); pintar(); });
+  lista.addEventListener('change',ev=>{ if(ev.target.name==='c3a-l'){ k=ev.target.value; pintar(); } });
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="03-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const PRODUCTOS=[
+    [1,'Lámpara de mesa modelo A',37.9],[5,'Reloj de pared modelo A',47.9],[17,'Reloj de pared modelo C',13.9],
+    [23,'Reloj de pared modelo D',17.9],[40,'Cafetera modelo A',22.9],[61,'Olla modelo E',67.9],
+    [88,'Parlante modelo D',79.9],[104,'Agenda modelo A',7.9],[140,'Mochila modelo A',13.9],[175,'Bloques modelo B',48.9]
+  ].map(([id,nombre,precio])=>({id,nombre,precio}));
+  const VENTANA=5;
+  const precio=p=>p.precio.toFixed(2).replace('.',',')+' USD';
+  let conRem=true, conKey=true, s, cont, ult, filtros, accionTxt;
+
+  function inicial(){ s={carrito:{},texto:'',orden:'api',scroll:0,fav:new Set()}; cont={}; filtros=0; ult=null; accionTxt=''; }
+  function visibles(e){ let l=PRODUCTOS.filter(p=>p.nombre.toLowerCase().includes(e.texto.toLowerCase()));
+    if(e.orden==='precio') l=l.slice().sort((a,b)=>a.precio-b.precio); return l; }
+  function ventana(e){ const v=visibles(e); return v.slice(e.scroll,e.scroll+VENTANA).map((p,i)=>({p,pos:e.scroll+i})); }
+  const ident=it=>conKey?'k'+it.p.id:'p'+it.pos;            // con clave: el producto; sin clave: la posición
+  const unidades=e=>Object.values(e.carrito).reduce((a,b)=>a+b,0);
+  function sumar(nombre,tipo){ const c=cont[nombre]||(cont[nombre]={c:0,s:0}); if(tipo==='R'||tipo==='C') c.c++; else if(tipo==='S') c.s++; }
+
+  // Aplica un cambio y calcula qué se recompone, qué se salta y qué se compone o descarta.
+  function cambiar(tipo,arg){
+    const antes={...s,carrito:{...s.carrito},fav:new Set(s.fav)};
+    const vAntes=ventana(antes);
+    if(tipo==='agregar'){ s.carrito[arg]=(s.carrito[arg]||0)+1; }
+    if(tipo==='texto'){ s.texto=arg; s.scroll=0; }
+    if(tipo==='orden'){ s.orden=s.orden==='api'?'precio':'api'; s.scroll=0; }
+    if(tipo==='bajar'){ const n=visibles(s).length; s.scroll=s.scroll+2>Math.max(0,n-VENTANA)?0:s.scroll+2; }
+    if(tipo==='fav'){ s.fav.has(arg)?s.fav.delete(arg):s.fav.add(arg); }
+    const vDesp=ventana(s);
+    const r={};
+    const leeEstado=(tipo==='agregar'||tipo==='texto'||tipo==='orden');
+    r.pantalla=leeEstado?'R':'N';
+    r.cab=leeEstado?(unidades(antes)!==unidades(s)?'R':'S'):'N';
+    r.busca=leeEstado?(antes.texto!==s.texto?'R':'S'):'N';
+    let corrioFiltro=false;
+    if(leeEstado){ corrioFiltro=conRem?(antes.texto!==s.texto||antes.orden!==s.orden):true; }
+    if(corrioFiltro) filtros++;
+    r.lazy=(leeEstado||tipo==='bajar')?'R':'N';
+    const previas=new Map(vAntes.map(it=>[ident(it),it]));
+    r.filas=vDesp.map(it=>{
+      const id=ident(it), prev=previas.get(id); let est;
+      const favAhora=s.fav.has(id), favAntes=antes.fav.has(id);
+      if(!prev) est='C';
+      else if(tipo==='fav') est=(arg===id)?'R':'N';
+      else if(r.lazy==='N') est='N';
+      else { const mismo=prev.p.id===it.p.id && (antes.carrito[prev.p.id]||0)===(s.carrito[it.p.id]||0) && favAntes===favAhora;
+             est=mismo?(tipo==='bajar'?'N':'S'):'R'; }
+      previas.delete(id);
+      return {it,id,est,prev};
+    });
+    r.desc=[...previas.values()];
+    // Lo descartado pierde su estado de remember (la estrella).
+    r.desc.forEach(it=>s.fav.delete(ident(it)));
+    // Contadores.
+    sumar('PantallaProductos',r.pantalla); sumar('Encabezado',r.cab); sumar('OutlinedTextField',r.busca); sumar('LazyColumn',r.lazy);
+    r.filas.forEach(f=>sumar(f.id,f.est));
+    r.corrio=corrioFiltro; r.tipo=tipo; r.arg=arg;
+    ult=r; explicar(r);
+  }
+
+  function nombreFila(id){ if(id[0]==='k'){ const p=PRODUCTOS.find(x=>'k'+x.id===id); return p.nombre; } return 'fila en la posición '+id.slice(1); }
+  function explicar(r){
+    const rec=r.filas.filter(f=>f.est==='R'), nuevas=r.filas.filter(f=>f.est==='C'), salt=r.filas.filter(f=>f.est==='S');
+    const lis=a=>a.map(f=>'«'+esc(f.it.p.nombre)+'»').join(', ');
+    let t='';
+    if(r.tipo==='agregar'){
+      const p=PRODUCTOS.find(x=>x.id===r.arg);
+      t='<b>Cambió el carrito.</b> <code>PantallaProductos</code> lee el estado y se recompone; <code>Encabezado</code> también, porque <code>unidades</code> pasó a '+unidades(s)+'. El buscador recibe el mismo texto y se salta. '+(rec.length?'En la lista, solo se recompone '+lis(rec)+': su <code>enCarrito</code> cambió. ':'')+(salt.length?'Las otras '+salt.length+' tarjetas reciben lo mismo y se saltan. ':'')+'El filtro '+(r.corrio?'<b>volvió a correr</b> sobre los 10 productos: sin <code>remember</code>, se recalcula en cada recomposición.':'no corrió: <code>remember</code> lo guarda mientras no cambien sus claves.');
+      if(!conKey) t+=' Sin clave no se nota la diferencia aquí, porque ninguna fila cambió de lugar.';
+    } else if(r.tipo==='texto'){
+      t='<b>Cambió el texto del buscador'+(s.texto?' a «'+esc(s.texto)+'»':' (vacío)')+'.</b> Se recomponen la pantalla y el campo; el encabezado se salta. ';
+      t+=conKey?('Con clave, las filas que siguen visibles se reconocen por su producto y se saltan'+(salt.length?' ('+lis(salt)+')':'')+'; '+(nuevas.length?'entran '+lis(nuevas)+'; ':'')+(r.desc.length?'se descartan '+r.desc.length+'.':''))
+        :('Sin clave, la identidad es la posición: '+(rec.length?rec.length+' filas muestran ahora otro producto y se recomponen enteras':'ninguna fila cambió de producto')+(r.desc.length?', y se descartan '+r.desc.length+' posiciones':'')+'. Si alguna tenía la estrella, ahora la tiene otro producto.');
+    } else if(r.tipo==='orden'){
+      t='<b>Cambió el orden ('+(s.orden==='precio'?'por precio, de menor a mayor':'el de la API')+').</b> ';
+      t+=conKey?('Con clave, las tarjetas se mueven con su producto: '+(salt.length?salt.length+' siguen en la ventana y se saltan; ':'')+(nuevas.length?nuevas.length+' entran nuevas; ':'')+(r.desc.length?r.desc.length+' salen. ':'')+'La estrella sigue al producto que la tenía.')
+        :('Sin clave, cada posición que ahora muestra otro producto se recompone ('+rec.length+' de '+r.filas.length+'), y la estrella se queda en la posición, no en el producto: mírala saltar a otro.');
+    } else if(r.tipo==='bajar'){
+      t='<b>Desplazaste la lista.</b> Ni la pantalla ni el encabezado se enteran: solo <code>LazyColumn</code>, que '+(nuevas.length?'compone '+lis(nuevas)+' al entrar':'vuelve arriba')+(r.desc.length?' y descarta '+r.desc.length+' fila(s) que salieron. Lo que una fila guardaba con <code>remember</code> (la estrella) se pierde al descartarse; para conservarlo, el estado va en el ViewModel o en <code>rememberSaveable</code>.':'.');
+    } else if(r.tipo==='fav'){
+      t='<b>Tocaste la estrella de '+esc(nombreFila(r.arg))+'.</b> Es estado propio de la tarjeta (<code>remember</code> dentro de <code>TarjetaProducto</code>): solo esa función lo lee, así que solo ella se recompone. Ni la pantalla ni las otras tarjetas se ejecutan. '+(conKey?'Con clave, la estrella queda atada al producto.':'Sin clave, queda atada a la posición: ordena por precio y mira dónde termina.');
+    }
+    accionTxt=t;
+  }
+
+  function pintar(){
+    const r=ult;
+    const cls=x=>(x==='R'||x==='C')?x:'';
+    $('#c3b-cab').className='c3b-cab '+(r?cls(r.cab):'');
+    $('#c3b-cab').innerHTML='<b>Tienda Ejemplo</b><span>Carrito: '+unidades(s)+'</span>';
+    $('#c3b-buscaw').className='c3b-busca '+(r?cls(r.busca):'');
+    if($('#c3b-busca').value!==s.texto) $('#c3b-busca').value=s.texto;
+    const v=ventana(s), total=visibles(s).length;
+    const estados=new Map((r?r.filas:[]).map(f=>[f.id,f.est]));
+    $('#c3b-lista').innerHTML=(v.length?'':'<div class="c3b-mas">Ningún producto coincide con «'+esc(s.texto)+'».</div>')+v.map(it=>{
+      const id=ident(it), e=estados.get(id)||'', fav=s.fav.has(id), n=s.carrito[it.p.id]||0;
+      return '<div class="c3b-fila '+cls(e)+'"><span class="n">'+esc(it.p.nombre)+'</span><span class="acc"><button type="button" class="est" data-f="'+id+'" aria-pressed="'+fav+'" aria-label="Favorito">'+(fav?'★':'☆')+'</button><button type="button" data-ag="'+it.p.id+'">Agregar</button></span><span class="p">'+precio(it.p)+(n?' · en el carrito: '+n:'')+'</span></div>';
+    }).join('')+(total>VENTANA?'<div class="c3b-mas">filas '+(s.scroll+1)+' a '+Math.min(total,s.scroll+VENTANA)+' de '+total+' · las demás no están compuestas</div>':'');
+    // El árbol.
+    const etiqueta={R:'recompuesta',S:'saltada',C:'compuesta',N:'sin tocar'};
+    const nodo=(nom,est,clave,ind)=>{ const c=cont[clave]||{c:0,s:0}; return '<li class="'+(est||'N')+'" style="margin-left:'+ind*14+'px"><span class="nom">'+nom+'</span><span class="e">'+(est?etiqueta[est]:'—')+' · c'+c.c+' s'+c.s+'</span></li>'; };
+    let h=nodo('PantallaProductos(estado)',r&&r.pantalla,'PantallaProductos',0);
+    h+=nodo('Encabezado(unidades = '+unidades(s)+')',r&&r.cab,'Encabezado',1);
+    h+=nodo('OutlinedTextField(texto = "'+esc(s.texto)+'")',r&&r.busca,'OutlinedTextField',1);
+    h+=nodo('LazyColumn('+total+' visibles'+(conKey?', key':'')+')',r&&r.lazy,'LazyColumn',1);
+    v.forEach(it=>{ const id=ident(it); h+=nodo('TarjetaProducto('+esc(it.p.nombre.replace(' modelo',''))+(conKey?'':' · pos. '+it.pos)+', enCarrito = '+(s.carrito[it.p.id]||0)+')',estados.get(id),id,2); });
+    if(r) r.desc.forEach(it=>{ h+='<li class="D" style="margin-left:28px"><span class="nom">TarjetaProducto('+esc(it.p.nombre.replace(' modelo',''))+')</span><span class="e">descartada</span></li>'; });
+    $('#c3b-arbol').innerHTML=h;
+    $('#c3b-out').innerHTML=(r?accionTxt:'Toca una acción o el teléfono para ver qué se recompone. Al abrir la pantalla, Compose compuso todo una vez (c1 en cada nodo).')+'<br><small>El filtro corrió <b>'+filtros+'</b> '+(filtros===1?'vez':'veces')+' desde el último reinicio.</small>';
+    $('#c3b-acc [data-a="orden"]').textContent=s.orden==='api'?'Ordenar por precio':'Volver al orden de la API';
+    $('#c3b-acc [data-a="buscar"]').textContent=s.texto?'Borrar el buscador':'Escribir «reloj»';
+  }
+
+  function reiniciar(){ inicial(); ventana(s).forEach(it=>sumar(ident(it),'C')); ['PantallaProductos','Encabezado','OutlinedTextField','LazyColumn'].forEach(n=>sumar(n,'C')); filtros=1; }
+  $('#c3b-acc').addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b) return; const a=b.dataset.a;
+    if(a==='cafetera') cambiar('agregar',40);
+    else if(a==='buscar') cambiar('texto',s.texto?'':'reloj');
+    else if(a==='orden') cambiar('orden');
+    else if(a==='bajar') cambiar('bajar');
+    else if(a==='cero'){ Object.keys(cont).forEach(k=>cont[k]={c:0,s:0}); filtros=0; ult=null; }
+    pintar(); });
+  $('#c3b-lista').addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b) return;
+    if(b.dataset.ag) cambiar('agregar',Number(b.dataset.ag)); else if(b.dataset.f) cambiar('fav',b.dataset.f); pintar(); });
+  $('#c3b-busca').addEventListener('input',ev=>{ cambiar('texto',ev.target.value); pintar(); });
+  $('#c3b-rem').addEventListener('change',ev=>{ conRem=ev.target.checked; reiniciar(); pintar(); });
+  $('#c3b-key').addEventListener('change',ev=>{ conKey=ev.target.checked; reiniciar(); pintar(); });
+  reiniciar(); pintar();
+})();
+</script>
+</body>
+</html>

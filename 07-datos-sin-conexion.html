@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Datos y sin conexión · Aplicaciones móviles · Aplicaciones móviles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se construye una app para el teléfono: nativa, multiplataforma, híbrida o PWA, con su ciclo de vida, sus datos sin conexión, sus patrones de arquitectura, su seguridad y el camino hasta la tienda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="datos-sin-conexion">
+<header class="topbar"><a class="brand" href="index.html">Aplicaciones <b>móviles</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 07 DE 11</span><h1>Datos en el móvil: almacenamiento, offline-first y sincronización</h1><p class="lede">Renata arma su carrito en el bus, sin señal, y toca «Comprar» antes de bajarse. Una app que depende de la red le muestra un error y pierde la venta; una app offline-first guarda el pedido en el teléfono, lo envía cuando vuelve la señal y, si la respuesta se pierde en el camino, reintenta sin crear un segundo pedido. Este capítulo recorre dónde se guardan los datos en iOS, Android y la web, cómo se consume la API de pedidos con sus lineamientos, por qué la red móvil obliga a reintentar con una clave de idempotencia, cómo se construye un repositorio con la base local como fuente de verdad y una cola de cambios pendientes, qué hacer cuando el mismo carrito se editó sin red en el teléfono y en la tableta, y cómo llegan los datos en tiempo real y en segundo plano.</p></header>
+<section><h2>Dónde guardar: preferencias, archivos y bases locales (SQLite, Room, Core Data)</h2><div class="prose"><p>Esteban Arango, el desarrollador móvil de Tienda Ejemplo, ya tiene la app que muestra el catálogo y arma el carrito de Renata Ortiz. Hasta ahora todo vive en memoria: si el sistema cierra la app para liberar recursos, como vio el <a href="06-ciclo-de-vida.html">capítulo 6</a>, el carrito desaparece. Y si Renata abre la app en el bus, sin señal, la pantalla queda vacía porque el catálogo se pide a la API cada vez. Lo primero es decidir qué se guarda en el teléfono y dónde.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en una cocina. Las preferencias son las notas pegadas en la nevera: pocas, cortas y a la vista («sin azúcar», «tema oscuro»). Los archivos son la alacena: cajas cerradas que se sacan enteras, como una foto o un PDF. La base de datos es la despensa ordenada con etiquetas: muchos frascos que se buscan, se cuentan y se combinan. Nadie guarda la harina en una nota de la nevera, ni pega cada grano de arroz con su etiqueta.</p></div><div class="prose"><p>Un teléfono ofrece tres lugares, y cada plataforma les pone su nombre:</p><ul><li><b>Preferencias</b> (<i>preferences</i>): pares de clave y valor pequeños, como el idioma, el tema o si ya se mostró la bienvenida. En iOS es <b>UserDefaults</b>; en Android, <b>SharedPreferences</b> y su reemplazo, <b>DataStore</b>, que la documentación de Android recomienda a quien todavía usa SharedPreferences porque escribe de forma asíncrona y transaccional; en la web, <code>localStorage</code>, que es síncrono y solo guarda texto. Las preferencias no son para datos de la persona ni para secretos: un token va al llavero del sistema (Keychain y Keystore), que es tema del <a href="09-seguridad-movil.html">capítulo 9</a>.</li><li><b>Archivos</b> (<i>files</i>): fotos, documentos y respuestas grandes. Cada app tiene su carpeta privada (su <i>sandbox</i>, el espacio aislado que el sistema le asigna) y una carpeta de caché que el sistema puede vaciar cuando falta espacio.</li><li><b>Una base de datos local</b> (<i>local database</i>): muchos registros con relaciones, que se consultan, se filtran y se cambian de a poco. Aquí van el catálogo, el carrito, los pedidos y la cola de cambios pendientes de este capítulo.</li></ul><p>La base local de casi todo teléfono es <b>SQLite</b>, una base de datos SQL que vive dentro de la app como una biblioteca, sin servidor aparte, en un solo archivo. Su sitio la describe como la base de datos más desplegada del mundo, y viene incluida en iOS y en Android. Pocas veces se usa a pelo: cada plataforma pone encima una capa que convierte filas en objetos.</p><ul><li><b>Room</b>, de Android Jetpack, define cada tabla como una clase de Kotlin con <code>@Entity</code>, cada consulta como una función de una interfaz <code>@Dao</code> con su SQL, revisado al compilar, y puede devolver un <code>Flow</code> que emite una lista nueva cada vez que la tabla cambia.</li><li><b>Core Data</b> es el marco de Apple para guardar un grafo de objetos, disponible desde iOS 3.0 y con SQLite por debajo por omisión. <b>SwiftData</b>, desde iOS 17, hace lo mismo con la macro <code>@Model</code> sobre una clase de Swift y <code>@Query</code> en la vista de SwiftUI.</li><li>En <b>Flutter</b> se usan paquetes como sqflite o drift; en <b>React Native</b>, bibliotecas sobre SQLite; en la web, <b>IndexedDB</b>, una base de objetos asíncrona que trae el navegador.</li></ul></div><figure class="fig fig-comparacion" id="07-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Dónde guarda cada plataforma. Tabla de cuatro filas por cuatro columnas. Preferencias: UserDefaults en iOS, DataStore o SharedPreferences en Android, shared_preferences en Flutter, localStorage en la web; ahí va el tema. Archivos: la carpeta de la app con FileManager, la carpeta de la app con File, path_provider, Cache Storage; ahí va una foto. Base local: Core Data o SwiftData sobre SQLite, Room sobre SQLite, sqflite o drift, IndexedDB; ahí van el carrito y la cola. Secretos: Keychain, Keystore, flutter_secure_storage y ninguno seguro en la web; ahí va un token, capítulo 9.">
+<defs><marker id="f07d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f07d1-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f07d1-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f07d1-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f07d1-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>
+<text x="230.0" y="30" class="t t-b" text-anchor="middle">iOS</text>
+<text x="390.0" y="30" class="t t-b" text-anchor="middle">Android</text>
+<text x="550.0" y="30" class="t t-b" text-anchor="middle">Flutter</text>
+<text x="710.0" y="30" class="t t-b" text-anchor="middle">La web</text>
+<text x="20" y="81" class="t t-s t-b">Preferencias</text>
+<rect x="156" y="56" width="148" height="44" rx="6" class="c-apl"/>
+<text x="230.0" y="83" class="t t-xs t-mono k-apl" text-anchor="middle">UserDefaults</text>
+<rect x="316" y="56" width="148" height="44" rx="6" class="c-apl"/>
+<text x="390.0" y="83" class="t t-xs t-mono k-apl" text-anchor="middle">DataStore</text>
+<rect x="476" y="56" width="148" height="44" rx="6" class="c-apl"/>
+<text x="550.0" y="83" class="t t-xs t-mono k-apl" text-anchor="middle">shared_preferences</text>
+<rect x="636" y="56" width="148" height="44" rx="6" class="c-apl"/>
+<text x="710.0" y="83" class="t t-xs t-mono k-apl" text-anchor="middle">localStorage</text>
+<text x="20" y="151" class="t t-s t-b">Archivos</text>
+<rect x="156" y="126" width="148" height="44" rx="6" class="c-tra"/>
+<text x="230.0" y="153" class="t t-xs t-mono k-tra" text-anchor="middle">FileManager</text>
+<rect x="316" y="126" width="148" height="44" rx="6" class="c-tra"/>
+<text x="390.0" y="153" class="t t-xs t-mono k-tra" text-anchor="middle">File (carpeta app)</text>
+<rect x="476" y="126" width="148" height="44" rx="6" class="c-tra"/>
+<text x="550.0" y="153" class="t t-xs t-mono k-tra" text-anchor="middle">path_provider</text>
+<rect x="636" y="126" width="148" height="44" rx="6" class="c-tra"/>
+<text x="710.0" y="153" class="t t-xs t-mono k-tra" text-anchor="middle">Cache Storage</text>
+<text x="20" y="221" class="t t-s t-b">Base local</text>
+<rect x="156" y="196" width="148" height="44" rx="6" class="c-red"/>
+<text x="230.0" y="223" class="t t-xs t-mono k-red" text-anchor="middle">Core Data · SwiftData</text>
+<rect x="316" y="196" width="148" height="44" rx="6" class="c-red"/>
+<text x="390.0" y="223" class="t t-xs t-mono k-red" text-anchor="middle">Room</text>
+<rect x="476" y="196" width="148" height="44" rx="6" class="c-red"/>
+<text x="550.0" y="223" class="t t-xs t-mono k-red" text-anchor="middle">sqflite · drift</text>
+<rect x="636" y="196" width="148" height="44" rx="6" class="c-red"/>
+<text x="710.0" y="223" class="t t-xs t-mono k-red" text-anchor="middle">IndexedDB</text>
+<text x="20" y="291" class="t t-s t-b">Secretos</text>
+<rect x="156" y="266" width="148" height="44" rx="6" class="caja" style="opacity:.8"/>
+<text x="230.0" y="293" class="t t-xs t-mono" text-anchor="middle">Keychain</text>
+<rect x="316" y="266" width="148" height="44" rx="6" class="caja" style="opacity:.8"/>
+<text x="390.0" y="293" class="t t-xs t-mono" text-anchor="middle">Keystore</text>
+<rect x="476" y="266" width="148" height="44" rx="6" class="caja" style="opacity:.8"/>
+<text x="550.0" y="293" class="t t-xs t-mono" text-anchor="middle">flutter_secure_storage</text>
+<rect x="636" y="266" width="148" height="44" rx="6" class="caja" style="opacity:.8"/>
+<text x="710.0" y="293" class="t t-xs t-mono" text-anchor="middle">ninguno seguro</text>
+<text x="20" y="348" class="t t-xs t-m">Sobre SQLite: Core Data y SwiftData (iOS), Room (Android) y sqflite o drift (Flutter). IndexedDB es la base del navegador.</text>
+<text x="20" y="372" class="t t-xs t-m">Qué va en cada fila:</text>
+<text x="170" y="372" class="t t-xs">· el tema, el idioma</text>
+<text x="350" y="372" class="t t-xs">· una foto, un PDF</text>
+<text x="530" y="372" class="t t-xs">· el carrito y la cola</text>
+<text x="710" y="372" class="t t-xs">· un token (cap. 9)</text>
+</svg></div><figcaption><b>Dónde guarda cada plataforma.</b> Una tabla de cuatro filas (preferencias, archivos, base local y secretos) por cuatro columnas (iOS, Android, Flutter y la web). Preferencias: UserDefaults, DataStore o SharedPreferences, shared_preferences, <code>localStorage</code>. Archivos: la carpeta de la app con FileManager, la carpeta de la app con File, path_provider, Cache Storage. Base local: Core Data o SwiftData sobre SQLite, Room sobre SQLite, sqflite o drift, IndexedDB. Secretos, en gris y con un candado: Keychain, Keystore, flutter_secure_storage y «ninguno seguro» en la web, con la nota «capítulo 9». A la derecha, para cada fila, qué se guarda: el tema, una foto, el carrito y la cola, un token.</figcaption></figure><div class="prose"><p>El proyecto del curso trae los tres sabores para leer, con el mismo modelo: el carrito, los productos y la cola. Así se ve la parte de Room que guarda la cola (el archivo completo, con WorkManager, está en <code>cap07_datos_sin_conexion/fragmentos/TiendaDb.kt</code>):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">@Entity(tableName = "cambio_pendiente",</span>
+<span class="ln">        indices = [Index(value = ["idempotencyKey"], unique = true)])</span>
+<span class="ln">data class CambioPendiente(</span>
+<span class="ln">    @PrimaryKey(autoGenerate = true) val orden: Long = 0,</span>
+<span class="ln">    val idempotencyKey: String,   // se fija al encolar</span>
+<span class="ln">    val cuerpoJson: String,</span>
+<span class="ln">)</span>
+<span class="ln"></span>
+<span class="ln">@Dao</span>
+<span class="ln">abstract class CarritoDao {</span>
+<span class="ln">    @Query("SELECT * FROM linea_carrito ORDER BY productoId")</span>
+<span class="ln">    abstract fun observarCarrito(): Flow&lt;List&lt;LineaCarrito&gt;&gt;</span>
+<span class="ln"></span>
+<span class="ln">    @Transaction  // encolar y vaciar el carrito: todo o nada</span>
+<span class="ln">    open suspend fun comprar(cuerpoJson: String) { /* … */ }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y la de SwiftData, en <code>fragmentos/Carrito.swift</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">@Model</span>
+<span class="ln">final class CambioPendiente {</span>
+<span class="ln">    @Attribute(.unique) var idempotencyKey: String</span>
+<span class="ln">    var cuerpoJSON: Data</span>
+<span class="ln">    var creadoEn: Date</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">struct CarritoView: View {</span>
+<span class="ln">    @Query(sort: \LineaCarrito.productoId) private var lineas: [LineaCarrito]</span>
+<span class="ln">    // …</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Un detalle que se repite en las tres versiones: los precios se guardan en <b>centavos</b>, como enteros. 22,90 más 67,90 en números de coma flotante puede no dar exactamente 90,80; 2290 más 6790 siempre da 9080. El fragmento <code>esquema.sql</code> lo comprueba con el SQLite que trae Python, y los <a href="https://aaramirez.github.io/backend/14-lineamientos.html" target="_blank" rel="noopener">lineamientos de referencia</a> explican por qué la API manda los montos como texto.</p></div></section>
+<section><h2>Consumir APIs con los lineamientos de referencia: el sobre de respuesta, los errores con <code>traceId</code> y la paginación (el diseño de la API está en Backend y APIs)</h2><div class="prose"><p>La app de Esteban consume la misma API de pedidos que Diego Paz construyó en <a href="https://aaramirez.github.io/backend/14-lineamientos.html" target="_blank" rel="noopener">Backend y APIs</a> y que Olga Montoya usa en el panel de <a href="https://aaramirez.github.io/frontend/05-consumir-apis.html" target="_blank" rel="noopener">Frontend</a>. Los lineamientos de referencia fijan tres cosas que el cliente móvil lee igual que el web: el éxito llega en un <b>sobre</b> (<i>envelope</i>) <code>{"data": …}</code>, con <code>meta</code> al lado cuando es una lista; el error llega como <code>{"error": {"codigo", "mensaje", "detalles"}, "traceId"}</code>; y las listas se paginan con un <b>cursor</b> (<i>cursor pagination</i>) que el cliente devuelve tal cual.</p><p>Cómo se diseña cada pieza y por qué es así está en Backend y APIs. Cómo se construye un cliente único que abre el sobre y traduce cada código de estado está en el capítulo 5 de Frontend. Aquí importa lo que cambia en el teléfono, que son tres cosas.</p><p><b>El cliente es el mismo, y es pequeño.</b> El proyecto trae <code>comun/api.js</code>, un cliente que abre el sobre y convierte cada error en un <code>ErrorDeApi</code> con su <code>codigo</code>, su <code>mensaje</code> y su <code>traceId</code>. En Android se suele hacer con Retrofit u OkHttp y kotlinx.serialization; en iOS, con <code>URLSession</code> y <code>Codable</code>; en Flutter, con los paquetes http o dio. La forma es la misma: un punto de entrada configurado una vez, y ninguna pantalla que arme peticiones a mano.</p><p><b>La página no se vuelve a pedir: se guarda.</b> En la web, una lista paginada vive mientras la pestaña está abierta. En el teléfono, las páginas que ya llegaron se escriben en la base local, y la pantalla lee de ahí. Si Renata baja hasta su pedido 59521 con señal y después entra al metro, la lista sigue completa; lo que falta es solo la página siguiente, y la pantalla lo dice con un «Sin conexión: mostrando lo guardado».</p><p><b>El <code>traceId</code> se guarda junto al error.</b> En la web, el error se ve en el momento. En el móvil, un pedido puede fallar en segundo plano, a las tres de la mañana, cuando la cola se vacía sola. Si la API responde <code>422 pedido-invalido</code> porque un producto ya no existe, la app guarda el pedido como rechazado con su código y su <code>traceId</code>, y se lo muestra a Renata la próxima vez que abra «Mis pedidos». Así, cuando llame a soporte, el código que dicta lleva a Diego a la línea exacta del registro.</p></div></section>
+<section><h2>Red móvil: latencia, cortes y reintentos con clave de idempotencia</h2><div class="prose"><p>En la oficina, una petición a la API va y vuelve en unos milisegundos y casi nunca falla. En un teléfono, la misma petición puede tardar segundos, quedar a medias al pasar de wifi a datos móviles, o perderse al entrar a un túnel. Por qué la latencia de la red celular sube y la señal se pierde es tema de <a href="https://aaramirez.github.io/telco/24-la-red-movil.html" target="_blank" rel="noopener">«Cómo funciona un telco»</a>; para la app basta una consecuencia: <b>cualquier petición puede quedarse sin respuesta, y el cliente no sabe si llegó</b>.</p></div><div class="analogia"><b>Imagínalo así</b><p>Mandas un giro por una ventanilla y, justo cuando el cajero va a darte el recibo, se corta la luz. ¿Salió el dinero o no? Si vuelves a mandarlo «por si acaso», tal vez lo pagas dos veces. Si no lo mandas, tal vez no llega. La salida es que el giro lleve un número que tú elegiste antes de ir: si la oficina ya tiene un giro con ese número, te da el recibo del primero en lugar de cobrarte otro.</p></div><div class="prose"><p>Para un <code>GET</code> da igual: pedir el catálogo dos veces no cambia nada. Para <code>POST /api/v1/pedidos</code> es la diferencia entre un pedido y dos. La solución, del lado del servidor, es la del <a href="https://aaramirez.github.io/backend/16-idempotencia.html" target="_blank" rel="noopener">capítulo 16 de Backend y APIs</a>: una <b>clave de idempotencia</b> (<i>idempotency key</i>) que el cliente genera <b>una vez por intención</b>, la manda en la cabecera <code>Idempotency-Key</code>, y el servidor guarda la respuesta de la primera petición con esa clave y se la devuelve a las repeticiones con <code>Idempotent-Replayed: true</code>, sin crear nada nuevo.</p><p>En el móvil, la regla «una clave por intención» tiene una exigencia más: <b>la clave se guarda en la base local junto con el pedido</b>. Si el sistema cierra la app entre el primer intento y el segundo, o Renata apaga el teléfono, el reintento de mañana manda la misma clave. Una clave que vive en una variable en memoria se pierde con la app, y el reintento siguiente crearía otro pedido.</p></div><figure class="fig fig-flujo" id="07-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:760px" role="img" aria-label="El pedido 60234 de Renata: una respuesta perdida y un reintento con la misma clave. Tres participantes: la app, la red móvil y la API de pedidos. Uno, Renata toca Comprar sin señal: la app guarda el pedido por enviar y su clave en la base local. Dos, vuelve la señal: la app manda POST /api/v1/pedidos con Idempotency-Key. Tres, la API crea el 60234 y guarda la respuesta con la clave. Cuatro, la respuesta se pierde en la red: la app ve sin respuesta. Cinco, la app espera 250 ms y reintenta con la misma clave, leída de la base. Seis, la API devuelve el 201 guardado con Idempotent-Replayed true. A la derecha: un toque, dos peticiones, un pedido. Abajo: con una clave nueva por intento, dos pedidos, 60234 y 60235.">
+<defs><marker id="f07d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f07d2-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f07d2-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f07d2-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f07d2-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>
+<rect x="20" y="14" width="180" height="40" rx="8" class="c-apl"/>
+<text x="110.0" y="39" class="t t-s t-b k-apl" text-anchor="middle">app (base local + cola)</text>
+<path d="M110.0 54V400" class="vida"/>
+<rect x="290" y="14" width="140" height="40" rx="8" class="caja"/>
+<text x="360.0" y="39" class="t t-s t-b" text-anchor="middle">red móvil</text>
+<path d="M360.0 54V400" class="vida"/>
+<rect x="500" y="14" width="180" height="40" rx="8" class="d-sis"/>
+<text x="590.0" y="39" class="t t-s t-b k-sis" text-anchor="middle">API de pedidos</text>
+<path d="M590.0 54V400" class="vida"/>
+<text x="120" y="84" class="t t-s"><tspan style="font-family:var(--f-display)">①</tspan> «Comprar» sin señal: guarda «por enviar»</text>
+<text x="136" y="102" class="t t-xs t-m">y la clave 8e03… en la base local</text>
+<text x="120" y="132" class="t t-s"><tspan style="font-family:var(--f-display)">②</tspan> vuelve la señal</text>
+<path d="M110 152L586 152" class="ln" marker-end="url(#f07d2-a)"/>
+<text x="124" y="146" class="t t-xs t-mono">POST /api/v1/pedidos · Idempotency-Key: 8e03…</text>
+<rect x="596" y="162" width="14" height="40" rx="3" class="c-tra"/>
+<text x="618" y="180" class="t t-s"><tspan style="font-family:var(--f-display)">③</tspan> crea el 60234</text>
+<text x="634" y="197" class="t t-xs t-m">guarda la respuesta con la clave</text>
+<path d="M590 220L372 220" class="ln" style="stroke:var(--warm)" marker-end="url(#f07d2-w)"/>
+<path d="M353 213L367 227M367 213L353 227" class="ln" style="stroke:var(--warm);stroke-width:2.5"/>
+<text x="380" y="240" class="t t-xs t-mono" style="fill:var(--warm)">201 … se pierde</text>
+<text x="30" y="262" class="t t-s" style="fill:var(--warm)"><tspan style="font-family:var(--f-display)">④</tspan> sin respuesta: ¿se creó o no?</text>
+<text x="30" y="290" class="t t-s"><tspan style="font-family:var(--f-display)">⑤</tspan> espera 250 ms y reintenta</text>
+<text x="46" y="308" class="t t-xs t-m">con la misma clave, leída de la base</text>
+<path d="M110 338L586 338" class="ln" marker-end="url(#f07d2-a)"/>
+<text x="130" y="332" class="t t-xs t-mono">POST /api/v1/pedidos · Idempotency-Key: 8e03…</text>
+<text x="618" y="358" class="t t-s"><tspan style="font-family:var(--f-display)">⑥</tspan> la clave ya existe: no crea otro</text>
+<path d="M590 382L114 382" class="ln" style="stroke:var(--good)" marker-end="url(#f07d2-g)"/>
+<text x="124" y="376" class="t t-xs t-mono" style="fill:var(--good)">201 · Location: /api/v1/pedidos/60234 · Idempotent-Replayed: true</text>
+<rect x="712" y="222" width="172" height="100" rx="8" class="caja"/>
+<text x="726" y="244" class="t t-xs t-m">LA CUENTA</text>
+<text x="726" y="266" class="t t-s t-b">1 toque</text>
+<text x="726" y="288" class="t t-s t-b">2 peticiones</text>
+<text x="726" y="310" class="t t-s t-b" style="fill:var(--good)">1 pedido: 60234</text>
+<rect x="20" y="414" width="864" height="40" rx="8" class="caja" style="opacity:.75"/>
+<text x="36" y="439" class="t t-s t-m">Con una clave nueva en cada intento, el reintento es otra compra: la API crea el 60235 y Renata tiene dos pedidos de 90,80.</text>
+</svg></div><figcaption><b>El pedido 60234 de Renata: una respuesta perdida y un reintento con la misma clave.</b> Tres participantes: la app, la red móvil y la API de pedidos. ① Renata toca «Comprar» sin señal: la app guarda el pedido «por enviar» y su clave en la base local. ② Vuelve la señal: la app manda <code>POST /api/v1/pedidos</code> con <code>Idempotency-Key</code>. ③ La API crea el 60234 y guarda la respuesta con la clave. ④ La respuesta se pierde en la red (cruz naranja): la app ve «sin respuesta». ⑤ La app espera 250 ms y reintenta con la misma clave, que leyó de la base. ⑥ La API devuelve el <code>201</code> guardado con <code>Idempotent-Replayed: true</code>. A la derecha, la cuenta: un toque, dos peticiones, un pedido. Abajo, en gris, una clave nueva por intento: dos pedidos, 60234 y 60235.</figcaption></figure><div class="prose"><p>El sincronizador del proyecto, en <code>sincronizador.mjs</code>, sigue las reglas de los reintentos seguros:</p><ol class="steps"><li><span><b>Solo se reintenta lo que puede cambiar</b>: sin respuesta, <code>408</code>, <code>429</code>, <code>502</code>, <code>503</code> y <code>504</code>. Un <code>422</code> dará lo mismo siempre: el pedido queda rechazado y se le dice a Renata.</span></li><li><span><b>Se espera cada vez más, con azar.</b> Es la <b>espera exponencial con variación aleatoria completa</b> (<i>exponential backoff with full jitter</i>): el máximo se duplica (0,5 s, 1 s, 2 s, 4 s, hasta un tope de 8 s) y la espera real se elige al azar entre cero y ese máximo. Así, mil teléfonos que pierden la señal juntos al entrar al mismo túnel no vuelven todos en el mismo milisegundo.</span></li><li><span><b>Hay un límite por ronda</b>: cinco intentos. Después, el cambio se queda en la cola con su clave, y la próxima ronda empieza cuando vuelva la red.</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">for (let intento = 0; ; intento++) {</span>
+<span class="ln">  try {</span>
+<span class="ln">    // la MISMA clave en cada intento: viene de la cola, no se genera aquí</span>
+<span class="ln">    const r = await cliente.crearPedido(cambio.cuerpo, cambio.clave);</span>
+<span class="ln">    const repetida = r.cabeceras.get("Idempotent-Replayed") === "true";</span>
+<span class="ln">    // … el pedido local pasa de «por-enviar» al 60234 «creado»</span>
+<span class="ln">    return { ok: true, pedidoId: r.data.pedidoId, repetida };</span>
+<span class="ln">  } catch (e) {</span>
+<span class="ln">    if (!esReintentable(e) || intento + 1 &gt;= maxIntentos) { /* … */ }</span>
+<span class="ln">    await esperar(esperaExponencial(intento, { base, tope, azar }));</span>
+<span class="ln">  }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Pierde una respuesta y reintenta con la misma clave</h3></div><p>Vas a levantar la API con <code>PERDER=100</code>, que crea el pedido y corta la conexión sin responder en la primera ejecución de cada <code>POST</code> con clave, y a ver qué pasa con <code>curl</code> y con el sincronizador del capítulo. Necesitas Node 22.18 o más nuevo; el proyecto no lleva <code>npm install</code>. En una terminal:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>$env:PERDER="100"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>PERDER=100 npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><p>En otra terminal, desde <code>tienda-movil</code>:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -i -X POST http://localhost:8000/api/v1/pedidos -H "Content-Type: application/json" -H "Idempotency-Key: renata-60234-1" -d "@cap07_datos_sin_conexion/pedido-60234.json"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -i -X POST http://localhost:8000/api/v1/pedidos -H "Content-Type: application/json" -H "Idempotency-Key: renata-60234-1" -d "@cap07_datos_sin_conexion/pedido-60234.json"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -s http://localhost:8000/api/v1/pedidos/60235</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap07_datos_sin_conexion/demo.mjs</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test "cap07_datos_sin_conexion/**/*.test.mjs"</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -i -X POST http://localhost:8000/api/v1/pedidos -H "Content-Type: application/json" -H "Idempotency-Key: renata-60234-1" -d "@cap07_datos_sin_conexion/pedido-60234.json"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -i -X POST http://localhost:8000/api/v1/pedidos -H "Content-Type: application/json" -H "Idempotency-Key: renata-60234-1" -d "@cap07_datos_sin_conexion/pedido-60234.json"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -s http://localhost:8000/api/v1/pedidos/60235</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap07_datos_sin_conexion/demo.mjs</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test "cap07_datos_sin_conexion/**/*.test.mjs"</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara lo que imprime el primer <code>curl</code> con lo que anota la terminal de la API.</span></li><li><span>En el segundo, busca <code>Location</code> e <code>Idempotent-Replayed</code>.</span></li><li><span>En la demostración, mira cuántos intentos hizo el sincronizador y qué pedido quedó.</span></li><li><span>Al terminar, detén la API con Ctrl+C (en PowerShell, después <code>Remove-Item Env:PERDER</code>).</span></li></ol><p><b>Qué observar:</b> el primer <code>curl</code> termina con <code>curl: (52) Empty reply from server</code>, pero la API anota el <code>POST</code> y la línea <code>(respuesta perdida a propósito: PERDER=100)</code>: el pedido se creó y nadie se enteró. El segundo responde <code>201 Created</code> con <code>Location: /api/v1/pedidos/60234</code> e <code>Idempotent-Replayed: true</code>, y el tercero, <code>404 pedido-no-encontrado</code>: hay un solo pedido. La demostración arma el carrito de 90.80 sin red, lo deja «por-enviar» con una clave nueva, y al «volver la señal» imprime <code>intento 1: sin respuesta, espera …</code> e <code>intento 2: 201 (Idempotent-Replayed: true)</code>; el pedido es el 60235, porque es otra compra con otra clave. Las pruebas terminan con <code>ℹ pass 14</code>: cada una arranca su propia API en un puerto libre, y una de ellas muestra que con una clave nueva en cada intento aparecen el 60234 y el 60235.</p></div></section>
+<section><h2>Offline-first: la base local como fuente de verdad</h2><div class="prose"><p>Con la clave, el reintento es seguro. Pero falta lo principal: que Renata pueda usar la app sin red. La forma habitual de empezar es <b>primero la red</b> (<i>network-first</i>): la pantalla pide a la API, muestra lo que llega y, si falla, muestra un error. Funciona en la oficina y fracasa en el bus. La alternativa es <b>offline-first</b> (primero sin conexión): la app se diseña para funcionar sin red, y la red se usa para sincronizar cuando está.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un vendedor que recorre pueblos lleva su libreta de pedidos. Anota cada pedido en la libreta, le muestra al cliente lo anotado y sigue su ruta; cuando llega a un pueblo con teléfono, llama a la bodega y dicta los pedidos pendientes, tachando cada uno cuando la bodega lo confirma. El cliente nunca espera a la bodega. La libreta es la verdad del vendedor; la llamada es la sincronización.</p></div><div class="prose"><p>La guía de arquitectura de Android lo dice con estas palabras en su página sobre apps <i>offline-first</i>: la <b>fuente de datos local</b> (<i>local data source</i>) es la <b>fuente de verdad canónica</b> (<i>canonical source of truth</i>) de la app, y debe ser la fuente exclusiva de todo lo que las capas superiores leen. La pantalla nunca lee de la red. Lee de la base local, y la red solo escribe en la base local.</p><p>La pieza que esconde todo eso es el <b>repositorio</b> (<i>repository</i>): un objeto que la pantalla usa para leer y cambiar datos, sin saber si vienen de la base, de la red o de las dos. El patrón es del diseño guiado por el dominio y está a fondo en <a href="https://aaramirez.github.io/backend/07-patrones-del-backend.html" target="_blank" rel="noopener">Backend y APIs</a>; en el móvil cumple un papel concreto, que el <a href="08-patrones-moviles.html">capítulo 8</a> retoma al ordenar las capas.</p></div><figure class="fig fig-arquitectura" id="07-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 436" style="min-width:760px" role="img" aria-label="El repositorio offline-first. A la izquierda, la pantalla del carrito, que solo habla con el repositorio: le pide agregar, quitar y comprar, y recibe fotos del estado por una suscripción. En el centro, el repositorio lee y escribe en la base local, con cuatro tablas: productos, carrito, pedidos y cola. Abajo, aparte, el sincronizador lee la cola, manda cada cambio a la API de pedidos por la red móvil, que puede cortarse, y escribe la respuesta en la base: el pedido 60234 creado. Regla: la pantalla lee de la base; la red solo escribe en la base.">
+<defs><marker id="f07d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f07d3-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f07d3-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f07d3-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f07d3-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>
+<rect x="10" y="40" width="880" height="220" rx="12" class="d-casa"/>
+<text x="24" y="62" class="t t-xs k-casa">EN EL TELÉFONO, CON O SIN RED</text>
+<rect x="30" y="90" width="170" height="130" rx="8" class="c-apl"/>
+<text x="115" y="118" class="t t-s t-b k-apl" text-anchor="middle">Pantalla del carrito</text>
+<text x="115" y="142" class="t t-xs t-mono" text-anchor="middle">2 × Cafetera…</text>
+<text x="115" y="162" class="t t-xs t-mono" text-anchor="middle">Total 90.80</text>
+<text x="115" y="196" class="t t-xs" text-anchor="middle" style="fill:var(--warm)">pedido «por enviar»</text>
+<path d="M200 130L318 130" class="ln" marker-end="url(#f07d3-a)"/>
+<text x="208" y="122" class="t t-xs t-mono">agregar · comprar</text>
+<path d="M320 176L202 176" class="ln ln-d" marker-end="url(#f07d3-a)"/>
+<text x="212" y="194" class="t t-xs t-m">foto nueva</text>
+<text x="212" y="208" class="t t-xs t-m">(suscripción)</text>
+<rect x="320" y="100" width="170" height="100" rx="8" class="caja"/>
+<text x="405" y="140" class="t t-s t-b" text-anchor="middle">Repositorio</text>
+<text x="405" y="162" class="t t-xs t-mono t-m" text-anchor="middle">repositorio.mjs</text>
+<path d="M490 150L578 150" class="ln" marker-end="url(#f07d3-a)"/>
+<path d="M578 166L492 166" class="ln" marker-end="url(#f07d3-a)"/>
+<text x="500" y="142" class="t t-xs t-m">escribe</text>
+<text x="500" y="184" class="t t-xs t-m">lee</text>
+<rect x="580" y="76" width="290" height="168" rx="8" class="c-red"/>
+<text x="725" y="100" class="t t-s t-b k-red" text-anchor="middle">Base local (fuente de verdad)</text>
+<rect x="596" y="116" width="60" height="104" rx="4" class="caja"/>
+<text x="626" y="136" class="t t-xs t-mono" text-anchor="middle">productos</text>
+<rect x="664" y="116" width="60" height="104" rx="4" class="caja"/>
+<text x="694" y="136" class="t t-xs t-mono" text-anchor="middle">carrito</text>
+<rect x="732" y="116" width="60" height="104" rx="4" class="caja"/>
+<text x="762" y="136" class="t t-xs t-mono" text-anchor="middle">pedidos</text>
+<rect x="800" y="116" width="60" height="104" rx="4" class="caja"/>
+<text x="830" y="136" class="t t-xs t-mono" text-anchor="middle">cola</text>
+<text x="732" y="168" class="t t-xs t-mono" text-anchor="middle" style="fill:var(--good)">60234</text>
+<text x="732" y="186" class="t t-xs" text-anchor="middle" style="fill:var(--good)">creado</text>
+<text x="800" y="168" class="t t-xs t-mono" text-anchor="middle" style="fill:var(--warm)">8e03…</text>
+<rect x="10" y="280" width="880" height="130" rx="12" class="d-oper"/>
+<text x="24" y="302" class="t t-xs k-oper">APARTE: CUANDO HAY RED</text>
+<rect x="560" y="318" width="200" height="64" rx="8" class="c-tra"/>
+<text x="660" y="344" class="t t-s t-b k-tra" text-anchor="middle">Sincronizador</text>
+<text x="660" y="364" class="t t-xs t-mono" text-anchor="middle">sincronizador.mjs</text>
+<path d="M740 244V316" class="ln" style="fill:none" marker-end="url(#f07d3-a)"/>
+<text x="748" y="272" class="t t-xs t-m">lee la cola</text>
+<path d="M600 318V246" class="ln" style="stroke:var(--good);fill:none" marker-end="url(#f07d3-g)"/>
+<text x="470" y="272" class="t t-xs" style="fill:var(--good)">escribe el 60234</text>
+<path d="M560 350L318 350" class="ln ln-d" marker-end="url(#f07d3-a)"/>
+<path d="M433 343L447 357M447 343L433 357" class="ln" style="stroke:var(--warm);stroke-width:2.5"/>
+<text x="330" y="372" class="t t-xs t-m">red móvil: va y viene</text>
+<rect x="120" y="322" width="190" height="56" rx="8" class="d-sis"/>
+<text x="215" y="346" class="t t-s t-b k-sis" text-anchor="middle">API de pedidos</text>
+<text x="215" y="366" class="t t-xs t-mono" text-anchor="middle">POST con Idempotency-Key</text>
+<text x="450" y="424" class="t t-s t-b" text-anchor="middle">La pantalla lee de la base; la red solo escribe en la base.</text>
+</svg></div><figcaption><b>El repositorio offline-first.</b> A la izquierda, la pantalla del carrito, que solo habla con el repositorio: le pide «agregar», «quitar» y «comprar» (flechas hacia la derecha) y recibe fotos del estado por una suscripción (flecha punteada de vuelta). En el centro, el repositorio escribe y lee en la base local, una caja con cuatro tablas: productos, carrito, pedidos y cola. Abajo, aparte y en otra franja, el sincronizador lee la cola, manda cada cambio a la API de pedidos a través de la red móvil (una línea punteada con un corte) y escribe la respuesta en la base: el pedido 60234 «creado». Una regla al pie: la pantalla lee de la base; la red solo escribe en la base.</figcaption></figure><div class="prose"><p>En el proyecto, <code>repositorio.mjs</code> tiene esa forma. <code>agregar</code> y <code>comprar</code> solo tocan la base local, así que responden igual con red o sin ella. <code>comprar</code> no llama a la API: crea un pedido local «por-enviar» con un identificador provisional (<code>local-</code> y ocho caracteres de la clave), anota en la cola el cambio que hay que mandar y vacía el carrito.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">async comprar() {</span>
+<span class="ln">  const carrito = await leerCarrito();</span>
+<span class="ln">  const clave = nuevaClave();   // crypto.randomUUID(), una vez por compra</span>
+<span class="ln">  const pedido = { idLocal: `local-${clave.slice(0, 8)}`, pedidoId: null,</span>
+<span class="ln">                   estado: "por-enviar", total: totalDe(carrito.lineas), clave };</span>
+<span class="ln">  await almacen.escribir("pedidos", pedido.idLocal, pedido);</span>
+<span class="ln">  await cola.encolar({ tipo: "crear-pedido", idLocal: pedido.idLocal, clave,</span>
+<span class="ln">                       cuerpo: { clienteId: 1042, canal: "app", lineas } });</span>
+<span class="ln">  await almacen.escribir("carrito", "actual", { lineas: [] });</span>
+<span class="ln">  await avisar();   // la pantalla recibe la foto nueva</span>
+<span class="ln">  return pedido;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La pantalla se suscribe con <code>repo.suscribir(foto =&gt; …)</code> y se vuelve a dibujar con cada foto. En Android, ese papel lo hace el <code>Flow</code> que devuelve Room; en iOS, <code>@Query</code> de SwiftData. La consecuencia de diseño es que la interfaz tiene que mostrar estados nuevos: un pedido «por enviar» no es un pedido creado, y Renata debe ver la diferencia (un reloj pequeño, el texto «se enviará cuando haya conexión») en lugar de un número de pedido inventado.</p><p>Offline-first no es gratis. La app guarda datos que pueden quedar viejos (el precio de la cafetera pudo cambiar mientras Renata estaba sin señal), tiene que decidir cuándo se vuelven a pedir y debe resolver qué pasa cuando dos copias se editaron por separado. Por eso no todo merece serlo: un carrito y unas notas sí; un saldo bancario o la disponibilidad de un asiento, que solo el servidor sabe, se muestran con la hora de la última actualización o no se muestran sin red.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>El carrito en modo avión, en el navegador</h3></div><p>Vas a abrir la pantalla del capítulo, que guarda todo en IndexedDB, y a mirarla con las DevTools de Chrome. Desde <code>tienda-movil</code>, en una terminal escribe <code>npm run api</code> y en otra <code>npm run servir -- cap07_datos_sin_conexion</code>. Abre <code>http://localhost:5173</code> en Chrome.</p><ol class="steps"><li><span>Abre las DevTools (F12) y activa la barra de dispositivos (<i>Device Toolbar</i>, Ctrl+Shift+M) para ver la pantalla con tamaño de teléfono.</span></li><li><span>En la pestaña Red (<i>Network</i>), cambia «Sin limitación» por «Sin conexión» (<i>Offline</i>). Agrega la cafetera y la olla y toca «Comprar».</span></li><li><span>En la pestaña Aplicación (<i>Application</i>), abre Almacenamiento &gt; IndexedDB &gt; tienda-movil y mira las tablas <code>pedidos</code> y <code>cola</code>. Recarga la página.</span></li><li><span>Vuelve a poner la red en «Sin limitación» y mira el registro del sincronizador y la lista de pedidos.</span></li></ol><p><b>Qué observar:</b> sin conexión, el catálogo sale de la base local (se guardó la primera vez que abriste la página con red), el total dice 90.80 USD y el pedido aparece como <code>local-…</code> con la etiqueta «por-enviar», con «Cambios pendientes en la cola: 1». En IndexedDB, la tabla <code>cola</code> tiene el cambio con su <code>clave</code> y el cuerpo con <code>canal: "app"</code>. Después de recargar, nada se perdió. Al volver la red, el registro anota <code>intento 1: 201</code> y el pedido pasa a «60234 · 90.80 USD» con «creado»; la cola queda en 0. Si corriste antes la práctica de la terminal sin reiniciar la API, el número será otro. Con la API levantada con <code>PERDER=100</code>, el primer intento aparece como <code>sin respuesta</code> (la API hizo el trabajo y cortó la conexión) y el segundo, como <code>201 · Idempotent-Replayed: true</code>.</p></div></section>
+<section><h2>Cola de cambios pendientes y sincronización</h2><div class="prose"><p>Todo lo que la persona hace sin red y que el servidor debe saber se anota en una <b>cola de cambios pendientes</b>, que en los sistemas distribuidos se conoce como <b>bandeja de salida</b> (<i>outbox</i>). Es la libreta del vendedor: cada renglón es un cambio con su tipo, su cuerpo, su clave de idempotencia, cuántas veces se intentó y el último error. Tres propiedades la hacen confiable.</p><p><b>Vive en la base local, en la misma transacción que el cambio.</b> Si guardar el pedido y anotarlo en la cola fueran dos pasos sueltos, un cierre de la app entre los dos dejaría un pedido que nunca se envía. Por eso el DAO de Room del fragmento hace <code>encolar</code> y <code>vaciar</code> dentro de una <code>@Transaction</code>, y SwiftData guarda los dos cambios con un solo <code>save()</code>.</p><p><b>Sale en el orden en que entró.</b> Si Renata crea un pedido y después lo cancela, las dos operaciones deben llegar en ese orden; al revés, la cancelación fallaría con <code>404</code>. El sincronizador del proyecto recorre la cola en orden y, si un cambio no pudo enviarse por falta de red, se detiene: los de atrás esperan.</p><p><b>La clave se fija al encolar.</b> El sincronizador nunca genera claves: las lee de la cola. Por eso no importa cuántas veces ni cuándo se reintente.</p></div><figure class="fig fig-esquema" id="07-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="La vida de un cambio en la cola. Pendiente, en amarillo, es donde entra el cambio al tocar Comprar, con su clave. Enviando: el sincronizador lo toma cuando hay red. De enviando, 201 lleva a confirmado, en verde: el pedido local recibe el 60234 y el cambio sale de la cola. Sin respuesta, 429, 502, 503 o 504 llevan a esperar y de vuelta a enviando, con esperas máximas de 0,5, 1, 2 y 4 segundos. 422 lleva a rechazado, en naranja: el pedido guarda su código y su traceId. Del quinto intento fallido se vuelve a pendiente, para la próxima ronda con la misma clave. Abajo, qué dispara una ronda: volver la red, abrir la app o un trabajo en segundo plano.">
+<defs><marker id="f07d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f07d4-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f07d4-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f07d4-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f07d4-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>
+<rect x="20" y="150" width="150" height="70" rx="8" class="" style="fill:var(--mark);stroke:var(--warm);opacity:.9"/>
+<text x="95" y="180" class="t t-b" text-anchor="middle">pendiente</text>
+<text x="95" y="200" class="t t-xs t-m" text-anchor="middle">con su clave</text>
+<rect x="270" y="150" width="150" height="70" rx="8" class="c-apl"/>
+<text x="345" y="180" class="t t-b k-apl" text-anchor="middle">enviando</text>
+<text x="345" y="200" class="t t-xs t-mono" text-anchor="middle">POST + Idempotency-Key</text>
+<path d="M170 185L268 185" class="ln" marker-end="url(#f07d4-a)"/>
+<text x="180" y="176" class="t t-xs t-m">hay red</text>
+<rect x="560" y="40" width="300" height="80" rx="8" class="" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="710" y="70" class="t t-b" text-anchor="middle" style="fill:var(--good)">confirmado</text>
+<text x="710" y="92" class="t t-xs" text-anchor="middle">el pedido local pasa a 60234 «creado»</text>
+<text x="710" y="108" class="t t-xs" text-anchor="middle">y el cambio sale de la cola</text>
+<path d="M420 165C480 120 500 85 558 80" class="ln" style="stroke:var(--good);fill:none" marker-end="url(#f07d4-g)"/>
+<text x="470" y="104" class="t t-s t-mono" style="fill:var(--good)">201</text>
+<rect x="560" y="260" width="300" height="80" rx="8" class="" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="710" y="290" class="t t-b" text-anchor="middle" style="fill:var(--warm)">rechazado</text>
+<text x="710" y="312" class="t t-xs" text-anchor="middle">guarda codigo y traceId, sale de la cola</text>
+<text x="710" y="328" class="t t-xs" text-anchor="middle">y se le avisa a Renata</text>
+<path d="M420 205C480 250 500 290 558 298" class="ln" style="stroke:var(--warm);fill:none" marker-end="url(#f07d4-w)"/>
+<text x="470" y="276" class="t t-s t-mono" style="fill:var(--warm)">422</text>
+<rect x="610" y="150" width="270" height="70" rx="8" class="caja"/>
+<text x="745" y="176" class="t t-b" text-anchor="middle">esperar (full jitter)</text>
+<text x="745" y="198" class="t t-xs t-mono" text-anchor="middle">máx. 0,5 · 1 · 2 · 4 s (tope 8 s)</text>
+<path d="M420 178L608 178" class="ln" marker-end="url(#f07d4-a)"/>
+<text x="428" y="170" class="t t-xs t-mono">sin respuesta · 429 · 5xx</text>
+<path d="M608 200L422 200" class="ln" marker-end="url(#f07d4-a)"/>
+<text x="470" y="216" class="t t-xs t-m">reintenta</text>
+<path d="M345 220C345 300 160 300 110 224" class="ln ln-d" style="fill:none" marker-end="url(#f07d4-a)"/>
+<text x="130" y="300" class="t t-xs t-m">quinto intento fallido: vuelve a la cola, misma clave</text>
+<rect x="20" y="360" width="860" height="44" rx="8" class="caja" style="opacity:.8"/>
+<text x="36" y="387" class="t t-s t-m">Una ronda empieza al volver la red (evento online), al abrir la app o con un trabajo en segundo plano. Una sola ronda a la vez.</text>
+</svg></div><figcaption><b>La vida de un cambio en la cola.</b> Una máquina de estados con cuatro cajas. «Pendiente» (amarillo) es donde entra el cambio al tocar «Comprar», con su clave. «Enviando» (azul): el sincronizador lo toma cuando hay red. De «enviando» salen tres flechas: <code>201</code> lleva a «confirmado» (verde: el pedido local recibe el 60234 y el cambio sale de la cola); sin respuesta, <code>429</code>, <code>502</code>, <code>503</code> o <code>504</code> llevan a «esperar» y de vuelta a «enviando», con las esperas máximas 0,5 s, 1 s, 2 s y 4 s anotadas sobre la flecha; <code>422</code> lleva a «rechazado» (naranja: el pedido guarda su código y su <code>traceId</code>). Del quinto intento fallido, una flecha vuelve a «pendiente» con el rótulo «la próxima ronda, con la misma clave». Abajo, qué dispara una ronda: volver la red, abrir la app o un trabajo en segundo plano.</figcaption></figure><div class="prose"><p>¿Cuándo se vacía la cola? Cuando hay oportunidad: al tocar «Comprar» con red, al recibir el aviso de que volvió la conexión (en el navegador, el evento <code>online</code>; en Android, el estado de la red que informa el sistema), al abrir la app y, si la plataforma lo permite, en segundo plano, como se ve en la última sección. Varias de esas señales pueden llegar juntas, así que el sincronizador hace <b>una sola ronda a la vez</b>: si llega otra señal mientras trabaja, devuelve la misma promesa en lugar de empezar otra ronda, y no hay dos peticiones del mismo cambio en vuelo.</p></div><div class="lab" id="07-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un carrito que se agrega en modo avión y se envía al volver la señal, sin duplicar el pedido</h3></div><p class="hint">En el teléfono simulado, pon el modo avión, agrega la Cafetera modelo A y la Olla modelo E y toca «Comprar»: mira la base local, la cola y la clave. Elige qué hace la red al volver (responde bien, pierde la primera respuesta o pierde las dos primeras) y si la app usa la misma clave o una nueva en cada intento. Quita el modo avión y mira cada intento con su espera, lo que anota el servidor y cuántos pedidos quedaron.</p><style>
+[id="07-lab-2"] .c7b-zona{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+[id="07-lab-2"] .c7b-marco{flex:0 0 auto;width:min(100%,250px);display:flex;justify-content:center}
+[id="07-lab-2"] .c7b-tel{width:min(100%,240px);min-height:470px;border:10px solid var(--ink);border-radius:30px;background:var(--paper);box-sizing:border-box;padding:10px;font:400 .78rem/1.35 var(--f-body);color:var(--ink)}
+[id="07-lab-2"] .c7b-barra{display:flex;justify-content:space-between;font:600 .7rem var(--f-mono);color:var(--muted);margin-bottom:8px}
+[id="07-lab-2"] .c7b-barra .sin{color:var(--warm)}
+[id="07-lab-2"] .c7b-barra .con{color:var(--good)}
+[id="07-lab-2"] .c7b-tel h4{margin:8px 0 4px;font:700 .8rem var(--f-body)}
+[id="07-lab-2"] .c7b-l{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:3px 0}
+[id="07-lab-2"] .c7b-l span{min-width:0;overflow-wrap:anywhere}
+[id="07-lab-2"] .c7b-tel button{font:600 .72rem var(--f-body);padding:3px 8px;border-radius:6px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--ink);cursor:pointer}
+[id="07-lab-2"] .c7b-tel button:disabled{opacity:.45;cursor:default}
+[id="07-lab-2"] .c7b-chip{font:600 .66rem var(--f-mono);border:1px solid currentColor;border-radius:99px;padding:0 6px;white-space:nowrap}
+[id="07-lab-2"] .c7b-chip.pe{color:var(--warm)}
+[id="07-lab-2"] .c7b-chip.ok{color:var(--good)}
+[id="07-lab-2"] .c7b-lado{flex:1 1 280px;min-width:0}
+[id="07-lab-2"] .c7b-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 6px}
+[id="07-lab-2"] .c7b-base{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:6px}
+[id="07-lab-2"] .c7b-tab{border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:var(--card);font:500 .72rem var(--f-mono);min-width:0;overflow-wrap:anywhere}
+[id="07-lab-2"] .c7b-tab b{display:block;font-family:var(--f-display);font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+[id="07-lab-2"] .c7b-reg{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+[id="07-lab-2"] .c7b-reg li{border-left:3px solid var(--line);padding:3px 8px;font:500 .76rem var(--f-mono);overflow-wrap:anywhere}
+[id="07-lab-2"] .c7b-reg li.perdida{border-color:var(--warm)}
+[id="07-lab-2"] .c7b-reg li.ok{border-color:var(--good)}
+[id="07-lab-2"] .c7b-sel{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font:500 .86rem var(--f-body);margin-bottom:6px}
+[id="07-lab-2"] .c7b-sel select{font:inherit;max-width:100%}
+[id="07-lab-2"] .readout.texto{display:block;line-height:1.55;font-family:var(--f-body)}
+</style>
+<p class="hint">Simulado, con las reglas del sincronizador del proyecto: reintenta lo que quedó sin respuesta, espera con <i>full jitter</i> y azar fijo en 0,5 (250 y 500 ms antes del segundo y del tercer intento) y lee la clave de la cola. El servidor imita a la API con <code>PERDER</code>: guarda la respuesta de cada clave y la repite.</p>
+<div class="c7b-sel">
+  <label>Al volver la red: <select id="c7b-red" aria-label="Qué hace la red al volver">
+    <option value="0">responde bien</option>
+    <option value="1" selected>pierde la primera respuesta</option>
+    <option value="2">pierde las dos primeras respuestas</option>
+  </select></label>
+  <label>La app usa: <select id="c7b-clave" aria-label="Qué clave usa la app en cada intento">
+    <option value="misma" selected>la misma clave en cada intento</option>
+    <option value="nueva">una clave nueva en cada intento</option>
+  </select></label>
+</div>
+<div class="c7b-zona">
+  <div class="c7b-marco"><div class="c7b-tel" id="c7b-tel" aria-live="polite"></div></div>
+  <div class="c7b-lado">
+    <div class="btns">
+      <button type="button" id="c7b-avion" aria-pressed="true">Modo avión: activado</button>
+      <button type="button" id="c7b-reiniciar">Reiniciar</button>
+    </div>
+    <span class="c7b-rot">Base local del teléfono</span>
+    <div class="c7b-base" id="c7b-base"></div>
+    <span class="c7b-rot">Intentos del sincronizador</span>
+    <ul class="c7b-reg" id="c7b-reg"></ul>
+    <span class="c7b-rot">Pedidos en el servidor</span>
+    <div id="c7b-srv" class="c7b-tab"></div>
+  </div>
+</div>
+<div class="readout texto" id="c7b-out" aria-live="polite"></div></div></section>
+<section><h2>Conflictos: el último gana, fusionar o preguntar</h2><div class="prose"><p>Renata tiene la app en el teléfono y en la tableta, con la misma cuenta. Antes de salir de casa, el carrito estaba igual en los dos: 1 Cafetera modelo A y 1 Olla modelo E, 90,80 USD. En el bus, sin señal, sube la cafetera a 2 en el teléfono. En casa, su hermano usa la tableta, también sin wifi porque se fue la luz, quita la olla y agrega una Agenda modelo A. Cuando los dos dispositivos vuelven a tener red, ¿cuál es el carrito?</p><p>Ese es un <b>conflicto de sincronización</b> (<i>sync conflict</i>): dos copias de los mismos datos cambiaron por separado. La API del curso no guarda carritos (el código de <code>conflictos.mjs</code> es la lógica que correría al reconectar), pero el problema es el mismo en cualquier app que se usa en más de un dispositivo, o que deja editar sin red algo que otros también editan. Hay tres respuestas clásicas.</p><p><b>El último gana</b> (<i>last write wins</i>, LWW). Cada versión lleva la hora en que se editó y se queda entera la más reciente. La guía de Android lo menciona como un enfoque común en apps móviles, y es el más simple: no hay preguntas ni reglas. El costo es que borra en silencio el trabajo del otro dispositivo. Si la tableta editó a las 08:35 y el teléfono a las 08:20, gana la tableta: 1 cafetera y 1 agenda, 30,80 USD, y la segunda cafetera de Renata desapareció. Además depende de los relojes de los dispositivos, que pueden estar desfasados; por eso conviene que la hora la ponga el servidor o que se use un número de versión.</p><p><b>Fusionar</b> (<i>merge</i>). En lugar de comparar las dos versiones entre sí, se compara cada una con la <b>versión común</b> de antes del corte (<i>base</i>), producto por producto. Es la <b>fusión de tres vías</b> (<i>three-way merge</i>), la misma que hace Git con dos ramas:</p><ul><li>si un producto solo cambió de un lado, gana ese cambio;</li><li>si cambió igual de los dos lados, no hay conflicto;</li><li>si cambió distinto de los dos lados, sí lo hay, y hace falta una regla.</li></ul><p>Con el carrito de Renata, la cafetera solo cambió en el teléfono (sube a 2), la olla solo cambió en la tableta (sale) y la agenda solo existe en la tableta (entra): 2 cafeteras y 1 agenda, 53,70 USD, sin perder nada.</p><p><b>Preguntar</b>. Se fusiona lo que no choca y, solo para lo que choca, se le pregunta a la persona. Si la tableta hubiera puesto la cafetera en 3 mientras el teléfono la ponía en 2, ninguna regla automática sabe qué quería Renata: la app le muestra «En tu teléfono pusiste 2 cafeteras y en tu tableta 3. ¿Cuántas quieres?». Es la estrategia más respetuosa y la más cara: hay que diseñar esa pantalla, y si se abusa de ella la persona se cansa de responder.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function fusionar(base, a, b, regla = (c) =&gt; Math.max(c.a, c.b)) {</span>
+<span class="ln">  for (const id of ids(base, a, b)) {</span>
+<span class="ln">    const v0 = cantidad(base, id), va = cantidad(a, id), vb = cantidad(b, id);</span>
+<span class="ln">    if (va === vb) lineas[id] = va;        // cambiaron igual, o no cambiaron</span>
+<span class="ln">    else if (va === v0) lineas[id] = vb;   // solo cambió b</span>
+<span class="ln">    else if (vb === v0) lineas[id] = va;   // solo cambió a</span>
+<span class="ln">    else conflictos.push({ productoId: Number(id), base: v0, a: va, b: vb });</span>
+<span class="ln">  }</span>
+<span class="ln">  // …</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-comparacion" id="07-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:760px" role="img" aria-label="El mismo conflicto con tres estrategias. Arriba, la base: 1 Cafetera y 1 Olla, 90,80. Debajo, el teléfono a las 08:20 con 2 Cafeteras y 1 Olla, y la tableta a las 08:35 con 1 Cafetera y 1 Agenda. Abajo, tres resultados. El último gana: 1 Cafetera y 1 Agenda, 30,80, y la segunda cafetera se perdió. Fusionar: 2 Cafeteras y 1 Agenda, 53,70, cada línea con el dispositivo que la aportó. Preguntar, si la tableta puso 3 cafeteras: la Agenda ya fusionada y la pregunta ¿2 o 3 cafeteras? Al pie, lo que cuesta cada una: perder datos, escribir reglas, diseñar una pantalla.">
+<defs><marker id="f07d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f07d5-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f07d5-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f07d5-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f07d5-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>
+<rect x="330" y="14" width="240" height="62" rx="8" class="caja"/>
+<text x="450" y="36" class="t t-xs t-m" text-anchor="middle">BASE (antes del corte) · 90,80</text>
+<text x="450" y="60" class="t t-s t-b" text-anchor="middle">1 Cafetera A · 1 Olla E</text>
+<rect x="120" y="100" width="260" height="62" rx="8" class="c-apl"/>
+<text x="250" y="122" class="t t-xs k-apl" text-anchor="middle">TELÉFONO · 08:20 · sin señal</text>
+<text x="250" y="146" class="t t-s t-b" text-anchor="middle">2 Cafetera A · 1 Olla E</text>
+<rect x="520" y="100" width="260" height="62" rx="8" class="c-tra"/>
+<text x="650" y="122" class="t t-xs k-tra" text-anchor="middle">TABLETA · 08:35 · sin wifi</text>
+<text x="650" y="146" class="t t-s t-b" text-anchor="middle">1 Cafetera A · 1 Agenda A</text>
+<path d="M400 76L300 98" class="ln" marker-end="url(#f07d5-a)"/>
+<path d="M500 76L600 98" class="ln" marker-end="url(#f07d5-a)"/>
+<rect x="20" y="196" width="270" height="200" rx="8" class="caja"/>
+<text x="155" y="220" class="t t-b" text-anchor="middle">El último gana</text>
+<rect x="315" y="196" width="270" height="200" rx="8" class="caja"/>
+<text x="450" y="220" class="t t-b" text-anchor="middle">Fusionar (tres vías)</text>
+<rect x="610" y="196" width="270" height="200" rx="8" class="caja"/>
+<text x="745" y="220" class="t t-b" text-anchor="middle">Preguntar</text>
+<text x="36" y="252" class="t t-xs t-m">gana la tableta (08:35)</text>
+<text x="36" y="278" class="t t-s">1 Cafetera A</text>
+<text x="36" y="302" class="t t-s">1 Agenda A</text>
+<text x="36" y="326" class="t t-s" style="fill:var(--warm)">2.ª Cafetera: se perdió</text>
+<path d="M36 322H195" class="ln" style="stroke:var(--warm)"/>
+<text x="36" y="366" class="t t-b t-mono">Total 30,80</text>
+<text x="331" y="252" class="t t-xs t-m">cada línea contra la base</text>
+<text x="331" y="278" class="t t-s" style="fill:var(--good)">2 Cafetera A  ← teléfono</text>
+<text x="331" y="302" class="t t-s" style="fill:var(--good)">1 Agenda A  ← tableta</text>
+<text x="331" y="326" class="t t-s t-m">Olla E: la quitó la tableta</text>
+<text x="331" y="366" class="t t-b t-mono" style="fill:var(--good)">Total 53,70</text>
+<text x="626" y="252" class="t t-xs t-m">si la tableta puso 3 cafeteras:</text>
+<text x="626" y="278" class="t t-s">1 Agenda A  (sin choque)</text>
+<rect x="622" y="290" width="246" height="52" rx="6" class="" style="fill:var(--warm-soft);stroke:var(--warm);stroke-dasharray:5 4"/>
+<text x="745" y="312" class="t t-s t-b" text-anchor="middle">¿2 o 3 cafeteras?</text>
+<text x="745" y="332" class="t t-xs t-m" text-anchor="middle">teléfono · tableta</text>
+<text x="626" y="366" class="t t-b t-mono">Total: según Renata</text>
+<text x="155" y="420" class="t t-xs t-m" text-anchor="middle">cuesta: perder datos en silencio</text>
+<text x="450" y="420" class="t t-xs t-m" text-anchor="middle">cuesta: escribir una regla por caso</text>
+<text x="745" y="420" class="t t-xs t-m" text-anchor="middle">cuesta: diseñar una pantalla</text>
+<text x="450" y="452" class="t t-xs t-m" text-anchor="middle">Los relojes de los dispositivos pueden estar desfasados: mejor la hora del servidor o un número de versión.</text>
+</svg></div><figcaption><b>El mismo conflicto con tres estrategias.</b> Arriba, la base: 1 Cafetera y 1 Olla, 90,80. Debajo, dos columnas: el teléfono a las 08:20 (2 Cafeteras, 1 Olla) y la tableta a las 08:35 (1 Cafetera, 1 Agenda). Abajo, tres resultados lado a lado. «El último gana»: 1 Cafetera y 1 Agenda, 30,80, con la segunda cafetera tachada en naranja («se perdió»). «Fusionar»: 2 Cafeteras y 1 Agenda, 53,70, cada línea marcada con el dispositivo que la aportó. «Preguntar», en el caso de que la tableta haya puesto 3 cafeteras: la Agenda ya fusionada y un recuadro con la pregunta «¿2 o 3 cafeteras?». Al pie, qué cuesta cada una: perder datos, escribir reglas, diseñar una pantalla.</figcaption></figure><div class="prose"><p>Hay una cuarta familia, para cuando los datos se editan mucho y en muchos dispositivos a la vez: los <b>CRDT</b> (<i>Conflict-free Replicated Data Types</i>, tipos de datos replicados sin conflictos), estructuras de datos diseñadas para que cualquier orden de fusión dé el mismo resultado, sin preguntar. Las usan los editores colaborativos, y bibliotecas como Automerge y Yjs las ofrecen listas. El ensayo <i>Local-first software</i> de Ink &amp; Switch (2019) defiende llevarlas a las apps de todos los días; para un carrito, una fusión por línea suele bastar.</p></div><div class="lab" id="07-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Sincronización con conflictos: el carrito de Renata editado sin red en el teléfono y en la tableta</h3></div><p class="hint">Parte del carrito común (1 Cafetera modelo A y 1 Olla modelo E, 90,80 USD). Edita sin red el teléfono y la tableta: cambia cantidades, quita o agrega productos, y mueve la hora de edición de cada uno. Elige la estrategia (el último gana, fusionar o preguntar), reconecta y mira el carrito final, su total, qué línea aportó cada dispositivo, qué se perdió y qué conflictos quedan. Con «preguntar», elige la respuesta de Renata.</p><style>
+[id="07-lab-1"] .c7a-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 6px}
+[id="07-lab-1"] .c7a-disp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+[id="07-lab-1"] .c7a-tel{border:8px solid var(--ink);border-radius:22px;background:var(--paper);padding:10px 10px 12px;min-width:0}
+[id="07-lab-1"] .c7a-tel h4{margin:0 0 2px;font:700 .85rem var(--f-body)}
+[id="07-lab-1"] .c7a-barra{display:flex;justify-content:space-between;font:600 .68rem var(--f-mono);color:var(--muted);margin-bottom:6px}
+[id="07-lab-1"] .c7a-lin{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--line);padding:4px 0;font:400 .8rem var(--f-body)}
+[id="07-lab-1"] .c7a-lin span{min-width:0;overflow-wrap:anywhere}
+[id="07-lab-1"] .c7a-cant{display:flex;align-items:center;gap:4px;font:600 .8rem var(--f-mono)}
+[id="07-lab-1"] .c7a-cant button{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:700 .85rem var(--f-mono);padding:0}
+[id="07-lab-1"] .c7a-cant b{min-width:1.2em;text-align:center}
+[id="07-lab-1"] .c7a-cambio{color:var(--accent);font-weight:700}
+[id="07-lab-1"] .c7a-hora{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font:500 .78rem var(--f-display);margin-top:8px}
+[id="07-lab-1"] .c7a-hora input{grid-column:1/-1;width:100%;accent-color:var(--accent)}
+[id="07-lab-1"] .c7a-hora output{font-family:var(--f-mono);color:var(--accent)}
+[id="07-lab-1"] .c7a-base{font:500 .8rem var(--f-body);color:var(--muted);margin:2px 0 8px}
+[id="07-lab-1"] .c7a-res{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;margin-top:12px}
+[id="07-lab-1"] .c7a-res .c7a-lin{font-size:.85rem}
+[id="07-lab-1"] .c7a-src{font:600 .7rem var(--f-mono);border:1px solid currentColor;border-radius:99px;padding:0 7px;white-space:nowrap}
+[id="07-lab-1"] .c7a-src.t{color:var(--accent)}
+[id="07-lab-1"] .c7a-src.b{color:var(--good)}
+[id="07-lab-1"] .c7a-src.n{color:var(--muted)}
+[id="07-lab-1"] .c7a-perdido span:first-child{text-decoration:line-through;color:var(--warm)}
+[id="07-lab-1"] .c7a-conf{background:var(--warm-soft);border:1px dashed var(--warm);border-radius:8px;padding:8px;margin:6px 0;font:500 .82rem var(--f-body)}
+[id="07-lab-1"] .c7a-conf .btns{margin-top:6px}
+[id="07-lab-1"] .readout.texto{display:block;line-height:1.55;font-family:var(--f-body)}
+</style>
+<p class="hint">Edita con − y +, mueve la hora de cada edición y elige la estrategia. Simulado, con la lógica de <code>conflictos.mjs</code>.</p>
+<div class="c7a-disp">
+  <div class="c7a-tel" id="c7a-telefono"></div>
+  <div class="c7a-tel" id="c7a-tableta"></div>
+</div>
+<span class="c7a-rot">Estrategia al reconectar</span>
+<div class="btns" id="c7a-estr" role="group" aria-label="Estrategia de conflicto">
+  <button type="button" data-v="lww" aria-pressed="true">el último gana</button>
+  <button type="button" data-v="fusion" aria-pressed="false">fusionar por línea</button>
+  <button type="button" data-v="preguntar" aria-pressed="false">preguntar</button>
+</div>
+<div class="btns" style="margin-top:8px">
+  <button type="button" id="c7a-choque">Ejemplo con choque: la tableta pone 3 cafeteras</button>
+  <button type="button" id="c7a-reiniciar">Volver al ejemplo del capítulo</button>
+</div>
+<div class="c7a-res" id="c7a-res"></div>
+<div class="readout texto" id="c7a-out" aria-live="polite"></div></div></section>
+<section><h2>Datos en tiempo real y en segundo plano</h2><div class="prose"><p>Hasta aquí, la app pide datos cuando se abre o cuando cambia algo. Hay datos que conviene recibir sin pedirlos: que el pedido 59521 salió, que el pago del 60234 se aprobó. Y hay trabajo que conviene hacer aunque la app no esté abierta, como vaciar la cola a las tres de la mañana. En el teléfono, las dos cosas chocan con el ciclo de vida: el sistema suspende la app en segundo plano para ahorrar batería, y con ella su red.</p><p><b>Con la app abierta</b>, sirven las mismas técnicas que en la web. La consulta periódica (<i>polling</i>) pregunta cada tanto; los <b>Server-Sent Events</b> (SSE, eventos enviados por el servidor) dejan una conexión abierta por la que el servidor avisa, y la API del proyecto los usa para el avance de un pago, como explican <a href="https://aaramirez.github.io/backend/17-asincronas-y-webhooks.html" target="_blank" rel="noopener">Backend y APIs</a> y el capítulo 5 de Frontend; los <b>WebSockets</b> abren un canal en los dos sentidos. Todos sirven mientras la app está activa. Al pasar a segundo plano, la conexión se corta y hay que retomarla al volver, con <code>Last-Event-ID</code> en el caso de SSE.</p><p><b>Con la app cerrada</b>, la única forma fiable de avisar es una <b>notificación <i>push</b></i>, que entrega el servicio del sistema (APNs en iOS, FCM en Android) y que el <a href="06-ciclo-de-vida.html">capítulo 6</a> siguió desde el servidor hasta la pantalla. Un <i>push</i> puede mostrar «Tu pedido 59521 salió» y, además, despertar la app un momento para que actualice su base local. La regla práctica es que el <i>push</i> avisa, pero no es la fuente de verdad: los avisos pueden llegar tarde, duplicados o no llegar, así que la app, al abrirse, vuelve a pedir el estado a la API.</p><p><b>El trabajo en segundo plano</b> lo agenda el sistema, no la app. En Android, <b>WorkManager</b> corre un trabajo cuando se cumplen sus condiciones (por ejemplo, «con red») aunque la app esté cerrada o el teléfono se reinicie; si el trabajo devuelve <code>Result.retry()</code>, lo repite con una espera que no puede ser menor de 10 segundos, lineal o exponencial. En iOS, <b>BGTaskScheduler</b> (desde iOS 13) pide tiempo de ejecución para tareas de refresco o de procesamiento, y el sistema decide cuándo darlo según el uso, la batería y la red. En la web, la API de <b>sincronización en segundo plano</b> (<i>Background Synchronization API</i>) deja que un Service Worker reintente cuando vuelve la red, pero no está en todos los navegadores. Los límites exactos de cada sistema están en el capítulo 6.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">val trabajo = OneTimeWorkRequestBuilder&lt;SincronizarWorker&gt;()</span>
+<span class="ln">    .setConstraints(Constraints.Builder()</span>
+<span class="ln">        .setRequiredNetworkType(NetworkType.CONNECTED).build())</span>
+<span class="ln">    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)</span>
+<span class="ln">    .build()</span>
+<span class="ln">WorkManager.getInstance(contexto)</span>
+<span class="ln">    .enqueueUniqueWork("sincronizar", ExistingWorkPolicy.KEEP, trabajo)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>enqueueUniqueWork</code> con <code>KEEP</code> es la versión del sistema de «una sola ronda a la vez»: si ya hay una sincronización en la fila, no agrega otra. Y como el sincronizador lee las claves de la cola, no importa si la ronda la empezó la app abierta, el aviso de red o WorkManager: el 60234 se crea una sola vez.</p></div><div class="ml"><b>En la práctica</b><p>Las plataformas ya empujan hacia este diseño. La guía de arquitectura de Android dedica una página a las apps <i>offline-first</i>, con la fuente local como verdad, la cola de escrituras y WorkManager para sincronizar. Cloud Firestore, la base de Firebase, trae la persistencia sin conexión activada por omisión en Android y en las plataformas de Apple (en la web hay que activarla): la app escribe en su copia local y el SDK sincroniza cuando hay red. Hay productos dedicados a sincronizar una base SQLite del teléfono con una del servidor, y bibliotecas de CRDT para la edición en varios dispositivos. Ninguno decide por el equipo lo que este capítulo dejó claro: qué datos merecen funcionar sin red, cómo se ve un pedido «por enviar» y qué pasa con un conflicto. Eso es diseño, y conviene escribirlo antes de elegir la herramienta.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Repositorio con offline-first: la pantalla lee de la base local y la sincronización trabaja aparte.</b> Cada dato tiene su lugar: las preferencias en UserDefaults o DataStore, los archivos en la carpeta de la app, los registros en una base local sobre SQLite (Room, Core Data o SwiftData, IndexedDB en la web) y los secretos en el llavero. La API se consume con sus lineamientos (sobre <code>data</code>, errores con <code>traceId</code>, cursor) y lo que llega se guarda. La red móvil pierde respuestas, así que todo <code>POST</code> lleva una clave de idempotencia que se genera una vez por intención y se guarda en la base junto al cambio, y los reintentos esperan cada vez más, con azar y con un tope. La pantalla habla solo con el repositorio, que escribe en la base y anota en una cola, en la misma transacción, lo que el servidor debe saber; un sincronizador vacía esa cola en orden, una ronda a la vez, cuando hay red. Cuando dos dispositivos editan lo mismo, se elige a conciencia entre el último gana, fusionar con la versión común o preguntar. Y lo que llega sin pedirlo entra por SSE con la app abierta y por <i>push</i> con la app cerrada, sin dejar de preguntar a la API al volver. El capítulo siguiente ordena estas piezas en capas y patrones.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué un token no va en UserDefaults ni en SharedPreferences?</summary><p>Porque son almacenes de preferencias sin protección especial; los secretos van en el llavero del sistema (Keychain o Keystore), que es tema del capítulo 9.</p></details><details><summary>¿Por qué la clave de idempotencia de un pedido se guarda en la base local y no en una variable?</summary><p>Porque el sistema puede cerrar la app entre un intento y el siguiente. Si la clave se pierde, el reintento de mañana iría con otra clave y el servidor crearía un segundo pedido.</p></details><details><summary>El sincronizador recibe un <code>422 pedido-invalido</code>. ¿Lo reintenta?</summary><p>No. Un 422 va a dar lo mismo siempre: el pedido local queda rechazado con su código y su <code>traceId</code>, el cambio sale de la cola y se le avisa a la persona.</p></details><details><summary>¿Qué quiere decir que la base local es la fuente de verdad?</summary><p>Que la pantalla lee solo de la base local, nunca de la red; la red escribe en la base y la pantalla se entera por la suscripción.</p></details><details><summary>¿Por qué guardar el pedido y anotarlo en la cola debe ser una sola transacción?</summary><p>Porque si la app se cierra entre los dos pasos, quedaría un pedido que nunca se envía o un envío de un pedido que no existe.</p></details><details><summary>En el ejemplo del capítulo, ¿qué carrito deja la fusión de tres vías y por qué el último gana deja otro?</summary><p>La fusión deja 2 cafeteras y 1 agenda (53,70), porque cada línea cambió de un solo lado. El último gana se queda entera con la tableta (1 cafetera y 1 agenda, 30,80) y pierde la cafetera que se agregó en el teléfono.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es el modo WAL (<i>write-ahead logging</i>) de SQLite y por qué ayuda cuando una app lee y escribe a la vez?<small>Pista: busca «SQLite write-ahead logging».</small></li><li>¿Qué son las migraciones de Room y qué pasa con los datos de la persona si la versión de la base sube sin una migración?<small>Pista: busca «Room migrations fallbackToDestructiveMigration».</small></li><li>¿Qué es un reloj de Lamport y por qué se usa en lugar de la hora del teléfono para ordenar cambios?<small>Pista: busca «Lamport timestamps» y «vector clocks».</small></li><li>¿Cuánto espacio puede usar una página en IndexedDB y qué hace el navegador cuando el disco se llena?<small>Pista: busca «storage quotas and eviction criteria MDN».</small></li><li>¿Qué es la API Network Information y por qué una app querría saber si la conexión es lenta o tiene datos limitados?<small>Pista: busca «Network Information API saveData».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://developer.android.com/topic/architecture/data-layer/offline-first" target="_blank" rel="noopener">Build an offline-first app <small>la guía de Android: fuente local de verdad, escrituras en cola, conflictos y WorkManager, en inglés</small></a><a class="vid" href="https://developer.android.com/training/data-storage/room" target="_blank" rel="noopener">Save data in a local database using Room <small>entidades, DAO y base de datos en la documentación de Android, en inglés</small></a><a class="vid" href="https://developer.apple.com/documentation/swiftdata" target="_blank" rel="noopener">SwiftData <small>la documentación de Apple de <code>@Model</code>, <code>ModelContainer</code> y <code>@Query</code>, en inglés</small></a><a class="vid" href="https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API" target="_blank" rel="noopener">IndexedDB API <small>la base de objetos del navegador en MDN, en inglés</small></a><a class="vid" href="https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/" target="_blank" rel="noopener">Exponential Backoff And Jitter <small>por qué la espera exponencial necesita azar, en el blog de arquitectura de AWS, en inglés</small></a><a class="vid" href="https://www.inkandswitch.com/essay/local-first/" target="_blank" rel="noopener">Local-first software <small>el ensayo de Ink &amp; Switch sobre apps que funcionan sin servidor y los CRDT, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="07-lab-2"]');
+  if(!raiz) return;
+  const $=s=>raiz.querySelector(s);
+  const PROD=[{id:40,nom:'Cafetera modelo A',p:2290},{id:61,nom:'Olla modelo E',p:6790}];
+  const CLAVES=['8e03978e','3b1f5c2a','c41d9e70','5a7be213','91f0ac46','d2e6b815','7c3a90fe','e5b14d2c'];
+  let s, gen=0, nClave=0;
+  function inicial(){
+    gen++; nClave=0;
+    s={avion:true,carrito:{},pedidos:[],cola:[],reg:[],srv:{siguiente:60234,claves:{},pedidos:[]},peticiones:0,enCurso:false};
+  }
+  const dinero=c=>(c/100).toFixed(2);
+  const totalCarrito=()=>PROD.reduce((t,p)=>t+(s.carrito[p.id]||0)*p.p,0);
+  const nuevaClave=()=>CLAVES[(nClave++)%CLAVES.length]+'-…';
+  function pintar(){
+    const a=s.avion;
+    let h='<div class="c7b-barra"><span>Tienda Ejemplo</span><span class="'+(a?'sin':'con')+'">'+(a?'✈ sin red':'▂▄▆ 4G')+'</span></div>';
+    h+='<h4>Catálogo</h4>';
+    PROD.forEach(p=>{ h+='<div class="c7b-l"><span>'+p.nom+' · '+dinero(p.p)+'</span><button type="button" data-agregar="'+p.id+'" aria-label="Agregar '+p.nom+'">Agregar</button></div>'; });
+    h+='<h4>Carrito</h4>';
+    const ls=PROD.filter(p=>s.carrito[p.id]);
+    if(!ls.length) h+='<div class="c7b-l"><span>vacío</span></div>';
+    ls.forEach(p=>{ h+='<div class="c7b-l"><span>'+s.carrito[p.id]+' × '+p.nom+'</span></div>'; });
+    h+='<div class="c7b-l"><b>Total</b><b>'+dinero(totalCarrito())+' USD</b></div>';
+    h+='<p style="margin:6px 0"><button type="button" id="c7b-comprar" '+(ls.length?'':'disabled')+'>Comprar</button></p>';
+    h+='<h4>Mis pedidos</h4>';
+    if(!s.pedidos.length) h+='<div class="c7b-l"><span>todavía ninguno</span></div>';
+    s.pedidos.forEach(p=>{ h+='<div class="c7b-l"><span>'+(p.pedidoId||p.idLocal)+' · '+p.total+'</span><span class="c7b-chip '+(p.pedidoId?'ok':'pe')+'">'+(p.pedidoId?'creado':'por enviar')+'</span></div>'; });
+    $('#c7b-tel').innerHTML=h;
+    const btn=$('#c7b-avion'); btn.setAttribute('aria-pressed',String(a)); btn.textContent='Modo avión: '+(a?'activado':'desactivado');
+    $('#c7b-base').innerHTML=
+      '<div class="c7b-tab"><b>carrito</b>'+(ls.map(p=>s.carrito[p.id]+'×'+p.id).join(', ')||'—')+'</div>'+
+      '<div class="c7b-tab"><b>pedidos</b>'+(s.pedidos.map(p=>(p.pedidoId||p.idLocal)).join(', ')||'—')+'</div>'+
+      '<div class="c7b-tab"><b>cola</b>'+(s.cola.map(c=>'crear-pedido · clave '+c.clave).join('<br>')||'vacía')+'</div>';
+    $('#c7b-reg').innerHTML=s.reg.map(r=>'<li class="'+r.cls+'">'+r.txt+'</li>').join('')||'<li>sin intentos todavía</li>';
+    $('#c7b-srv').innerHTML=s.srv.pedidos.length?s.srv.pedidos.map(p=>p.id+' · '+p.total+' · clave '+p.clave).join('<br>'):'ninguno';
+    let t;
+    const n=s.srv.pedidos.length;
+    if(!s.pedidos.length) t='Con el modo avión activado, agrega la cafetera y la olla y toca «Comprar»: todo queda en la base local.';
+    else if(s.cola.length && s.avion) t='El pedido está «por enviar», con su clave en la cola. Desactiva el modo avión para que el sincronizador lo mande.';
+    else if(s.enCurso) t='Enviando…';
+    else {
+      const compras=s.pedidos.length;
+      t='<b>'+compras+' compra'+(compras>1?'s':'')+', '+s.peticiones+' peticiones, '+n+' pedido'+(n!==1?'s':'')+' en el servidor.</b> ';
+      t+= n>compras?'<span class="warn">Pedidos de más: cada reintento llevó una clave nueva y el servidor no pudo reconocerlo como repetido.</span>':'<span class="ok">Ningún pedido doble: los reintentos llevaron la misma clave y el servidor devolvió la respuesta guardada.</span>';
+    }
+    $('#c7b-out').innerHTML=t;
+  }
+  function servidor(clave,total){
+    // Imita a la API: si la clave ya existe, repite la respuesta guardada.
+    s.peticiones++;
+    const previa=s.srv.claves[clave];
+    if(previa) return {estado:201,pedidoId:previa,repetida:true};
+    const id=s.srv.siguiente++;
+    s.srv.claves[clave]=id; s.srv.pedidos.push({id,clave,total});
+    return {estado:201,pedidoId:id,repetida:false};
+  }
+  function sincronizar(){
+    if(s.enCurso || s.avion || !s.cola.length) return;
+    s.enCurso=true;
+    const mi=gen, perder=Number($('#c7b-red').value), modo=$('#c7b-clave').value;
+    const cambio=s.cola[0];
+    let intento=0, perdidas=0;
+    const paso=()=>{
+      if(mi!==gen) return;
+      if(s.avion){ s.enCurso=false; s.reg.push({cls:'',txt:'modo avión: la ronda se corta, el cambio sigue en la cola'}); pintar(); return; }
+      intento++;
+      const clave=(modo==='nueva' && intento>1)?nuevaClave():cambio.clave;
+      const r=servidor(clave,cambio.total);
+      if(perdidas<perder){
+        perdidas++;
+        const espera=Math.round(0.5*Math.min(8000,500*2**(intento-1)));
+        s.reg.push({cls:'perdida',txt:'intento '+intento+' · clave '+clave+' → el servidor creó'+(r.repetida?' (repetida) ':' el '+r.pedidoId+' ')+'pero la respuesta se perdió · espera '+espera+' ms'});
+        pintar(); setTimeout(paso,Math.min(900,350+espera/2));
+        return;
+      }
+      s.reg.push({cls:'ok',txt:'intento '+intento+' · clave '+clave+' → 201 · pedido '+r.pedidoId+(r.repetida?' · Idempotent-Replayed: true':'')});
+      const p=s.pedidos.find(x=>x.idLocal===cambio.idLocal); p.pedidoId=r.pedidoId;
+      s.cola.shift(); s.enCurso=false; pintar();
+      if(s.cola.length) setTimeout(sincronizar,400);
+    };
+    pintar(); setTimeout(paso,350);
+  }
+  raiz.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.agregar){ const id=Number(b.dataset.agregar); s.carrito[id]=(s.carrito[id]||0)+1; pintar(); return; }
+    if(b.id==='c7b-comprar'){
+      const clave=nuevaClave();
+      s.pedidos.push({idLocal:'local-'+clave.slice(0,8),pedidoId:null,total:dinero(totalCarrito())});
+      s.cola.push({clave,idLocal:'local-'+clave.slice(0,8),total:s.pedidos[s.pedidos.length-1].total});
+      s.carrito={}; pintar(); sincronizar(); return;
+    }
+    if(b.id==='c7b-avion'){ s.avion=!s.avion; pintar(); sincronizar(); return; }
+    if(b.id==='c7b-reiniciar'){ inicial(); pintar(); }
+  });
+  raiz.addEventListener('change',e=>{ if(e.target.tagName==='SELECT') pintar(); });
+  inicial(); pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="07-lab-1"]');
+  if(!raiz) return;
+  const $=s=>raiz.querySelector(s);
+  const PROD=[{id:40,nom:'Cafetera modelo A',p:2290},{id:61,nom:'Olla modelo E',p:6790},{id:104,nom:'Agenda modelo A',p:790}];
+  const BASE={40:1,61:1,104:0};
+  let est={}, estr='lww', elecciones={};
+  function inicial(){
+    est={telefono:{l:{40:2,61:1,104:0},min:20},tableta:{l:{40:1,61:0,104:1},min:35}};
+    elecciones={};
+  }
+  const hora=m=>'08:'+String(m).padStart(2,'0');
+  const dinero=c=>(c/100).toFixed(2).replace('.',',');
+  const total=l=>PROD.reduce((s,p)=>s+(l[p.id]||0)*p.p,0);
+  function pintarTel(clave,nombre){
+    const d=est[clave], cont=$('#c7a-'+clave);
+    let h='<div class="c7a-barra"><span>'+nombre+'</span><span>✈ sin red</span></div><h4>Carrito</h4>';
+    h+='<div class="c7a-base">base: 1 cafetera · 1 olla</div>';
+    PROD.forEach(p=>{
+      const n=d.l[p.id]||0, cambio=n!==BASE[p.id];
+      h+='<div class="c7a-lin"><span>'+p.nom+'</span><span class="c7a-cant"><button type="button" data-d="'+clave+'" data-p="'+p.id+'" data-s="-1" aria-label="Quitar una '+p.nom+' en '+nombre+'">−</button><b class="'+(cambio?'c7a-cambio':'')+'">'+n+'</b><button type="button" data-d="'+clave+'" data-p="'+p.id+'" data-s="1" aria-label="Agregar una '+p.nom+' en '+nombre+'">+</button></span></div>';
+    });
+    h+='<div class="c7a-lin"><b>Total</b><b>'+dinero(total(d.l))+' USD</b></div>';
+    h+='<label class="c7a-hora"><span>Editado a las</span><output>'+hora(d.min)+'</output><input type="range" min="5" max="55" step="5" value="'+d.min+'" data-hora="'+clave+'" aria-label="Hora de edición en '+nombre+'"></label>';
+    cont.innerHTML=h;
+  }
+  function calcular(){
+    const a=est.telefono.l, b=est.tableta.l;
+    const lineas={}, origen={}, conflictos=[];
+    if(estr==='lww'){
+      const gana=est.telefono.min>est.tableta.min?'telefono':'tableta';
+      const g=est[gana].l;
+      PROD.forEach(p=>{ lineas[p.id]=g[p.id]||0; origen[p.id]=gana; });
+      return {lineas,origen,conflictos,gana};
+    }
+    PROD.forEach(p=>{
+      const v0=BASE[p.id], va=a[p.id]||0, vb=b[p.id]||0;
+      if(va===vb){ lineas[p.id]=va; origen[p.id]=va===v0?'base':'los dos'; }
+      else if(va===v0){ lineas[p.id]=vb; origen[p.id]='tableta'; }
+      else if(vb===v0){ lineas[p.id]=va; origen[p.id]='telefono'; }
+      else {
+        conflictos.push({id:p.id,nom:p.nom,base:v0,a:va,b:vb});
+        if(estr==='fusion'){ lineas[p.id]=Math.max(va,vb); origen[p.id]='regla'; }
+        else { const e=elecciones[p.id]; if(e){ lineas[p.id]=e==='a'?va:vb; origen[p.id]=e==='a'?'telefono':'tableta'; } else { lineas[p.id]=null; origen[p.id]='pendiente'; } }
+      }
+    });
+    return {lineas,origen,conflictos};
+  }
+  const NOMORIG={telefono:'teléfono',tableta:'tableta','los dos':'los dos',base:'sin cambios',regla:'regla: la mayor',pendiente:'pregunta'};
+  function pintar(){
+    pintarTel('telefono','Teléfono');
+    pintarTel('tableta','Tableta');
+    pintarRes();
+  }
+  function pintarRes(){
+    raiz.querySelectorAll('#c7a-estr button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===estr)));
+    const r=calcular();
+    let h='<span class="c7a-rot" style="margin-top:0">Carrito al reconectar</span>';
+    const perdidos=[];
+    PROD.forEach(p=>{
+      const v=r.lineas[p.id], o=r.origen[p.id];
+      const a=est.telefono.l[p.id]||0, b=est.tableta.l[p.id]||0;
+      if(o==='pendiente') return;
+      // lo que un dispositivo cambió y no quedó
+      [['teléfono',a],['tableta',b]].forEach(([nom,x])=>{ if(x!==BASE[p.id] && x!==v) perdidos.push(nom+': '+x+' × '+p.nom); });
+      if(!v) return;
+      const cls=o==='telefono'||o==='tableta'?'t':(o==='los dos'||o==='regla'?'b':'n');
+      h+='<div class="c7a-lin"><span>'+v+' × '+p.nom+'</span><span class="c7a-src '+cls+'">'+NOMORIG[o]+'</span></div>';
+    });
+    perdidos.forEach(x=>{ h+='<div class="c7a-lin c7a-perdido"><span>'+x+'</span><span class="c7a-src n">se perdió</span></div>'; });
+    if(estr==='preguntar') r.conflictos.forEach(c=>{
+      const e=elecciones[c.id];
+      h+='<div class="c7a-conf">¿Cuántas «'+c.nom+'»? En el teléfono pusiste '+c.a+' y en la tableta '+c.b+'.<div class="btns" role="group" aria-label="Respuesta de Renata para '+c.nom+'"><button type="button" data-elige="a" data-p="'+c.id+'" aria-pressed="'+(e==='a')+'">'+c.a+' (teléfono)</button><button type="button" data-elige="b" data-p="'+c.id+'" aria-pressed="'+(e==='b')+'">'+c.b+' (tableta)</button></div></div>';
+    });
+    const pend=estr==='preguntar' && r.conflictos.some(c=>!elecciones[c.id]);
+    const tot=PROD.reduce((s,p)=>s+(r.lineas[p.id]||0)*p.p,0);
+    h+='<div class="c7a-lin"><b>Total</b><b>'+(pend?'falta la respuesta de Renata':dinero(tot)+' USD')+'</b></div>';
+    $('#c7a-res').innerHTML=h;
+    let t='';
+    if(estr==='lww'){
+      const gana=r.gana==='telefono'?'el teléfono':'la tableta';
+      t='<b>El último gana:</b> se queda entero el carrito de '+gana+' (editado a las '+hora(est[r.gana].min)+'). ';
+      t+=perdidos.length?'<span class="warn">Se perdió en silencio: '+perdidos.join('; ')+'.</span>':'Esta vez no se perdió nada: el otro dispositivo no cambió nada distinto.';
+    } else if(estr==='fusion'){
+      t='<b>Fusionar por línea:</b> cada producto se compara con la base. ';
+      t+=r.conflictos.length?'<span class="warn">'+r.conflictos.length+' conflicto'+(r.conflictos.length>1?'s':'')+' ('+r.conflictos.map(c=>c.nom+': '+c.a+' frente a '+c.b).join('; ')+') se resolvió con la regla «la cantidad mayor», sin preguntar.</span>':'<span class="ok">Ningún producto cambió distinto en los dos lados: no hay conflictos y no se perdió nada.</span>';
+    } else {
+      t='<b>Preguntar:</b> lo que no choca ya está fusionado. ';
+      t+=r.conflictos.length?(pend?'<span class="warn">Renata tiene que elegir en '+r.conflictos.filter(c=>!elecciones[c.id]).length+' producto(s) antes de ver el total.</span>':'<span class="ok">Renata eligió y no se perdió nada sin su permiso.</span>'):'<span class="ok">No hay choques: no hace falta preguntar nada.</span>';
+    }
+    t+=' La hora sale del reloj de cada dispositivo: si uno está adelantado, «el último» puede no ser el último de verdad.';
+    $('#c7a-out').innerHTML=t;
+  }
+  raiz.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.s){ const d=est[b.dataset.d].l, id=b.dataset.p; d[id]=Math.max(0,Math.min(3,(d[id]||0)+Number(b.dataset.s))); elecciones={}; pintar(); return; }
+    if(b.dataset.elige){ elecciones[b.dataset.p]=b.dataset.elige; pintar(); return; }
+    if(b.dataset.v && b.closest('#c7a-estr')){ estr=b.dataset.v; pintar(); return; }
+    if(b.id==='c7a-choque'){ inicial(); est.tableta.l[40]=3; estr='preguntar'; pintar(); return; }
+    if(b.id==='c7a-reiniciar'){ inicial(); estr='lww'; pintar(); }
+  });
+  raiz.addEventListener('input',e=>{
+    const r=e.target.closest('input[data-hora]'); if(!r) return;
+    est[r.dataset.hora].min=Number(r.value);
+    r.parentNode.querySelector('output').textContent=hora(est[r.dataset.hora].min);
+    pintarRes();
+  });
+  inicial(); pintar();
+})();
+</script>
+</body>
+</html>

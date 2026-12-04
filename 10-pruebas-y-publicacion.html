@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pruebas y publicación · Aplicaciones móviles · Aplicaciones móviles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se construye una app para el teléfono: nativa, multiplataforma, híbrida o PWA, con su ciclo de vida, sus datos sin conexión, sus patrones de arquitectura, su seguridad y el camino hasta la tienda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="pruebas-y-publicacion">
+<header class="topbar"><a class="brand" href="index.html">Aplicaciones <b>móviles</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 10 DE 11</span><h1>Pruebas y publicación</h1><p class="lede">La versión 2.4.0 de la app de Tienda Ejemplo ya no lleva secretos dentro y deja entrar a Renata con su huella. Falta lo más largo: probar que funciona, firmarla para que el teléfono confíe en ella, pasar la revisión de App Store y de Google Play, dársela primero a unos pocos y llegar a todos sin romper nada. Este capítulo recorre las pruebas de la lógica, de los componentes y de la interfaz con XCUITest, Espresso y Maestro, la firma con certificados, perfiles y claves, la ficha y los motivos de rechazo, TestFlight y las pistas de prueba, y la publicación por etapas que se detiene cuando suben los fallos.</p></header>
+<section><h2>Qué probar en una app (la pirámide de pruebas está en Ingeniería de software)</h2><div class="prose"><p>Esteban Arango tiene lista la versión 2.4.0 de la app de Tienda Ejemplo, con compilación 240: el inicio de sesión con PKCE y biometría del <a href="09-seguridad-movil.html">capítulo 9</a>, el pago que ahora pasa por el servidor y unos arreglos en «Mis pedidos». En la web, si algo sale mal, Olga Montoya corrige el panel y en minutos todos tienen la versión nueva. En el teléfono no: cada versión pasa por la revisión de una tienda, tarda días en llegar a todos y hay personas que no actualizan nunca. Un error publicado se queda en el bolsillo de alguien. Por eso en móvil se prueba más antes de soltar, y se suelta de a poco.</p></div><div class="analogia"><b>Imagínalo así</b><p>Publicar una app se parece a imprimir un libro, no a escribir en una pizarra. En la pizarra borras y corriges cuando quieras; un libro impreso ya está en las casas de los lectores, y una fe de erratas llega tarde y no a todos. Por eso una editorial corrige pruebas antes de imprimir y, si puede, saca primero una tirada corta.</p></div><div class="prose"><p>Qué es una prueba automática, la <b>pirámide de pruebas</b> (<i>test pyramid</i>) con sus unitarias, de integración y de punta a punta, los dobles de prueba y TDD están explicados en <a href="https://aaramirez.github.io/desarrollo-de-aplicaciones/08-pruebas.html" target="_blank" rel="noopener">Ingeniería de software, cap. 8 «Pruebas»</a>; cómo se prueban las pantallas de una aplicación web, en <a href="https://aaramirez.github.io/frontend/11-pruebas.html" target="_blank" rel="noopener">Frontend, cap. 11</a>. En una app, la pirámide tiene tres pisos con nombre propio:</p><ol class="steps"><li><span><b>Lógica sin interfaz.</b> El carrito, el cálculo del total, la decisión de actualizar, el <code>ViewModel</code> del capítulo 8. Corre en la computadora en milisegundos, sin teléfono.</span></li><li><span><b>Componentes.</b> Una pantalla o un widget montado solo, con datos falsos: Compose, Flutter. Corre en segundos y sigue sin necesitar un teléfono completo.</span></li><li><span><b>Interfaz de punta a punta.</b> La app instalada en un emulador, un simulador o un teléfono, manejada desde afuera como lo haría Renata: XCUITest, Espresso, Maestro. Tarda minutos y es la más frágil.</span></li></ol><p>Lo que cambia respecto de la web es todo lo que el teléfono le hace a la app y que una persona notaría: la red que se cae a mitad del pago, el sistema que manda la app al fondo y la cierra, el permiso de notificaciones negado, la letra agrandada al 200 %, la pantalla girada, un teléfono de gama baja con poca memoria. Y la variedad de dispositivos: en Android, miles de modelos con pantallas y versiones distintas. Ninguna empresa los prueba todos; prueba la lógica a fondo, unas pocas pantallas en varios tamaños y deja que la publicación por etapas, al final del capítulo, encuentre el resto.</p></div><figure class="fig fig-esquema" id="10-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 460" style="min-width:720px" role="img" aria-label="La pirámide de pruebas de la app. Tres pisos, de abajo arriba. Abajo, el más ancho: la lógica con node:test, XCTest o JUnit, por ejemplo 22,90 más 67,90 igual a 90,80 USD y la 2.3.1 debe actualizar, en milisegundos y sin teléfono. En el medio: componentes con Compose y las pruebas de widgets de Flutter, agregar la cafetera muestra el total, en segundos y sin la app completa. Arriba, el más angosto: la interfaz con XCUITest, Espresso y Maestro en un emulador o un teléfono, armar el carrito del pedido 60234, en minutos. A la izquierda, una flecha hacia arriba: más parecido a Renata. A la derecha, otra: más lento, más caro y más frágil. Por encima, en naranja, lo que ninguna prueba alcanza: miles de modelos de teléfono, que cubre la publicación por etapas.">
+<defs>
+<marker id="m10d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="250" y="12" width="400" height="50" rx="8" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5;stroke-dasharray:6 4"/>
+<text x="450" y="33" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">Lo que ninguna prueba alcanza: miles de modelos</text>
+<text x="450" y="51" class="t t-xs" text-anchor="middle">lo cubre la publicación por etapas</text>
+<path d="M450 80L560 180H340Z" class="c-red"/>
+<text x="450" y="132" class="t t-s t-b k-red" text-anchor="middle">Interfaz</text>
+<text x="450" y="150" class="t t-xs" text-anchor="middle">XCUITest · Espresso</text>
+<text x="450" y="164" class="t t-xs" text-anchor="middle">Maestro</text>
+<path d="M336 186H564L654 290H246Z" class="c-tra"/>
+<text x="450" y="218" class="t t-s t-b k-tra" text-anchor="middle">Componentes</text>
+<text x="450" y="238" class="t t-xs" text-anchor="middle">regla de Compose · widgets de Flutter</text>
+<text x="450" y="256" class="t t-xs t-m" text-anchor="middle">«agregar la cafetera muestra el total»</text>
+<text x="450" y="274" class="t t-xs t-m" text-anchor="middle">segundos, sin la app completa</text>
+<path d="M240 296H660L760 410H140Z" class="c-apl"/>
+<text x="450" y="326" class="t t-s t-b k-apl" text-anchor="middle">Lógica</text>
+<text x="450" y="346" class="t t-xs t-mono" text-anchor="middle">node:test · XCTest · JUnit</text>
+<text x="450" y="366" class="t t-xs t-m" text-anchor="middle">«22,90 + 67,90 = 90,80 USD» · «la 2.3.1 debe actualizar»</text>
+<text x="450" y="388" class="t t-xs t-m" text-anchor="middle">milisegundos, sin teléfono</text>
+<rect x="590" y="100" width="210" height="50" rx="6" class="caja"/>
+<text x="695" y="120" class="t t-xs" text-anchor="middle">emulador o teléfono, minutos</text>
+<text x="695" y="136" class="t t-xs t-m" text-anchor="middle">«armar el carrito del pedido 60234»</text>
+<path d="M590 125H540" class="ln ln-d"/>
+<text x="50" y="250" class="t t-s" text-anchor="middle" transform="rotate(-90 50 250)">más parecido a Renata</text>
+<text x="860" y="290" class="t t-s" text-anchor="middle" transform="rotate(-90 860 290)" style="fill:var(--warm)">más lento, caro y frágil</text>
+<text x="450" y="444" class="t t-s t-m" text-anchor="middle">Muchas pruebas abajo, pocas arriba.</text>
+<path d="M60 400V100" class="ln" marker-end="url(#m10d1-a)"/>
+<path d="M840 400V170" class="ln" style="stroke:var(--warm)" marker-end="url(#m10d1-a)"/>
+</svg></div><figcaption><b>La pirámide de pruebas de la app.</b> Tres pisos, de abajo arriba, con un ejemplo de la app de Tienda Ejemplo en cada uno. Abajo, el más ancho: la lógica con <code>node:test</code>, XCTest o JUnit, «22,90 + 67,90 = 90,80 USD» y «la 2.3.1 debe actualizar», en milisegundos y sin teléfono. En el medio: componentes con Compose y las pruebas de widgets de Flutter, «agregar la cafetera muestra el total», en segundos y sin la app completa. Arriba, el más angosto: la interfaz con XCUITest, Espresso y Maestro en un emulador o un teléfono, «armar el carrito del pedido 60234», en minutos. A la izquierda, una flecha hacia arriba: más parecido a Renata. A la derecha, otra: más lento, más caro y más frágil. Por encima de la pirámide, en naranja, lo que ninguna prueba alcanza: miles de modelos de teléfono, que cubre la publicación por etapas.</figcaption></figure><div class="prose"><p>La lógica del carrito de la app vive en <code>cap10_pruebas_y_publicacion/carrito.mjs</code>, sin interfaz, y sus pruebas usan <code>node:test</code>. Una de ellas cuenta una historia: la primera versión del carrito sumaba precios con coma flotante, y el pedido 59521 daba <code>173.70000000000002</code> en lugar de 173,70. El arreglo fue contar en centavos enteros, y la prueba quedó para que nadie lo deshaga.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">test("el pedido 59521: 1 reloj + 2 parlantes = 173,70 USD, exacto", () =&gt; {</span>
+<span class="ln">  const c = agregar(agregar(crearCarrito(), reloj), parlante, 2);</span>
+<span class="ln">  assert.equal(formatearDinero(totalCentavos(c)), "173,70 USD");</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Las pruebas de la app y la que falla a propósito</h3></div><p>Vas a correr las 23 pruebas del capítulo (carrito, ficha, publicación por etapas y versión mínima) y después la prueba roja, la del carrito con coma flotante. Necesitas el proyecto <code>tienda-movil</code> del capítulo 9 y Node 22.18 o más nuevo; si no lo tienes, descárgalo con las tres primeras líneas.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test "cap10_pruebas_y_publicacion/*.test.mjs"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test cap10_pruebas_y_publicacion/carrito.rojo.mjs</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test "cap10_pruebas_y_publicacion/*.test.mjs"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test cap10_pruebas_y_publicacion/carrito.rojo.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En la primera corrida, mira los nombres de las pruebas y el tiempo de cada una.</span></li><li><span>En la segunda, lee el mensaje de error y abre <code>carrito.rojo.mjs</code> para ver qué suma.</span></li></ol><p><b>Qué observar:</b> la primera termina con <code>tests 23</code>, <code>pass 23</code> y <code>fail 0</code>, y cada prueba tarda alrededor de un milisegundo en la máquina donde se escribió el curso: ninguna necesita teléfono, emulador ni red. La segunda termina con <code>fail 1</code> y muestra <code>actual: 173.70000000000002</code> contra <code>expected: 173.7</code>. <code>npm test</code> desde la raíz corre las del capítulo junto con las de los demás, y no toma la roja porque su nombre no termina en <code>.test.mjs</code>.</p></div></section>
+<section><h2>Pruebas de widgets y de componentes</h2><div class="prose"><p>Una <b>prueba de componente</b> (<i>component test</i>) monta una sola pantalla, o una pieza de pantalla, con datos de prueba, sin abrir la app entera ni tocar la red. En los marcos declarativos del <a href="02-ios.html">capítulo 2</a> y del <a href="03-android.html">capítulo 3</a> es natural: si la interfaz es una función del estado, se le da un estado y se mira lo que dibuja.</p><p>Flutter lo llama <b>prueba de widget</b> (<i>widget test</i>). Corre con <code>flutter test</code>, sin emulador, en un entorno que dibuja los widgets en memoria. <code>WidgetTester</code> toca, escribe y desliza, y <code>find</code> busca por texto, por ícono o por clave. Lo importante es <code>pump()</code>: después de tocar un botón, el estado cambia pero la pantalla no se vuelve a dibujar hasta que la prueba lo pide.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">testWidgets('agregar la cafetera y la olla muestra 90,80 USD', (WidgetTester tester) async {</span>
+<span class="ln">  await tester.pumpWidget(const MaterialApp(home: PantallaCatalogo()));</span>
+<span class="ln">  await tester.tap(find.text('Cafetera modelo A'));</span>
+<span class="ln">  await tester.tap(find.text('Agregar al carrito'));</span>
+<span class="ln">  await tester.pump();</span>
+<span class="ln">  // ... la Olla modelo E ...</span>
+<span class="ln">  expect(find.text('90,80 USD'), findsOneWidget);</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Jetpack Compose tiene su equivalente en la biblioteca de pruebas de Compose: una <b>regla</b> (<i>rule</i>) de JUnit, <code>createComposeRule()</code>, monta el composable, y los <b>buscadores</b> (<i>finders</i>) como <code>onNodeWithText</code> lo recorren por el árbol de semántica, el mismo que usa el lector de pantalla. Estas pruebas corren como pruebas instrumentadas en un emulador o, con Robolectric, en la computadora.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">reglaCompose.setContent { PantallaCatalogo(vm) }</span>
+<span class="ln">reglaCompose.onNodeWithText("Cafetera modelo A").performClick()</span>
+<span class="ln">reglaCompose.onNodeWithText("Agregar al carrito").performClick()</span>
+<span class="ln">reglaCompose.onNodeWithText("90,80 USD").assertIsDisplayed()</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>En SwiftUI, Apple no trae una herramienta para montar y tocar una vista suelta. Lo habitual es probar el modelo de vista con <b>XCTest</b> o con <b>Swift Testing</b> (el marco de pruebas que Apple presentó en 2024, con <code>@Test</code> y <code>#expect</code>), y la vista con XCUITest, en la sección siguiente. Hay bibliotecas de la comunidad que lo hacen, y otras que comparan capturas de cada vista; son ejemplos del mercado, no parte de Xcode.</p><p>Los tres casos siguen la regla que se vio en Frontend: buscar como busca la persona, por el texto que ve o por su etiqueta de accesibilidad, y no por cómo está hecho por dentro. Una prueba que busca «Agregar al carrito» sobrevive a que Esteban cambie el botón de lugar; una que busca «el tercer hijo de la segunda columna», no.</p></div></section>
+<section><h2>Pruebas de interfaz: XCUITest, Espresso y Maestro</h2><div class="prose"><p>Una <b>prueba de interfaz</b> (<i>UI test</i>) instala la app de verdad en un simulador, un emulador o un teléfono, y la maneja desde afuera: toca, escribe, desliza y comprueba lo que aparece. Es la que más se parece a Renata usando la app, y la más lenta.</p><p><b>XCUITest</b> es la de Apple, incluida en Xcode. La prueba corre en un proceso aparte y ve la app a través de la accesibilidad, como VoiceOver: <code>app.buttons["Agregar al carrito"]</code> es el botón con ese nombre accesible. Por eso una app accesible es más fácil de probar, y una prueba que no encuentra un botón suele delatar un botón que VoiceOver tampoco encuentra.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">let app = XCUIApplication()</span>
+<span class="ln">app.launch()</span>
+<span class="ln">app.staticTexts["Cafetera modelo A"].tap()</span>
+<span class="ln">app.buttons["Agregar al carrito"].tap()</span>
+<span class="ln">// ... la Olla modelo E ...</span>
+<span class="ln">app.tabBars.buttons["Carrito"].tap()</span>
+<span class="ln">XCTAssertTrue(app.staticTexts["90,80 USD"].waitForExistence(timeout: 5))</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><b>Espresso</b> es la de Android, para las pantallas hechas con vistas. A diferencia de XCUITest, corre dentro del proceso de la app, y eso le permite <b>sincronizarse</b> sola: antes de cada acción espera a que el hilo principal esté libre, así que no hacen falta esperas fijas. Se escribe como una frase: <code>onView(withText("Escríbenos")).perform(click())</code>. Para las pantallas de Compose se usa la regla de Compose de la sección anterior, y las dos conviven en la misma prueba.</p><p><b>Maestro</b> es una herramienta abierta que maneja apps de Android y de iOS (también de Flutter y React Native) desde afuera, con <b>flujos</b> (<i>flows</i>) escritos en YAML. No hace falta saber Swift ni Kotlin para leerlos, y por eso muchos equipos los usan para la prueba de punta a punta de los caminos principales. Este es el flujo <code>carrito.yaml</code> del proyecto, para leer:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">appId: com.ejemplo.tienda</span>
+<span class="ln">---</span>
+<span class="ln">- launchApp:</span>
+<span class="ln">    clearState: true</span>
+<span class="ln">- assertVisible: "Catálogo"</span>
+<span class="ln">- tapOn: "Cafetera modelo A"</span>
+<span class="ln">- tapOn: "Agregar al carrito"</span>
+<span class="ln">- back</span>
+<span class="ln">- tapOn: "Olla modelo E"</span>
+<span class="ln">- tapOn: "Agregar al carrito"</span>
+<span class="ln">- tapOn: "Carrito"</span>
+<span class="ln">- assertVisible: "90,80 USD"</span>
+<span class="ln">- takeScreenshot: carrito-60234</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La cabecera dice a qué app aplica (<code>appId</code>, el identificador <code>com.ejemplo.tienda</code>) y, después de <code>---</code>, cada línea es un paso: abrir la app con los datos borrados, tocar por el texto visible, volver con <code>back</code>, comprobar con <code>assertVisible</code> y guardar una captura. Maestro espera solo a que aparezca lo que busca, como Playwright en la web. El otro flujo del proyecto, <code>enlace-profundo.yaml</code>, abre <code>tiendaejemplo://pedidos/59521</code> con <code>openLink</code> y comprueba que aparece el pedido de Renata, el enlace profundo del <a href="06-ciclo-de-vida.html">capítulo 6</a>. Se corren con <code>maestro test</code> y la carpeta de los flujos, con la app instalada en un emulador o un teléfono; si tienes Android Studio y su emulador, puedes probarlo, pero no es un requisito de este curso.</p></div><figure class="fig fig-comparacion" id="10-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:720px" role="img" aria-label="Tres herramientas para manejar la app desde afuera. Tres columnas. XCUITest: de Apple, en Xcode, solo iOS, se escribe en Swift, corre en otro proceso y encuentra los elementos por accesibilidad. Espresso: de Google, solo Android, en Kotlin o Java, corre dentro del proceso de la app y se sincroniza con el hilo principal; para Compose, la regla de Compose. Maestro: abierta, Android e iOS, también Flutter y React Native, flujos en YAML, corre afuera con su CLI y espera sola. Abajo, en las tres, el mismo paso: tocar Agregar al carrito y comprobar 90,80 USD.">
+<rect x="20" y="20" width="270" height="44" rx="8" class="c-apl"/><text x="155" y="48" class="t t-b k-apl" text-anchor="middle">XCUITest</text>
+<rect x="315" y="20" width="270" height="44" rx="8" class="c-tra"/><text x="450" y="48" class="t t-b k-tra" text-anchor="middle">Espresso</text>
+<rect x="610" y="20" width="270" height="44" rx="8" class="c-enl"/><text x="745" y="48" class="t t-b k-enl" text-anchor="middle">Maestro</text>
+<rect x="20" y="74" width="270" height="250" rx="8" class="caja"/>
+<text x="40" y="102" class="t t-s"><tspan class="t-b">De:</tspan> Apple, dentro de Xcode</text>
+<text x="40" y="130" class="t t-s"><tspan class="t-b">Plataforma:</tspan> solo iOS</text>
+<text x="40" y="158" class="t t-s"><tspan class="t-b">Lenguaje:</tspan> Swift</text>
+<text x="40" y="186" class="t t-s"><tspan class="t-b">Dónde corre:</tspan> en otro proceso</text>
+<text x="40" y="214" class="t t-s"><tspan class="t-b">Encuentra:</tspan> por accesibilidad</text>
+<text x="40" y="232" class="t t-xs t-m">(etiquetas e identificadores)</text>
+<rect x="315" y="74" width="270" height="250" rx="8" class="caja"/>
+<text x="335" y="102" class="t t-s"><tspan class="t-b">De:</tspan> Google</text>
+<text x="335" y="130" class="t t-s"><tspan class="t-b">Plataforma:</tspan> solo Android</text>
+<text x="335" y="158" class="t t-s"><tspan class="t-b">Lenguaje:</tspan> Kotlin o Java</text>
+<text x="335" y="186" class="t t-s"><tspan class="t-b">Dónde corre:</tspan> dentro de la app</text>
+<text x="335" y="214" class="t t-s"><tspan class="t-b">Espera:</tspan> se sincroniza con</text>
+<text x="335" y="232" class="t t-s">el hilo principal</text>
+<text x="335" y="260" class="t t-s"><tspan class="t-b">Compose:</tspan> la regla de Compose</text>
+<rect x="610" y="74" width="270" height="250" rx="8" class="caja"/>
+<text x="630" y="102" class="t t-s"><tspan class="t-b">De:</tspan> proyecto abierto</text>
+<text x="630" y="130" class="t t-s"><tspan class="t-b">Plataforma:</tspan> Android e iOS</text>
+<text x="630" y="148" class="t t-xs t-m">también Flutter y React Native</text>
+<text x="630" y="176" class="t t-s"><tspan class="t-b">Lenguaje:</tspan> flujos en YAML</text>
+<text x="630" y="204" class="t t-s"><tspan class="t-b">Dónde corre:</tspan> afuera, con su CLI</text>
+<text x="630" y="232" class="t t-s"><tspan class="t-b">Espera:</tspan> sola, sin pausas</text>
+<text x="450" y="352" class="t t-s t-b" text-anchor="middle">El mismo paso en las tres</text>
+<rect x="20" y="364" width="270" height="88" rx="8" style="fill:var(--card);stroke:var(--line)"/>
+<text x="34" y="388" class="t t-xs t-mono">app.buttons["Agregar al carrito"]</text>
+<text x="34" y="404" class="t t-xs t-mono">  .tap()</text>
+<text x="34" y="424" class="t t-xs t-mono">XCTAssert(app.staticTexts[</text>
+<text x="34" y="440" class="t t-xs t-mono">  "90,80 USD"].exists)</text>
+<rect x="315" y="364" width="270" height="88" rx="8" style="fill:var(--card);stroke:var(--line)"/>
+<text x="329" y="388" class="t t-xs t-mono">onNodeWithText("Agregar al</text>
+<text x="329" y="404" class="t t-xs t-mono">  carrito").performClick()</text>
+<text x="329" y="424" class="t t-xs t-mono">onNodeWithText("90,80 USD")</text>
+<text x="329" y="440" class="t t-xs t-mono">  .assertIsDisplayed()</text>
+<rect x="610" y="364" width="270" height="88" rx="8" style="fill:var(--card);stroke:var(--line)"/>
+<text x="624" y="392" class="t t-xs t-mono">- tapOn: "Agregar al carrito"</text>
+<text x="624" y="416" class="t t-xs t-mono">- assertVisible: "90,80 USD"</text>
+</svg></div><figcaption><b>Tres herramientas para manejar la app desde afuera.</b> Tres columnas. XCUITest: de Apple, en Xcode, solo iOS, se escribe en Swift, corre en otro proceso y encuentra los elementos por accesibilidad. Espresso: de Google, solo Android, en Kotlin o Java, corre dentro del proceso de la app y se sincroniza con el hilo principal; para Compose, la regla de Compose. Maestro: abierta, Android e iOS (y Flutter y React Native), flujos en YAML, corre afuera con su CLI y espera sola. Abajo, en las tres, el mismo paso dibujado: tocar «Agregar al carrito» y comprobar «90,80 USD».</figcaption></figure><div class="prose"><p>Las pruebas de interfaz corren en la integración continua sobre emuladores y simuladores, y para cubrir modelos reales existen <b>granjas de dispositivos</b> (<i>device farms</i>), servicios con cientos de teléfonos físicos en la nube; Firebase Test Lab y AWS Device Farm son ejemplos del mercado. Cómo se arma ese pipeline es tema de <a href="https://aaramirez.github.io/devops/temario.html" target="_blank" rel="noopener">DevOps</a>.</p></div></section>
+<section><h2>Firmar la app: certificados, perfiles y claves</h2><div class="prose"><p>Un teléfono no instala cualquier paquete. Exige que venga <b>firmado</b>: que lleve una firma digital hecha con una clave privada que solo tiene el desarrollador. La firma dice dos cosas: quién hizo el paquete y que nadie lo cambió después. Y algo más importante para el futuro: una actualización solo se instala encima de la app si viene firmada por la misma identidad. Si Esteban pierde esa identidad, la próxima versión no podría reemplazar a la anterior en los teléfonos.</p></div><div class="analogia"><b>Imagínalo así</b><p>La firma de una app funciona como el sello lacrado de una carta antigua. El sello dice de quién viene y, si llega roto, alguien la abrió en el camino. Y si la siguiente carta llega con otro sello, el destinatario no la acepta como del mismo remitente.</p></div><div class="prose"><p><b>En Apple</b>, la cadena tiene cuatro piezas, todas en la cuenta del Apple Developer Program (99 USD por año de membresía, según la página de Apple):</p><ul><li>el <b>identificador de la app</b> (<i>App ID</i>), aquí <code>com.ejemplo.tienda</code>, con las capacidades que usa (notificaciones, Sign in with Apple, dominios asociados);</li><li>un <b>certificado</b> (<i>certificate</i>): «Apple Development» para probar en teléfonos propios y «Apple Distribution» para publicar; Apple firma la clave pública de Esteban y la clave privada queda en su Mac;</li><li>un <b>perfil de aprovisionamiento</b> (<i>provisioning profile</i>), que ata el App ID, el certificado y, en desarrollo, la lista de teléfonos donde se puede instalar;</li><li><b>App Store Connect</b>, el sitio donde se crea la ficha y adonde se sube la compilación.</li></ul><p>Xcode puede manejar todo esto solo, con «Automatically manage signing». Al publicar, Xcode archiva la app (<i>Archive</i>), la firma con el certificado de distribución y la sube a App Store Connect; Apple vuelve a firmarla para distribuirla.</p><p><b>En Google Play</b>, desde agosto de 2021 las apps nuevas se publican como <b>Android App Bundle</b> (AAB), un formato del que Google genera los APK optimizados para cada teléfono. Para eso, Google tiene que firmar esos APK, y lo hace con <b>Play App Signing</b> (firma de apps de Play):</p><ul><li>la <b>clave de firma de la app</b> (<i>app signing key</i>) la guarda Google, en su infraestructura de claves, y con ella firma lo que llega a los teléfonos;</li><li>la <b>clave de subida</b> (<i>upload key</i>) la guarda Esteban, en un almacén de claves (un archivo <code>.jks</code>), y con ella firma el bundle antes de subirlo. Google comprueba esa firma para saber que el envío es suyo.</li></ul><p>La separación tiene una ventaja enorme: si Esteban pierde la clave de subida o se la roban, no pierde la app. La Ayuda de Play Console describe cómo pedir que la cambien, con un certificado nuevo. Las apps nuevas quedan inscritas en Play App Signing de forma automática. La clave de subida, igual, se cuida como un secreto del capítulo 9: nunca en el repositorio, sí en el gestor de secretos del pipeline.</p></div><figure class="fig fig-flujo" id="10-diagrama-3"><div class="lienzo"><svg viewBox="0 0 980 390" style="min-width:780px" role="img" aria-label="La firma y el viaje a la tienda, en Apple y en Google. Arriba, Apple: el código en Xcode, Archive, se firma con el certificado Apple Distribution y el perfil de aprovisionamiento, se sube a App Store Connect como la compilación 240, TestFlight o revisión de la App Store, Apple la firma para distribuir, y llega a los iPhone. Abajo, Google: el código en Android Studio o Gradle, bundleRelease genera el AAB, se firma con la clave de subida que está en el almacén de Esteban, Play Console comprueba la clave de subida, Google genera los APK y los firma con la clave de firma de la app, que guarda Google, pistas de prueba o producción, y llega a los teléfonos Android. Entre las dos franjas, la nota: una actualización solo se instala si viene con la misma identidad de firma.">
+<defs>
+<marker id="m10d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="10" y="10" width="960" height="130" rx="10" class="d-sis"/>
+<text x="24" y="34" class="t t-b">Apple</text>
+<g class="t t-xs" text-anchor="middle">
+<rect x="24" y="56" width="110" height="64" rx="6" class="caja"/><text x="79" y="84" class="t t-s t-b">Xcode</text><text x="79" y="102">el código</text>
+<rect x="158" y="56" width="110" height="64" rx="6" class="caja"/><text x="213" y="84" class="t t-s t-b">Archive</text><text x="213" y="102">versión 2.4.0</text>
+<rect x="292" y="48" width="150" height="80" rx="6" class="c-apl"/><text x="367" y="72" class="t t-s t-b k-apl">Firma</text><text x="367" y="90">certificado Apple</text><text x="367" y="104">Distribution + perfil</text><text x="367" y="118">de aprovisionamiento</text>
+<rect x="466" y="56" width="130" height="64" rx="6" class="caja"/><text x="531" y="80" class="t t-s t-b">App Store</text><text x="531" y="96" class="t t-s t-b">Connect</text><text x="531" y="112">compilación 240</text>
+<rect x="620" y="56" width="120" height="64" rx="6" class="caja"/><text x="680" y="84" class="t t-s t-b">TestFlight</text><text x="680" y="102">o revisión</text>
+<rect x="764" y="56" width="110" height="64" rx="6" class="c-apl"/><text x="819" y="80" class="t t-s t-b k-apl">Apple</text><text x="819" y="96">la firma para</text><text x="819" y="110">distribuir</text>
+<rect x="896" y="56" width="66" height="64" rx="12" class="caja"/><text x="929" y="92" class="t t-s t-b">iPhone</text>
+</g>
+<path d="M134 88H154" class="ln" marker-end="url(#m10d3-a)"/><path d="M268 88H288" class="ln" marker-end="url(#m10d3-a)"/><path d="M442 88H462" class="ln" marker-end="url(#m10d3-a)"/><path d="M596 88H616" class="ln" marker-end="url(#m10d3-a)"/><path d="M740 88H760" class="ln" marker-end="url(#m10d3-a)"/><path d="M874 88H892" class="ln" marker-end="url(#m10d3-a)"/>
+<rect x="250" y="150" width="480" height="40" rx="20" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="490" y="175" class="t t-s t-b" text-anchor="middle">Una actualización solo se instala si viene con la misma identidad de firma</text>
+<rect x="10" y="200" width="960" height="180" rx="10" class="d-inet"/>
+<text x="24" y="224" class="t t-b">Google</text>
+<g class="t t-xs" text-anchor="middle">
+<rect x="24" y="246" width="110" height="64" rx="6" class="caja"/><text x="79" y="270" class="t t-s t-b">Android</text><text x="79" y="286" class="t t-s t-b">Studio</text><text x="79" y="302">o Gradle</text>
+<rect x="158" y="246" width="110" height="64" rx="6" class="caja"/><text x="213" y="272" class="t-mono">bundleRelease</text><text x="213" y="290">genera el AAB</text>
+<rect x="292" y="238" width="150" height="80" rx="6" class="c-tra"/><text x="367" y="262" class="t t-s t-b k-tra">Clave de subida</text><text x="367" y="280">firma el AAB;</text><text x="367" y="294">vive en el almacén</text><text x="367" y="308">de Esteban</text>
+<rect x="466" y="246" width="130" height="64" rx="6" class="caja"/><text x="531" y="272" class="t t-s t-b">Play Console</text><text x="531" y="290">comprueba la</text><text x="531" y="304">clave de subida</text>
+<rect x="620" y="238" width="150" height="80" rx="6" class="c-tra"/><text x="695" y="260" class="t t-s t-b k-tra">Play App Signing</text><text x="695" y="278">genera los APK y los</text><text x="695" y="292">firma con la clave de</text><text x="695" y="306">firma de la app</text>
+<rect x="794" y="246" width="90" height="64" rx="6" class="caja"/><text x="839" y="272" class="t t-s t-b">Pistas</text><text x="839" y="290">prueba o</text><text x="839" y="304">producción</text>
+<rect x="896" y="246" width="66" height="64" rx="12" class="caja"/><text x="929" y="274" class="t t-s t-b">Android</text><text x="929" y="290">teléfonos</text>
+</g>
+<rect x="676" y="334" width="38" height="24" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/><path d="M684 334V328A11 11 0 0 1 706 328V334" class="ln" style="stroke:var(--good)"/>
+<text x="724" y="352" class="t t-xs">esta clave la guarda Google</text>
+<path d="M134 278H154" class="ln" marker-end="url(#m10d3-a)"/><path d="M268 278H288" class="ln" marker-end="url(#m10d3-a)"/><path d="M442 278H462" class="ln" marker-end="url(#m10d3-a)"/><path d="M596 278H616" class="ln" marker-end="url(#m10d3-a)"/><path d="M770 278H790" class="ln" marker-end="url(#m10d3-a)"/><path d="M884 278H892" class="ln" marker-end="url(#m10d3-a)"/>
+</svg></div><figcaption><b>La firma y el viaje a la tienda, en Apple y en Google.</b> Dos franjas. Arriba, Apple: el código en Xcode → «Archive» → se firma con el certificado Apple Distribution y el perfil de aprovisionamiento → se sube a App Store Connect como la compilación 240 → TestFlight o revisión de la App Store → Apple la firma para distribuir → los iPhone. Abajo, Google: el código en Android Studio o Gradle → <code>bundleRelease</code> genera el AAB → se firma con la clave de subida (en el almacén de Esteban) → Play Console comprueba la clave de subida → Google genera los APK y los firma con la clave de firma de la app (en Google, con un candado) → pistas de prueba o producción → los teléfonos Android. Entre las dos franjas, la nota: «una actualización solo se instala si viene con la misma identidad de firma».</figcaption></figure></section>
+<section><h2>App Store y Google Play: fichas, revisión y motivos comunes de rechazo</h2><div class="prose"><p>Antes de llegar a nadie, la app necesita una <b>ficha</b> (<i>store listing</i>): nombre, descripción, capturas, ícono, categoría, la URL de la política de privacidad y la información sobre los datos que recoge. En App Store Connect, el nombre va de 2 a 30 caracteres, el subtítulo hasta 30 y la descripción hasta 4.000; en Play Console, el nombre hasta 30, la descripción breve hasta 80 y la completa hasta 4.000, con entre 2 y 8 capturas de teléfono. Cada tienda pide además su declaración de privacidad: los <b>detalles de privacidad de la app</b> (<i>App Privacy</i>) en Apple y la sección de <b>Seguridad de los datos</b> (<i>Data safety</i>) en Google Play, que la Ayuda de Play Console exige completar incluso a las apps que no recogen ningún dato.</p><p>La carpeta del capítulo trae la ficha de la 2.4.0 en <code>ficha-tienda.json</code> y una lista que la revisa, <code>revisar-ficha.mjs</code>, con la fuente de cada regla.</p><p>Después viene la <b>revisión</b> (<i>review</i>). En Apple, una persona del equipo de App Review prueba la app contra las <b>App Store Review Guidelines</b>; en Google, la revisión combina sistemas automáticos y personas contra las políticas del programa para desarrolladores. Ninguna de las dos tiendas publica una lista oficial de «los rechazos más comunes» con cifras, así que no conviene repetir porcentajes que circulan sin fuente. Lo que sí está escrito son las reglas que más se tropiezan, y varias son de las primeras líneas de las guías:</p><div class="tbl"><table><thead><tr><th>Regla</th><th>Qué dice</th><th>Cómo se tropieza la app de la tienda</th></tr></thead><tbody><tr><td>Apple 2.1, completitud</td><td>La versión enviada debe ser final, sin textos de relleno ni enlaces rotos; si hay inicio de sesión, con una cuenta de demostración y el servidor encendido</td><td>Esteban olvida la cuenta de Renata para el revisor, o apaga el entorno de pruebas el fin de semana</td></tr><tr><td>Apple 2.3, metadatos exactos</td><td>La descripción, las capturas y la información de privacidad deben reflejar la app real</td><td>Capturas de una pantalla que ya no existe</td></tr><tr><td>Apple 4.2, funcionalidad mínima</td><td>La app debe ofrecer más que un sitio web empaquetado</td><td>Una híbrida que solo abre la web de la tienda, el riesgo del <a href="05-hibridas-y-pwa.html">capítulo 5</a></td></tr><tr><td>Apple 5.1.1(v) y Google Play</td><td>Si la app permite crear cuentas, debe permitir eliminarlas desde la app; Google pide además un enlace web</td><td>Falta el botón «Eliminar mi cuenta»</td></tr><tr><td>Google Play, seguridad de los datos</td><td>La declaración debe estar completa y ser exacta</td><td>La app manda analítica que la declaración no menciona</td></tr><tr><td>Google Play, nivel de API</td><td>Desde el 31 de agosto de 2026, las apps nuevas y las actualizaciones deben apuntar a Android 16 (API 36) o más nuevo</td><td>La compilación sigue apuntando a una versión anterior</td></tr></tbody></table></div><p>Un rechazo no es el final: llega con la regla que se incumplió y una explicación, se corrige y se vuelve a enviar con una compilación nueva (la 241, si cambió el binario), o se responde en el centro de resoluciones de App Store Connect si fue un malentendido. La guía de Apple tiene también una lista de «antes de enviar» que conviene recorrer cada vez: probar contra fallos y errores, completar los metadatos, dar acceso completo al revisor y dejar encendidos los servicios del servidor durante la revisión.</p></div><div class="lab" id="10-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El recorrido de una app hasta la tienda: arma la ficha, firma, súbela y responde a un rechazo</h3></div><p class="hint">Marca lo que tiene la ficha de la versión 2.4.0 (capturas, política de privacidad, cuenta de demostración, eliminación de cuenta, seguridad de los datos), elige con qué clave firmas y envíala a la revisión simulada de App Store o de Google Play. Si la rechazan, lee la regla que citan, corrige y vuelve a enviar con la compilación siguiente. La revisión es simulada con reglas fijas tomadas de las guías públicas; los tiempos de espera no son reales.</p><style>
+[id="10-lab-1"] .m10a-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px);gap:14px;align-items:start}
+@media (max-width:560px){[id="10-lab-1"] .m10a-cols{grid-template-columns:minmax(0,1fr)}}
+[id="10-lab-1"] .m10a-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:4px 0}
+[id="10-lab-1"] .m10a-lista label{display:block;font:500 .84rem/1.5 var(--f-body)}
+[id="10-lab-1"] .m10a-lista input{vertical-align:-2px;margin-right:6px}
+[id="10-lab-1"] .m10a-lista label.m10a-oculto{display:none}
+[id="10-lab-1"] select{font:500 .85rem var(--f-body);padding:5px 6px;border:1.5px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);max-width:100%}
+[id="10-lab-1"] .m10a-tel{width:min(100%,190px);aspect-ratio:360/740;border:3px solid var(--ink);border-radius:26px;background:var(--card);padding:16px 9px 12px;box-sizing:border-box;margin:0 auto;position:relative;display:flex;flex-direction:column;gap:6px}
+[id="10-lab-1"] .m10a-tel::before{content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);width:44px;height:5px;border-radius:3px;background:var(--line)}
+[id="10-lab-1"] .m10a-ficha{flex:1;border-radius:10px;background:var(--paper);padding:8px;font:500 .72rem/1.4 var(--f-body);display:flex;flex-direction:column;gap:5px;overflow:hidden}
+[id="10-lab-1"] .m10a-icono{width:36px;height:36px;border-radius:9px;background:var(--accent);color:var(--card);display:grid;place-items:center;font:700 .9rem var(--f-display)}
+[id="10-lab-1"] .m10a-caps{display:flex;gap:4px}
+[id="10-lab-1"] .m10a-caps i{flex:1;height:52px;border-radius:5px;border:1px solid var(--line);background:var(--card)}
+[id="10-lab-1"] .m10a-caps i.vacia{border-style:dashed;background:transparent}
+[id="10-lab-1"] .m10a-estado{font-weight:700}
+[id="10-lab-1"] ol.m10a-hist{margin:0;padding-left:2.4em;font:400 .8rem/1.5 var(--f-body);max-height:11em;overflow:auto}
+[id="10-lab-1"] ol.m10a-hist li.mal{color:var(--warm)}
+[id="10-lab-1"] ol.m10a-hist li.bien{color:var(--good)}
+[id="10-lab-1"] .readout.texto{display:block;line-height:1.55;font-family:var(--f-body)}
+</style>
+<p class="hint">Revisión simulada con reglas fijas tomadas de las App Store Review Guidelines y de la Ayuda de Play Console. Los mensajes no son textos reales de Apple ni de Google, y no hay tiempos de espera.</p>
+<div class="btns" id="m10a-tienda" role="group" aria-label="Tienda"><button type="button" data-t="apple" aria-pressed="true">App Store</button><button type="button" data-t="play" aria-pressed="false">Google Play</button></div>
+<div class="m10a-cols">
+  <div>
+    <span class="m10a-rot">1. La ficha de la versión 2.4.0</span>
+    <div class="m10a-lista" id="m10a-lista">
+      <label><input type="checkbox" data-r="capturas" checked> capturas de pantalla</label>
+      <label><input type="checkbox" data-r="privacidad" checked> URL de la política de privacidad</label>
+      <label><input type="checkbox" data-r="declaracion"> <span id="m10a-decl">detalles de privacidad de la app (App Privacy)</span></label>
+      <label><input type="checkbox" data-r="demo"> cuenta de demostración (renata.ortiz)</label>
+      <label><input type="checkbox" data-r="servidor" checked> servidor de pruebas encendido durante la revisión</label>
+      <label><input type="checkbox" data-r="eliminar"> botón «Eliminar mi cuenta» en la app</label>
+      <label data-solo="play"><input type="checkbox" data-r="enlace"> enlace web para pedir la eliminación</label>
+      <label data-solo="play"><input type="checkbox" data-r="api36" checked> apunta a Android 16 (API 36)</label>
+    </div>
+    <span class="m10a-rot">2. Firmar y subir</span>
+    <label>Firma <select id="m10a-firma"></select></label>
+    <div class="btns" style="margin-top:8px"><button type="button" id="m10a-subir">Firmar y subir</button><button type="button" class="primary" id="m10a-enviar">Enviar a revisión</button><button type="button" id="m10a-reset">Empezar de nuevo</button></div>
+  </div>
+  <div class="m10a-tel" aria-label="Vista previa de la ficha en el teléfono"><div class="m10a-ficha" id="m10a-ficha"></div></div>
+</div>
+<ol class="m10a-hist" id="m10a-hist" aria-label="Historial de envíos"></ol>
+<div class="readout texto" id="m10a-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>La lista de la ficha y una publicación por etapas simulada</h3></div><p>Vas a revisar la ficha de la 2.4.0, a romperla a propósito y a correr el escenario de la publicación por etapas que usa el laboratorio del final del capítulo. Desde la carpeta <code>tienda-movil</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>node cap10_pruebas_y_publicacion/revisar-ficha.mjs</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap10_pruebas_y_publicacion/lanzamiento.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>cap10_pruebas_y_publicacion/ficha-tienda.json</code>, borra el bloque <code>"cuentaDemo"</code> (con su coma) y vuelve a correr la primera línea. Después restáuralo.</span></li><li><span>En la salida de la segunda línea, busca en qué etapa se detiene la 2.4.0 en cada tienda.</span></li></ol><p><b>Qué observar:</b> la primera línea imprime 17 casillas marcadas y «Lista completa: 17 de 17.»; sin la cuenta de demostración, la casilla de «App Store, 2.1 y Before You Submit» queda vacía, la lista termina en «Faltan 1» y el código de salida es 1. La segunda muestra que en Google Play la 2.4.0 pasa el 1 % (400 usuarios, 3 con fallo, 0,75 %) y se detiene en el 5 % (2000 usuarios, 26 con fallo, 1,30 %), y que en App Store se pausa en la fase del día 2 (800 usuarios, 10 con fallo, 1,25 %). La 2.4.1 llega al 100 % en las dos. Los usuarios y los fallos son simulados; el umbral de 1,09 % es el de Android vitals.</p></div></section>
+<section><h2>Pruebas con usuarios: TestFlight y pistas de prueba</h2><div class="prose"><p>Las pruebas automáticas dicen si la app hace lo que Esteban pensó. Las personas dicen si eso era lo que hacía falta, y encuentran lo que nadie pensó: el teléfono viejo de un tío, la red del metro, el texto que no se entiende. Por eso, antes de la tienda, la app pasa por <b>pruebas beta</b> (<i>beta testing</i>) con usuarios reales.</p><p>En Apple, la herramienta es <b>TestFlight</b>. Según la documentación de Apple, admite hasta 100 <b>testers internos</b> (miembros del equipo en App Store Connect) y hasta 10.000 <b>testers externos</b>, invitados por correo o por un enlace público. Cada compilación se puede probar durante 90 días. La primera compilación que se comparte con testers externos pasa por la revisión beta de Apple; los internos la reciben sin esperar.</p><p>En Google Play, la misma idea se organiza en <b>pistas</b> (<i>tracks</i>):</p><ul><li><b>prueba interna</b> (<i>internal testing</i>): hasta 100 testers, para las primeras revisiones del equipo; la Ayuda de Play Console advierte que puede no pasar por las revisiones habituales;</li><li><b>prueba cerrada</b> (<i>closed testing</i>): un grupo invitado, en listas de hasta 2.000 testers;</li><li><b>prueba abierta</b> (<i>open testing</i>): cualquiera puede unirse desde la ficha de Play;</li><li><b>producción</b> (<i>production</i>): todos.</li></ul><p>Para las <b>cuentas personales</b> de desarrollador creadas después del 13 de noviembre de 2023, Google agregó un requisito: antes de pedir acceso a producción, hay que correr una prueba cerrada con al menos 12 testers que hayan estado inscritos sin interrupción durante al menos 14 días. Tienda Ejemplo publica con una cuenta de organización, así que no le aplica, pero es lo primero que encuentra quien publica su primera app por su cuenta.</p></div><figure class="fig fig-comparacion" id="10-diagrama-4"><div class="lienzo"><svg viewBox="0 70 900 395" style="min-width:720px" role="img" aria-label="Las pistas de prueba de las dos tiendas, de menos a más gente. Dos escaleras paralelas. Apple: testers internos de TestFlight, hasta 100, sin revisión; testers externos, hasta 10.000, la primera compilación pasa la revisión beta; revisión de la App Store; publicación, con o sin fases. Google: prueba interna, hasta 100; prueba cerrada, listas de hasta 2.000, y para cuentas personales nuevas 12 testers durante 14 días antes de producción; prueba abierta; producción, con etapas. Al costado, una barra que crece: cuánta gente ve cada compilación. Abajo, la duración de una compilación en TestFlight: 90 días.">
+<text x="210" y="96" class="t t-b" text-anchor="middle">Apple</text>
+<text x="590" y="96" class="t t-b" text-anchor="middle">Google Play</text>
+<rect x="40" y="330" width="340" height="62" rx="6" class="c-apl"/><text x="56" y="354" class="t t-s t-b k-apl">1 · TestFlight, testers internos</text><text x="56" y="374" class="t t-xs">hasta 100 · sin revisión</text>
+<rect x="70" y="250" width="310" height="70" rx="6" class="c-apl"/><text x="86" y="274" class="t t-s t-b k-apl">2 · TestFlight, testers externos</text><text x="86" y="292" class="t t-xs">hasta 10.000 · la primera compilación</text><text x="86" y="306" class="t t-xs">pasa la revisión beta</text>
+<rect x="100" y="180" width="280" height="60" rx="6" class="c-apl"/><text x="116" y="204" class="t t-s t-b k-apl">3 · Revisión de la App Store</text><text x="116" y="224" class="t t-xs">la compilación 240 con su ficha</text>
+<rect x="130" y="110" width="250" height="60" rx="6" class="c-apl" style="stroke-width:2"/><text x="146" y="134" class="t t-s t-b k-apl">4 · Publicación</text><text x="146" y="154" class="t t-xs">de una vez o en fases de 7 días</text>
+<rect x="420" y="330" width="340" height="62" rx="6" class="c-tra"/><text x="436" y="354" class="t t-s t-b k-tra">1 · Prueba interna</text><text x="436" y="374" class="t t-xs">hasta 100 testers</text>
+<rect x="450" y="250" width="310" height="70" rx="6" class="c-tra"/><text x="466" y="272" class="t t-s t-b k-tra">2 · Prueba cerrada</text><text x="466" y="290" class="t t-xs">listas de hasta 2.000 testers</text><text x="466" y="306" class="t t-xs t-b" style="fill:var(--warm)">cuenta personal nueva: 12 testers, 14 días</text>
+<rect x="480" y="180" width="280" height="60" rx="6" class="c-tra"/><text x="496" y="204" class="t t-s t-b k-tra">3 · Prueba abierta</text><text x="496" y="224" class="t t-xs">cualquiera puede unirse</text>
+<rect x="510" y="110" width="250" height="60" rx="6" class="c-tra" style="stroke-width:2"/><text x="526" y="134" class="t t-s t-b k-tra">4 · Producción</text><text x="526" y="154" class="t t-xs">con publicación por etapas</text>
+<path d="M820 392L860 392L860 110L846 110Z" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="808" y="250" class="t t-xs" text-anchor="middle" transform="rotate(-90 808 250)">cuánta gente ve la compilación</text>
+<rect x="40" y="410" width="340" height="40" rx="20" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="210" y="435" class="t t-s" text-anchor="middle">Cada compilación dura 90 días en TestFlight</text>
+<text x="590" y="435" class="t t-s t-m" text-anchor="middle">De abajo arriba: de menos a más gente</text>
+</svg></div><figcaption><b>Las pistas de prueba de las dos tiendas, de menos a más gente.</b> Dos escaleras paralelas. Apple: testers internos de TestFlight (hasta 100, sin revisión) → testers externos (hasta 10.000, la primera compilación pasa la revisión beta) → revisión de la App Store → publicación (con o sin fases). Google: prueba interna (hasta 100) → prueba cerrada (listas de hasta 2.000; para cuentas personales nuevas, 12 testers durante 14 días antes de producción) → prueba abierta → producción (con etapas). Al costado, una barra que crece: cuánta gente ve cada compilación. Abajo, la duración de una compilación en TestFlight: 90 días.</figcaption></figure></section>
+<section><h2>Publicación por etapas, actualizaciones forzadas y reportes de fallos (el pipeline está en DevOps)</h2><div class="prose"><p>La versión 2.4.0 pasó la revisión. Esteban podría darle a todos de una vez, pero sabe que las pruebas no cubren miles de modelos de teléfono. La <b>publicación por etapas</b> (<i>staged rollout</i>) da la versión primero a una parte pequeña de los usuarios, mide y sube el porcentaje solo si todo va bien.</p><p>Las dos tiendas lo hacen distinto:</p><ul><li><b>App Store: publicación por fases</b> (<i>phased release</i>). Dura 7 días con porcentajes fijos: 1 %, 2 %, 5 %, 10 %, 20 %, 50 % y 100 %. Llega a una muestra al azar de usuarios con las <b>actualizaciones automáticas</b> activadas; quien entra a la App Store y actualiza a mano la recibe igual. Se puede pausar hasta 30 días en total y retomar donde quedó, o soltar a todos de una vez.</li><li><b>Google Play: lanzamiento por etapas</b> (<i>staged rollout</i>). Quien publica elige el porcentaje, y Google advierte que no sube solo. Se puede <b>detener</b>: nadie más la recibe, y quienes ya la tienen se quedan con ella. Al reanudar, sigue con el mismo grupo de usuarios. Solo sirve para actualizaciones, no para la primera publicación de una app.</li></ul></div><figure class="fig fig-comparacion" id="10-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:720px" role="img" aria-label="La publicación por etapas en las dos tiendas. Gráfica de porcentaje de usuarios contra días, con escala vertical no lineal. En azul, la escalera fija de Apple: 1, 2, 5, 10, 20, 50 y 100 por ciento en siete días, con una pausa dibujada en el día 2. En verde, la escalera de Esteban en Google Play: 1, 5, 20, 50 y 100 por ciento, cada escalón cuando él decide. Debajo, la tasa de fallos simulada de la 2.4.0 en cada escalón de Play, 0,75 por ciento en el 1 por ciento y 1,30 por ciento en el 5 por ciento, contra la línea punteada naranja del umbral de 1,09 por ciento de Android vitals; una señal de alto detiene la escalera en el 5 por ciento. A la derecha, la nota: quienes ya recibieron la 2.4.0 se quedan con ella hasta la 2.4.1.">
+<text x="20" y="24" class="t t-s t-b">% de usuarios</text>
+<g class="t t-xs t-m" text-anchor="end">
+<text x="72" y="304">0</text><text x="72" y="274">1</text><text x="72" y="249">2</text><text x="72" y="219">5</text><text x="72" y="189">10</text><text x="72" y="159">20</text><text x="72" y="119">50</text><text x="72" y="74">100</text>
+</g>
+<path d="M80 270H600M80 245H600M80 215H600M80 185H600M80 155H600M80 115H600M80 70H600" style="stroke:var(--grid);stroke-width:1"/>
+<path d="M80 40V300H604" class="ln"/>
+<g class="t t-xs t-m" text-anchor="middle">
+<text x="145" y="316">día 1</text><text x="210" y="316">2</text><text x="275" y="316">3</text><text x="340" y="316">4</text><text x="405" y="316">5</text><text x="470" y="316">6</text><text x="535" y="316">7</text><text x="600" y="316">8</text>
+</g>
+<text x="590" y="332" class="t t-xs t-m" text-anchor="end">escala vertical no lineal</text>
+<path d="M145 300V270H210V245H340V215H405V185H470V155H535V115H600V70" style="fill:none;stroke:var(--accent);stroke-width:3"/>
+<rect x="218" y="250" width="118" height="16" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/><text x="277" y="262" class="t t-xs" text-anchor="middle" style="fill:var(--accent)">pausa (hasta 30 días)</text>
+<text x="606" y="66" class="t t-xs t-b" style="fill:var(--accent)">Apple</text>
+<path d="M112 300V270H177V215H240" style="fill:none;stroke:var(--good);stroke-width:3"/>
+<path d="M286 215H300V155H320V115H345V70H375" style="fill:none;stroke:var(--good);stroke-width:2;stroke-dasharray:5 5;opacity:.6"/>
+<text x="110" y="104" class="t t-xs" style="fill:var(--good)">Play 20 · 50 · 100 %: los decide Esteban</text>
+<rect x="242" y="196" width="44" height="38" rx="8" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="264" y="212" class="t t-xs t-b" text-anchor="middle" style="fill:var(--warm)">alto</text>
+<text x="264" y="226" class="t t-xs" text-anchor="middle" style="fill:var(--warm)">en 5 %</text>
+<text x="116" y="262" class="t t-xs" style="fill:var(--good)">Play 1 %</text>
+<text x="182" y="208" class="t t-xs" style="fill:var(--good)">Play 5 %</text>
+<text x="20" y="360" class="t t-s t-b">Fallos de la 2.4.0</text>
+<text x="20" y="376" class="t t-xs t-m">(cifras simuladas)</text>
+<path d="M80 440H604" class="ln"/>
+<rect x="150" y="400" width="60" height="40" rx="3" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="180" y="394" class="t t-xs t-b" text-anchor="middle">0,75 %</text><text x="180" y="456" class="t t-xs t-m" text-anchor="middle">en el 1 %</text>
+<rect x="260" y="370" width="60" height="70" rx="3" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="290" y="364" class="t t-xs t-b" text-anchor="middle" style="fill:var(--warm)">1,30 %</text><text x="290" y="456" class="t t-xs t-m" text-anchor="middle">en el 5 %</text>
+<path d="M80 382H604" style="stroke:var(--warm);stroke-width:2;stroke-dasharray:6 4"/>
+<text x="604" y="377" class="t t-xs t-b" text-anchor="end" style="fill:var(--warm)">umbral de Android vitals: 1,09 %</text>
+<rect x="640" y="150" width="240" height="120" rx="10" class="d-sis"/>
+<text x="760" y="176" class="t t-s t-b" text-anchor="middle">Al detener</text>
+<text x="760" y="198" class="t t-xs" text-anchor="middle">quienes ya recibieron la 2.4.0</text>
+<text x="760" y="214" class="t t-xs" text-anchor="middle">se quedan con ella;</text>
+<text x="760" y="236" class="t t-xs" text-anchor="middle">el arreglo llega con la 2.4.1</text>
+<text x="760" y="252" class="t t-xs t-m" text-anchor="middle">(compilación 241)</text>
+</svg></div><figcaption><b>La publicación por etapas en las dos tiendas.</b> Una gráfica de porcentaje de usuarios contra tiempo. En azul, la escalera fija de Apple: 1, 2, 5, 10, 20, 50 y 100 % en siete días, con una pausa dibujada en el día 2. En verde, la escalera de Esteban en Google Play: 1 %, 5 %, 20 %, 50 % y 100 %, cada escalón cuando él decide. Debajo, la tasa de fallos de la 2.4.0 en cada escalón (0,75 %, 1,30 %) contra la línea punteada naranja del umbral de 1,09 % de Android vitals, y una señal de «alto» que detiene la escalera en el 5 %. A la derecha, la nota: quienes ya recibieron la 2.4.0 se quedan con ella hasta la 2.4.1.</figcaption></figure><div class="prose"><p>¿Cuándo detener? Hace falta un número. Google publica uno en <b>Android vitals</b>: una tasa de <b>fallos percibidos por el usuario</b> (<i>user-perceived crash rate</i>) de 1,09 % o más, en promedio de todos los dispositivos, o de 8 % en un modelo de teléfono, es «mal comportamiento» y puede bajar la visibilidad de la app en Play. Google la mide por usuario activo por día, sobre los últimos 28 días. La regla de Esteban, en <code>lanzamiento.mjs</code>, usa ese umbral y otra condición: con menos de 300 usuarios, el número todavía es ruido, salvo que ya duplique el umbral.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function decidirEtapa({ usuarios, conFallo, umbral = 0.0109, minUsuarios = 300 }) {</span>
+<span class="ln">  const tasa = usuarios ? conFallo / usuarios : 0;</span>
+<span class="ln">  if (tasa &gt;= 2 * umbral &amp;&amp; conFallo &gt;= 3) return { decision: "detener", tasa };</span>
+<span class="ln">  if (usuarios &lt; minUsuarios) return { decision: "esperar", tasa };</span>
+<span class="ln">  if (tasa &gt;= umbral) return { decision: "detener", tasa };</span>
+<span class="ln">  return { decision: "seguir", tasa };</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>En el escenario simulado, la app tiene 40.000 usuarios activos por día en Android y la 2.4.0 trae un error en la pantalla de pago nueva. En el 1 % (400 personas) solo 3 tienen un fallo: 0,75 %, por debajo del umbral, y la suerte esconde el problema. En el 5 % (2.000 personas), 26: 1,30 %, y la regla dice detener. Si Esteban hubiera soltado a todos, serían unas 520 personas por día con la app cerrándose al pagar. Detiene, corrige y publica la 2.4.1 (compilación 241), que vuelve a la tasa de siempre, alrededor de 0,4 %, y llega al 100 %.</p></div><div class="lab" id="10-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Publicación por etapas: sube el porcentaje de usuarios y detén el lanzamiento cuando suben los fallos</h3></div><p class="hint">Elige la tienda (Google Play o App Store) y la versión (2.4.0 o 2.4.1), y sube el porcentaje de usuarios etapa por etapa. En cada una mira cuántos usuarios tienen la versión, cuántos tuvieron un fallo, la tasa contra el umbral de 1,09 % y lo que recomienda la regla del capítulo. Decide tú: detén el lanzamiento o ignora la alarma y mira cuántas personas más se encuentran con el error. Los usuarios y los fallos son simulados, con las mismas cifras de <code>lanzamiento.mjs</code>.</p><style>
+[id="10-lab-2"] .m10b-fila{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+[id="10-lab-2"] .m10b-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+[id="10-lab-2"] .m10b-esc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,170px);gap:14px;align-items:start}
+@media (max-width:560px){[id="10-lab-2"] .m10b-esc{grid-template-columns:minmax(0,1fr)}}
+[id="10-lab-2"] .m10b-graf{border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:6px}
+[id="10-lab-2"] .m10b-graf svg{display:block;width:100%;height:auto;font-family:var(--f-display)}
+[id="10-lab-2"] .m10b-tel{width:min(100%,170px);aspect-ratio:360/740;border:3px solid var(--ink);border-radius:24px;background:var(--card);padding:16px 9px 12px;box-sizing:border-box;margin:0 auto;position:relative;display:flex;flex-direction:column;gap:6px}
+[id="10-lab-2"] .m10b-tel::before{content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);width:40px;height:5px;border-radius:3px;background:var(--line)}
+[id="10-lab-2"] .m10b-app{flex:1;border-radius:10px;background:var(--paper);padding:8px;font:500 .72rem/1.4 var(--f-body);display:flex;flex-direction:column;gap:5px;overflow:hidden}
+[id="10-lab-2"] .m10b-dlg{border:1.5px solid var(--warm);border-radius:8px;background:var(--card);padding:6px;font-weight:600}
+[id="10-lab-2"] .m10b-tbl{width:100%;border-collapse:collapse;font:500 .8rem var(--f-mono)}
+[id="10-lab-2"] .m10b-tbl th,[id="10-lab-2"] .m10b-tbl td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+[id="10-lab-2"] .m10b-tbl th:first-child,[id="10-lab-2"] .m10b-tbl td:first-child{text-align:left}
+[id="10-lab-2"] .m10b-tbl td.det{color:var(--warm);font-weight:700}
+[id="10-lab-2"] .m10b-tbl td.seg{color:var(--good);font-weight:700}
+[id="10-lab-2"] .m10b-tabla{overflow-x:auto}
+[id="10-lab-2"] .readout.texto{display:block;line-height:1.55;font-family:var(--f-body)}
+</style>
+<p class="hint">Simulado: 40.000 usuarios activos por día y fallos fijos por etapa, los mismos de <code>cap10_pruebas_y_publicacion/lanzamiento.mjs</code>. El umbral de 1,09 % es el de Android vitals; Google lo mide por usuario activo diario en 28 días, aquí se mide por etapa.</p>
+<div class="m10b-fila"><span class="m10b-rot">Tienda</span><span class="btns" id="m10b-tienda"><button type="button" data-t="play" aria-pressed="true">Google Play</button><button type="button" data-t="apple" aria-pressed="false">App Store (fases de 7 días)</button></span></div>
+<div class="m10b-fila"><span class="m10b-rot">Versión</span><span class="btns" id="m10b-ver"><button type="button" data-v="2.4.0" aria-pressed="true">2.4.0 (240)</button><button type="button" data-v="2.4.1" aria-pressed="false">2.4.1 (241), corregida</button></span></div>
+<div class="btns"><button type="button" class="primary" id="m10b-subir">Subir a la etapa siguiente</button><button type="button" id="m10b-detener">Detener el lanzamiento</button><button type="button" id="m10b-reset">Empezar de nuevo</button></div>
+<div class="m10b-esc">
+  <div class="m10b-graf"><svg id="m10b-svg" viewBox="0 0 420 220" role="img" aria-label="Tasa de fallos por etapa contra el umbral de 1,09 por ciento"></svg></div>
+  <div class="m10b-tel" aria-label="El teléfono de un usuario al azar con la versión nueva"><div class="m10b-app" id="m10b-app" aria-live="polite"></div></div>
+</div>
+<div class="m10b-tabla"><table class="m10b-tbl"><thead><tr><th>Etapa</th><th>Usuarios</th><th>Con fallo</th><th>Tasa</th><th>Regla</th></tr></thead><tbody id="m10b-filas"></tbody></table></div>
+<div class="readout texto" id="m10b-out" aria-live="polite"></div></div><div class="prose"><h3>Los reportes de fallos</h3><p>Para tener esa tasa hace falta saber cuándo se cierra la app. Las dos plataformas recogen los fallos de los usuarios que aceptan compartir datos de diagnóstico: Android vitals en Play Console y el organizador de Xcode con los reportes de App Store Connect. Muchos equipos suman una herramienta de <b>reportes de fallos</b> (<i>crash reporting</i>) dentro de la app, como Firebase Crashlytics o Sentry (ejemplos del mercado), que agrupa cada fallo con su pila de llamadas y el modelo de teléfono. Las cifras no coinciden entre sí, y la misma página de Android vitals explica por qué: vitals cuenta por usuario activo por día y Crashlytics, por sesión. Si una persona abrió la app tres veces en un día y falló una, vitals anota 100 % y Crashlytics 33 %. Lo que importa es usar siempre la misma medida para decidir.</p><p>Para que esos reportes se lean, la pila de llamadas tiene que traducirse a nombres de funciones: el código de publicación va ofuscado con R8 o compilado sin símbolos, así que se suben los <b>archivos de símbolos</b> (los <code>dSYM</code> de Xcode y el archivo de mapeo de R8) junto con cada compilación.</p><h3>Las actualizaciones forzadas</h3><p>Detener la 2.4.0 en el 5 % deja a 2.000 personas con ella. Y hay un problema mayor del capítulo 9: la clave de la Pasarela Ejemplo que traía la 2.3.1 se anuló, así que esas versiones ya no pueden pagar. Hace falta que actualicen.</p><p>Una <b>actualización forzada</b> (<i>forced update</i>) es una pantalla que bloquea la app hasta que se instala una versión mínima. Ni iOS ni la App Store traen una forma de hacerlo: la app le pregunta a su propio servidor cuál es la versión mínima y la recomendada, y decide. En Android, Google Play ofrece la API de <b>actualizaciones en la app</b> (<i>in-app updates</i>), con un modo <b>inmediato</b>, que ocupa toda la pantalla hasta que la actualización termina, y uno <b>flexible</b>, que la descarga en segundo plano mientras la persona sigue usando la app. La política se guarda en el servidor, para poder cambiarla sin publicar otra versión. La de Tienda Ejemplo, en <code>politica-version.json</code>, dice mínima 2.4.0 y recomendada 2.4.1:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function decidirActualizacion(instalada, { minima, recomendada }) {</span>
+<span class="ln">  if (compararVersiones(instalada, minima) &lt; 0) return "obligatoria";</span>
+<span class="ln">  if (compararVersiones(instalada, recomendada) &lt; 0) return "sugerida";</span>
+<span class="ln">  return "ninguna";</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La 2.3.1 ve una pantalla que no se puede cerrar con un botón a la tienda; la 2.4.0 ve un aviso que se puede cerrar; la 2.4.1, nada. Las versiones se comparan como números: «2.10.0» es más nueva que «2.9.9», aunque como texto parezca lo contrario. Y una advertencia: una actualización obligatoria es una herramienta de emergencia, porque bloquea a personas que quizás tienen poca señal o poco espacio. Se usa para la seguridad y para cambios incompatibles de la API, no para promocionar una función nueva.</p></div><figure class="fig fig-flujo" id="10-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:720px" role="img" aria-label="La decisión de actualizar al abrir la app. Tres participantes con sus líneas de vida: la app en el teléfono, la API de Tienda Ejemplo y la tienda. 1: al abrir, la app pide la política de versiones. 2: la API responde mínima 2.4.0 y recomendada 2.4.1. 3: la app compara su versión. Tres ramas: con la 2.3.1, obligatoria, pantalla que bloquea con el botón Actualizar que abre la tienda, en Android el modo inmediato de las actualizaciones en la app; con la 2.4.0, sugerida, un aviso que se puede cerrar, en Android el modo flexible; con la 2.4.1, ninguna, sigue al catálogo. A la derecha, la nota: la política vive en el servidor y se cambia sin publicar.">
+<defs>
+<marker id="m10d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="m10d6-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<rect x="30" y="16" width="150" height="44" rx="8" class="caja"/><text x="105" y="36" class="t t-b" text-anchor="middle">App</text><text x="105" y="52" class="t t-xs t-m" text-anchor="middle">en el teléfono</text>
+<rect x="330" y="16" width="150" height="44" rx="8" class="c-apl"/><text x="405" y="36" class="t t-b k-apl" text-anchor="middle">API de</text><text x="405" y="52" class="t t-xs k-apl" text-anchor="middle">Tienda Ejemplo</text>
+<rect x="560" y="16" width="130" height="44" rx="8" class="caja"/><text x="625" y="43" class="t t-b" text-anchor="middle">Tienda</text>
+<path d="M105 60V450M405 60V160M625 60V450" class="vida"/>
+<text x="253" y="79" class="t t-s t-mono" text-anchor="middle">① GET política de versiones</text>
+<text x="257" y="113" class="t t-s t-mono" text-anchor="middle">② mínima 2.4.0 · recomendada 2.4.1</text>
+<rect x="40" y="140" width="130" height="34" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/><text x="105" y="162" class="t t-s t-b" text-anchor="middle">③ compara</text>
+<rect x="200" y="196" width="330" height="76" rx="8" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="214" y="218" class="t t-s t-b" style="fill:var(--warm)">2.3.1 → obligatoria</text>
+<text x="214" y="238" class="t t-xs">pantalla que bloquea con «Actualizar»</text>
+<text x="214" y="254" class="t t-xs t-m">Android: actualización en la app, modo inmediato</text>
+<text x="575" y="226" class="t t-xs" text-anchor="middle">abre</text>
+<rect x="200" y="288" width="330" height="76" rx="8" class="c-apl"/>
+<text x="214" y="310" class="t t-s t-b k-apl">2.4.0 → sugerida</text>
+<text x="214" y="330" class="t t-xs">aviso que se puede cerrar</text>
+<text x="214" y="346" class="t t-xs t-m">Android: actualización en la app, modo flexible</text>
+<text x="575" y="318" class="t t-xs" text-anchor="middle">si acepta</text>
+<rect x="200" y="380" width="330" height="56" rx="8" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="214" y="402" class="t t-s t-b" style="fill:var(--good)">2.4.1 → ninguna</text>
+<text x="214" y="422" class="t t-xs">sigue directo al catálogo</text>
+<path d="M105 234H196" class="ln" marker-end="url(#m10d6-a)"/><path d="M105 326H196" class="ln" marker-end="url(#m10d6-a)"/><path d="M105 408H196" class="ln" marker-end="url(#m10d6-a)"/>
+<rect x="720" y="160" width="160" height="130" rx="8" class="d-sis"/>
+<text x="800" y="190" class="t t-s t-b" text-anchor="middle">La política</text>
+<text x="800" y="210" class="t t-s t-b" text-anchor="middle">vive en el servidor</text>
+<text x="800" y="236" class="t t-xs" text-anchor="middle">se cambia sin</text>
+<text x="800" y="252" class="t t-xs" text-anchor="middle">publicar una versión</text>
+<text x="800" y="272" class="t t-xs t-mono" text-anchor="middle">politica-version.json</text>
+<path d="M105 86H401" class="ln" marker-end="url(#m10d6-a)"/>
+<path d="M405 120H109" class="ln s-apl" marker-end="url(#m10d6-a)"/>
+<path d="M530 234H621" class="ln" style="stroke:var(--warm)" marker-end="url(#m10d6-w)"/>
+<path d="M530 326H621" class="ln ln-d" marker-end="url(#m10d6-a)"/>
+</svg></div><figcaption><b>La decisión de actualizar al abrir la app.</b> Tres participantes con sus líneas de vida: la app en el teléfono, la API de Tienda Ejemplo y la tienda. ① Al abrir, la app pide la política de versiones. ② La API responde mínima 2.4.0 y recomendada 2.4.1. ③ La app compara su versión. Tres ramas: con la 2.3.1, «obligatoria»: pantalla que bloquea, con el botón «Actualizar» que abre la tienda (en Android, el modo inmediato de las actualizaciones en la app); con la 2.4.0, «sugerida»: un aviso que se puede cerrar (en Android, el modo flexible); con la 2.4.1, «ninguna»: sigue al catálogo. A la derecha, la nota: la política vive en el servidor y se cambia sin publicar.</figcaption></figure><div class="prose"><p>Todo esto, en un equipo, corre dentro de un pipeline: compilar, probar, firmar con las claves del gestor de secretos, subir a TestFlight y a la pista interna, y promover. Herramientas como fastlane o los servicios de integración continua para móvil lo automatizan (ejemplos del mercado). Cómo se diseña ese pipeline es tema de <a href="https://aaramirez.github.io/devops/temario.html" target="_blank" rel="noopener">DevOps</a>.</p></div><div class="ml"><b>En la práctica</b><p><b>El calendario de una versión en Tienda Ejemplo.</b> Esteban cierra la 2.4.0 un lunes y la integración continua corre las pruebas de lógica y de componentes en cada cambio, y los flujos de Maestro en emuladores cada noche. El martes la sube a TestFlight y a la prueba interna: la usa el equipo, incluidas Olga y la gente de atención. El miércoles pasa a testers externos y a la prueba cerrada, con un grupo de clientes que se ofreció. Con la revisión aprobada, el lanzamiento empieza en el 1 % en Play y con la publicación por fases en la App Store, y alguien mira Android vitals y los reportes de fallos cada mañana antes de subir el escalón. Nadie publica un viernes por la tarde: si algo sale mal, tiene que haber quien detenga el lanzamiento.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Publicar por etapas y medir antes de llegar a todos.</b> En el teléfono, un error publicado se queda en el bolsillo de la gente, así que se prueba más antes de soltar. La pirámide de la app tiene la lógica en la base (el carrito en centavos, la versión mínima), los componentes en el medio (las pruebas de widgets de Flutter y la regla de Compose) y la interfaz arriba, con XCUITest, Espresso o los flujos en YAML de Maestro, que buscan lo que ve la persona. La firma dice quién hizo el paquete y es la llave de cada actualización: en Apple, certificado, perfil e identificador; en Google, la clave de subida de Esteban y la clave de firma que guarda Play App Signing. La ficha y la revisión siguen reglas escritas: la cuenta de demostración, metadatos exactos, eliminar la cuenta, la seguridad de los datos y el nivel de API. TestFlight y las pistas de Play ponen la app en manos de personas antes de la tienda. Y la publicación por etapas, con el umbral de 1,09 % de Android vitals, detiene la 2.4.0 en el 5 % antes de que el error llegue a todos, mientras la actualización forzada saca de circulación la versión con la clave anulada. En el capítulo siguiente, todo lo aprendido se vuelve instrucciones para que un asistente de IA genere una app que pase esta misma revisión.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué la lógica del carrito se prueba sin teléfono, y qué se gana?</summary><p>Porque no depende de la interfaz ni de la red: corre en milisegundos en la computadora, en cada cambio, y la pantalla solo muestra su resultado. Las pruebas en el teléfono son más lentas y frágiles, y se reservan para los caminos principales.</p></details><details><summary>¿Qué diferencia práctica tiene Espresso con XCUITest?</summary><p>Espresso corre dentro del proceso de la app y se sincroniza con el hilo principal, así que espera solo antes de cada acción. XCUITest corre en otro proceso y ve la app por accesibilidad, como VoiceOver.</p></details><details><summary>Esteban pierde la clave de subida de Google Play. ¿Pierde la app?</summary><p>No. Con Play App Signing, la clave que firma lo que llega a los teléfonos la guarda Google; la clave de subida se puede cambiar pidiéndolo en Play Console con un certificado nuevo.</p></details><details><summary>¿Por qué la regla 2.1 de Apple suele rechazar apps con inicio de sesión?</summary><p>Porque el revisor necesita entrar: la guía pide una cuenta de demostración activa (o un modo de demostración aprobado) y los servicios del servidor encendidos durante la revisión.</p></details><details><summary>En el escenario del capítulo, ¿por qué el 1 % no detectó el error de la 2.4.0?</summary><p>Porque con 400 usuarios, 3 fallos (0,75 %) o 5 es cuestión de suerte. Al 5 %, con 2.000 usuarios, la tasa de 1,30 % superó con claridad el umbral de 1,09 %. Por eso se sube de a poco y se mide en cada etapa.</p></details><details><summary>¿Qué pasa con los usuarios que ya recibieron una versión cuando se detiene un lanzamiento por etapas en Google Play?</summary><p>Se quedan con esa versión: detener solo impide que la reciban otros. Hace falta publicar una corrección, y si la versión es peligrosa, una actualización obligatoria.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es un emulador y en qué se diferencia de un simulador, como el de iOS?<small>Pista: busca «Android Emulator vs iOS Simulator» y qué ejecuta cada uno.</small></li><li>¿Qué es Robolectric y cómo corre pruebas de Android sin emulador?<small>Pista: busca «Robolectric» en la documentación de pruebas de Android.</small></li><li>¿Qué es un archivo dSYM y cómo convierte una dirección de memoria en el nombre de una función?<small>Pista: busca «symbolicate crash reports Xcode».</small></li><li>¿Cómo funciona el versionado semántico y qué significa cada número de 2.4.1?<small>Pista: busca «semver.org».</small></li><li>¿Qué es una bandera de función (<i>feature flag</i>) y cómo se combina con una publicación por etapas?<small>Pista: busca «feature flags progressive delivery».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://developer.apple.com/app-store/review/guidelines/" target="_blank" rel="noopener">App Store Review Guidelines <small>las reglas de la revisión de Apple, con la lista de antes de enviar, en inglés</small></a><a class="vid" href="https://developer.apple.com/help/app-store-connect/update-your-app/release-a-version-update-in-phases" target="_blank" rel="noopener">Release a version update in phases <small>la publicación por fases de 7 días, en inglés</small></a><a class="vid" href="https://support.google.com/googleplay/android-developer/answer/6346149?hl=en" target="_blank" rel="noopener">Release app updates with staged rollouts <small>el lanzamiento por etapas de Google Play, en inglés</small></a><a class="vid" href="https://developer.android.com/topic/performance/vitals" target="_blank" rel="noopener">Android vitals <small>los umbrales de fallos y ANR, y cómo se miden, en inglés</small></a><a class="vid" href="https://support.google.com/googleplay/android-developer/answer/9842756?hl=en" target="_blank" rel="noopener">Use Play App Signing <small>la clave de firma de la app y la de subida, en inglés</small></a><a class="vid" href="https://docs.maestro.dev/getting-started/writing-your-first-flow" target="_blank" rel="noopener">Maestro: Writing your first flow <small>los flujos en YAML de Maestro, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="10-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  let tienda='apple', compilacion=239, subida=null, aprobada=false, ultimoRechazo=null;
+  const FIRMAS={apple:[['dist','Apple Distribution + perfil de App Store'],['dev','Apple Development (el de pruebas)']],play:[['subida','la clave de subida (upload key)'],['debug','la clave de depuración (debug)']]};
+  const marcado=r=>$('[data-r="'+r+'"]').checked;
+  // Verificaciones previas: la consola no deja enviar sin esto.
+  const PREVIAS={
+    apple:[['capturas','App Store Connect no deja enviar: faltan las capturas de pantalla.'],['privacidad','App Store Connect no deja enviar: falta la URL de la política de privacidad.'],['declaracion','App Store Connect no deja enviar: faltan los detalles de privacidad de la app (App Privacy).']],
+    play:[['capturas','Play Console no deja enviar: hacen falta al menos 2 capturas de teléfono.'],['privacidad','Play Console no deja enviar: falta la política de privacidad.'],['declaracion','Play Console no deja enviar: la sección Seguridad de los datos está incompleta.'],['enlace','Play Console no deja enviar: falta el enlace web para pedir la eliminación de la cuenta.']]
+  };
+  // Lo que encuentra la persona que revisa, en este orden.
+  const REVISION={
+    apple:[['demo','Rechazo · Guideline 2.1, App Completeness: la app pide iniciar sesión y no hay cuenta de demostración.'],['servidor','Rechazo · Guideline 2.1: la app no carga datos; el servidor no respondía durante la revisión.'],['eliminar','Rechazo · Guideline 5.1.1(v): la app permite crear cuentas pero no eliminarlas desde la app.']],
+    play:[['demo','Rechazo · Acceso a la app: el equipo de revisión no pudo entrar; faltan las credenciales en la sección «Acceso a la app».'],['servidor','Rechazo · la app no funciona: el servidor no respondía durante la revisión.'],['eliminar','Rechazo · requisitos de eliminación de cuentas: la app crea cuentas y no ofrece eliminarlas en la app.']]
+  };
+  function hist(txt,cls){const li=document.createElement('li'); li.textContent=txt; if(cls) li.className=cls; $('#m10a-hist').appendChild(li); $('#m10a-hist').scrollTop=1e6;}
+  function pintarFicha(estado){
+    const caps=marcado('capturas');
+    $('#m10a-ficha').innerHTML='<div style="display:flex;gap:6px;align-items:center"><span class="m10a-icono">TE</span><span><b>Tienda Ejemplo</b><br>'+(tienda==='apple'?'Compra y sigue tus pedidos':'Compras · Tienda Ejemplo')+'</span></div>'+
+      '<div class="m10a-caps">'+[0,1,2].map(()=>'<i class="'+(caps?'':'vacia')+'"></i>').join('')+'</div>'+
+      '<span>Versión 2.4.0'+(subida?' ('+subida+')':'')+'</span>'+
+      '<span>'+(marcado('privacidad')?'Política de privacidad ✓':'Sin política de privacidad')+'</span>'+
+      '<span class="m10a-estado" style="color:'+(estado==='ok'?'var(--good)':estado==='mal'?'var(--warm)':'var(--muted)')+'">'+({ok:'Lista para distribución',mal:'Rechazada',sub:'Compilación subida',nada:'Preparando la ficha'})[estado||'nada']+'</span>';
+  }
+  function cambiarTienda(t){
+    tienda=t; subida=null; aprobada=false; ultimoRechazo=null;
+    raiz.querySelectorAll('#m10a-tienda button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+    raiz.querySelectorAll('[data-solo]').forEach(l=>l.classList.toggle('m10a-oculto',l.dataset.solo!==t));
+    $('#m10a-decl').textContent=t==='apple'?'detalles de privacidad de la app (App Privacy)':'sección Seguridad de los datos (Data safety)';
+    $('#m10a-firma').innerHTML=FIRMAS[t].map(f=>'<option value="'+f[0]+'">'+f[1]+'</option>').join('');
+    $('#m10a-hist').innerHTML='';
+    pintarFicha(); $('#m10a-out').innerHTML='Completa la ficha, firma y sube la compilación, y envíala a revisión.';
+  }
+  function subir(){
+    const f=$('#m10a-firma').value;
+    if(f==='dev'){ hist('No se pudo subir: una compilación para la App Store va firmada con el certificado de distribución.','mal'); $('#m10a-out').innerHTML='<span class="warn">La subida falló antes de llegar a la revisión.</span> El certificado Apple Development sirve para instalar en tus propios teléfonos; para publicar, Xcode archiva y firma con Apple Distribution y el perfil de la App Store.'; return; }
+    if(f==='debug'){ hist('Play Console rechazó el archivo: el bundle está firmado en modo de depuración.','mal'); $('#m10a-out').innerHTML='<span class="warn">La subida falló.</span> Play acepta bundles firmados con la clave de subida; después Google los vuelve a firmar con la clave de firma de la app (Play App Signing).'; return; }
+    if(tienda==='play' && !marcado('api36')){ hist('Play Console rechazó el archivo: debe apuntar a Android 16 (API 36) o más nuevo.','mal'); $('#m10a-out').innerHTML='<span class="warn">La subida falló.</span> Desde el 31 de agosto de 2026, las apps nuevas y las actualizaciones deben apuntar a API 36 o más nuevo. Es un cambio en el código: marca la casilla y sube otra compilación.'; return; }
+    compilacion++; subida=compilacion; aprobada=false;
+    hist('Compilación '+subida+' firmada '+(tienda==='apple'?'con Apple Distribution':'con la clave de subida')+' y subida.','');
+    pintarFicha('sub');
+    $('#m10a-out').innerHTML='La compilación <b>'+subida+'</b> está en '+(tienda==='apple'?'App Store Connect':'Play Console')+'. Cada envío de un binario nuevo lleva un número de compilación mayor que el anterior.';
+  }
+  function enviar(){
+    if(!subida){ $('#m10a-out').innerHTML='<span class="warn">Primero firma y sube una compilación.</span>'; return; }
+    if(aprobada){ $('#m10a-out').innerHTML='Esta compilación ya está aprobada.'; return; }
+    const previa=PREVIAS[tienda].find(p=>!marcado(p[0]));
+    if(previa){ hist(previa[1],'mal'); pintarFicha('sub'); $('#m10a-out').innerHTML='<span class="warn">'+previa[1]+'</span> Ni siquiera llegó a una persona: la consola revisa la ficha antes de aceptar el envío.'; return; }
+    const r=REVISION[tienda].find(p=>!marcado(p[0]));
+    if(r){
+      const repetida=ultimoRechazo&&ultimoRechazo.compilacion===subida;
+      ultimoRechazo={regla:r[0],compilacion:subida};
+      hist(r[1]+' (compilación '+subida+')','mal'); pintarFicha('mal');
+      const cambioCodigo=r[0]==='eliminar';
+      $('#m10a-out').innerHTML='<span class="warn">'+r[1]+'</span> '+(cambioCodigo?'Arreglarlo es un cambio en la app: marca la casilla, vuelve a firmar y subir (la compilación siguiente) y envía otra vez.':'No hace falta otra compilación: es un dato de la ficha o del servidor. Corrígelo y vuelve a enviar la misma.')+(repetida?' Es el segundo rechazo de esta compilación.':'');
+      return;
+    }
+    if(ultimoRechazo && ultimoRechazo.regla==='eliminar' && ultimoRechazo.compilacion===subida){
+      hist('La revisión vio la misma compilación sin el botón de eliminar cuenta.','mal');
+      $('#m10a-out').innerHTML='<span class="warn">El botón «Eliminar mi cuenta» está en el código, así que hay que subir una compilación nueva.</span> Firma y sube, y envía otra vez.'; pintarFicha('mal'); return;
+    }
+    aprobada=true; hist('Aprobada: la compilación '+subida+' está lista para publicarse.','bien'); pintarFicha('ok');
+    const envios=$('#m10a-hist').querySelectorAll('li.mal').length;
+    $('#m10a-out').innerHTML='<span class="ok">Aprobada.</span> La versión 2.4.0 ('+subida+') queda lista para '+(tienda==='apple'?'publicarse por fases en 7 días':'un lanzamiento por etapas')+', que es el tema del laboratorio siguiente. '+(envios?'Tropiezos en el camino: '+envios+'. ':'Sin tropiezos. ')+'Prueba la otra tienda: sus reglas no son las mismas.';
+  }
+  raiz.querySelectorAll('#m10a-lista input').forEach(i=>i.addEventListener('change',()=>{ if(aprobada){aprobada=false;} pintarFicha(subida?'sub':undefined); }));
+  $('#m10a-tienda').addEventListener('click',e=>{const b=e.target.closest('button'); if(b) cambiarTienda(b.dataset.t);});
+  $('#m10a-subir').addEventListener('click',subir);
+  $('#m10a-enviar').addEventListener('click',enviar);
+  $('#m10a-reset').addEventListener('click',()=>{compilacion=239; raiz.querySelectorAll('#m10a-lista input').forEach(i=>{i.checked=['capturas','privacidad','servidor','api36'].includes(i.dataset.r);}); cambiarTienda(tienda);});
+  cambiarTienda('apple');
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="10-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const UMBRAL=0.0109, MIN=300, ACTIVOS=40000;
+  const ETAPAS={play:[0.01,0.05,0.2,0.5,1],apple:[0.01,0.02,0.05,0.1,0.2,0.5,1]};
+  const FALLOS={'2.4.0':{400:3,800:10,2000:26,4000:52,8000:104,20000:262,40000:521},'2.4.1':{400:2,800:3,2000:8,4000:16,8000:31,20000:82,40000:160}};
+  let tienda='play', ver='2.4.0', hechas=[], detenido=false, ignoradas=0;
+  function decidir(u,f){const t=u?f/u:0; if(t>=2*UMBRAL&&f>=3) return ['detener',t]; if(u<MIN) return ['esperar',t]; if(t>=UMBRAL) return ['detener',t]; return ['seguir',t];}
+  const pct=(x,d)=>(x*100).toFixed(d).replace('.',',')+' %';
+  const mil=n=>n.toLocaleString('es');
+  function grafica(){
+    const et=ETAPAS[tienda], W=420,H=220,x0=46,x1=410,y0=186,y1=14, tmax=0.016;
+    const xs=i=>x0+(i+0.5)*(x1-x0)/et.length, ys=t=>y0-(Math.min(t,tmax)/tmax)*(y0-y1);
+    let s='<line x1="'+x0+'" y1="'+y0+'" x2="'+x1+'" y2="'+y0+'" style="stroke:var(--line)"/>';
+    [0,0.005,0.01,0.015].forEach(t=>{s+='<text x="'+(x0-6)+'" y="'+(ys(t)+4)+'" text-anchor="end" style="fill:var(--muted);font-size:11px">'+pct(t,1)+'</text><line x1="'+x0+'" y1="'+ys(t)+'" x2="'+x1+'" y2="'+ys(t)+'" style="stroke:var(--line);stroke-dasharray:2 4"/>';});
+    s+='<line x1="'+x0+'" y1="'+ys(UMBRAL)+'" x2="'+x1+'" y2="'+ys(UMBRAL)+'" style="stroke:var(--warm);stroke-width:2;stroke-dasharray:6 4"/><text x="'+(x1-2)+'" y="'+(ys(UMBRAL)-5)+'" text-anchor="end" style="fill:var(--warm);font-size:11px;font-weight:700">umbral 1,09 %</text>';
+    et.forEach((p,i)=>{
+      const h=hechas[i], bw=Math.min(34,(x1-x0)/et.length-10);
+      s+='<text x="'+xs(i)+'" y="'+(y0+16)+'" text-anchor="middle" style="fill:var(--ink);font-size:11px">'+(tienda==='apple'?'d'+(i+1)+' ':'')+pct(p,0).replace(' %','%')+'</text>';
+      if(h){ const col=h.d==='detener'?'var(--warm)':'var(--good)'; s+='<rect x="'+(xs(i)-bw/2)+'" y="'+ys(h.t)+'" width="'+bw+'" height="'+(y0-ys(h.t))+'" rx="3" style="fill:'+col+';opacity:.85"/><text x="'+xs(i)+'" y="'+(ys(h.t)-4)+'" text-anchor="middle" style="fill:var(--ink);font-size:10px">'+pct(h.t,2).replace(' %','')+'</text>'; }
+      else s+='<rect x="'+(xs(i)-bw/2)+'" y="'+(y0-4)+'" width="'+bw+'" height="4" style="fill:var(--line)"/>';
+    });
+    s+='<text x="'+x0+'" y="'+(H-2)+'" style="fill:var(--muted);font-size:10px">'+(tienda==='apple'?'día y porcentaje de la fase':'porcentaje elegido por Esteban')+'</text>';
+    $('#m10b-svg').innerHTML=s;
+  }
+  function telefono(){
+    const app=$('#m10b-app'); const n=hechas.length;
+    if(!n){app.innerHTML='<b>Tienda Ejemplo</b><span>Versión 2.3.1 para todos. Nadie tiene todavía la '+ver+'.</span>';return;}
+    if(detenido){app.innerHTML='<b>Lanzamiento detenido</b><span>Quien ya tiene la '+ver+' se queda con ella; nadie más la recibe.</span><span>Siguiente paso: la 2.4.1.</span>';return;}
+    if(ver==='2.4.0') app.innerHTML='<b>Pagar pedido 60234</b><span>90,80 USD con tarjeta</span><div class="m10b-dlg">Tienda Ejemplo se detuvo.</div><span>Le pasa a 1 de cada 77 personas que pagan con la versión nueva.</span>';
+    else app.innerHTML='<b>Pagar pedido 60234</b><span>90,80 USD con tarjeta</span><span style="color:var(--good);font-weight:700">Pago aprobado</span><span>Cobro PE-7F3A21</span>';
+  }
+  function pintar(msg){
+    grafica(); telefono();
+    $('#m10b-filas').innerHTML=hechas.map((h,i)=>'<tr><td>'+(tienda==='apple'?'día '+(i+1)+', ':'')+pct(h.p,0)+'</td><td>'+mil(h.u)+'</td><td>'+h.f+'</td><td>'+pct(h.t,2)+'</td><td class="'+(h.d==='detener'?'det':'seg')+'">'+h.d+'</td></tr>').join('')||'<tr><td colspan="5">Todavía no empieza el lanzamiento.</td></tr>';
+    const et=ETAPAS[tienda];
+    $('#m10b-subir').disabled=detenido||hechas.length>=et.length;
+    $('#m10b-detener').disabled=detenido||!hechas.length;
+    $('#m10b-out').innerHTML=msg;
+  }
+  function subir(){
+    const et=ETAPAS[tienda]; if(detenido||hechas.length>=et.length) return;
+    const ant=hechas[hechas.length-1];
+    if(ant&&ant.d==='detener') ignoradas++;
+    const p=et[hechas.length], u=Math.round(ACTIVOS*p), f=FALLOS[ver][u], [d,t]=decidir(u,f);
+    hechas.push({p,u,f,t,d});
+    let m='<b>'+pct(p,0)+(tienda==='apple'?' (día '+hechas.length+')':'')+':</b> '+mil(u)+' usuarios con la '+ver+', '+f+' con un fallo: <b>'+pct(t,2)+'</b>. ';
+    if(d==='detener') m+='<span class="warn">La regla dice detener: la tasa llega al umbral de 1,09 %.</span> '+(tienda==='play'?'Presiona «Detener el lanzamiento».':'En la App Store, «pausar» la publicación por fases (hasta 30 días en total).');
+    else if(p===1) m+='<span class="ok">Llegó al 100 % sin pasar el umbral.</span>';
+    else m+='<span class="ok">Por debajo del umbral: se puede seguir.</span>'+(hechas.length===1&&ver==='2.4.0'?' Con 400 personas, 3 fallos o 5 es cuestión de suerte: el error está, pero todavía no se ve.':'');
+    if(ignoradas) m+=' <span class="warn">Ignoraste la alarma '+ignoradas+' '+(ignoradas>1?'veces':'vez')+': hoy '+f+' personas se encuentran con la app cerrándose al pagar.</span>';
+    if(tienda==='apple'&&p<1) m+=' En la App Store esto solo afecta a quienes tienen las actualizaciones automáticas; quien actualiza a mano la recibe igual.';
+    pintar(m);
+  }
+  function detener(){
+    if(!hechas.length||detenido) return; detenido=true;
+    const h=hechas[hechas.length-1];
+    pintar('<b>Lanzamiento detenido en el '+pct(h.p,0)+'.</b> '+(tienda==='play'?'En Google Play, nadie más recibe la '+ver+' y los '+mil(h.u)+' que ya la tienen se quedan con ella.':'En la App Store, la fase queda en pausa; al retomarla sigue desde el día en que se pausó.')+' '+(ver==='2.4.0'?'Siguiente paso: corregir y publicar la 2.4.1 (compilación 241). Elige esa versión y empieza de nuevo.':'<span class="warn">Detuviste una versión sana: la tasa estaba por debajo del umbral. Detener también tiene costo, porque la corrección de seguridad no llega a nadie más.</span>'));
+  }
+  function reset(){hechas=[];detenido=false;ignoradas=0;pintar('Presiona «Subir a la etapa siguiente» para dar la '+ver+' al primer grupo.');}
+  $('#m10b-tienda').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; tienda=b.dataset.t; raiz.querySelectorAll('#m10b-tienda button').forEach(x=>x.setAttribute('aria-pressed',x===b)); reset();});
+  $('#m10b-ver').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; ver=b.dataset.v; raiz.querySelectorAll('#m10b-ver button').forEach(x=>x.setAttribute('aria-pressed',x===b)); reset();});
+  $('#m10b-subir').addEventListener('click',subir);
+  $('#m10b-detener').addEventListener('click',detener);
+  $('#m10b-reset').addEventListener('click',reset);
+  reset();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seguridad móvil · Aplicaciones móviles · Aplicaciones móviles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se construye una app para el teléfono: nativa, multiplataforma, híbrida o PWA, con su ciclo de vida, sus datos sin conexión, sus patrones de arquitectura, su seguridad y el camino hasta la tienda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="seguridad-movil">
+<header class="topbar"><a class="brand" href="index.html">Aplicaciones <b>móviles</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 09 DE 11</span><h1>Seguridad móvil</h1><p class="lede">La app de Tienda Ejemplo vive en el teléfono de Renata, y ese teléfono puede perderse, prestarse o caer en una red Wi-Fi que no es lo que parece. Este capítulo recorre lo que alguien puede ver con el teléfono o con el paquete de la app en la mano, dónde se guardan los tokens (Keychain y Keystore), cómo inicia sesión la app con OAuth y PKCE sin tocar la clave de Renata, qué resuelve y qué rompe el pinning de certificados, por qué un secreto dentro del paquete ya no es secreto, qué tanto ayudan la ofuscación y la detección de root, y cómo ordena todo eso el estándar OWASP MASVS.</p></header>
+<section><h2>El teléfono en manos de otro: lo que un atacante puede ver</h2><div class="prose"><p>Esteban Arango ya tiene la app de Tienda Ejemplo funcionando: Renata Ortiz ve el catálogo, arma el carrito sin señal, compra y recibe el aviso «Tu pedido 59521 salió». Antes de publicar la versión 2.4.0, Esteban se hace la pregunta que separa una demo de una app de verdad: <b>¿qué pasa si el teléfono, la red o el paquete de la app están en manos de otra persona?</b></p></div><div class="analogia"><b>Imagínalo así</b><p>Una app en el teléfono de un cliente se parece a un folleto que una tienda reparte en la calle, no a la caja fuerte del local. El folleto puede llevar la dirección, los horarios y un cupón, pero nunca la combinación de la caja fuerte: una vez repartido, cualquiera lo puede leer con lupa, fotocopiar o alterar. Lo valioso se queda en el local, detrás del mostrador, donde la tienda decide a quién atiende.</p></div><div class="prose"><p>El paquete de la app se instala una vez y queda a merced de quien tenga el aparato. Por eso la seguridad móvil empieza por imaginar a cuatro personas:</p><ol class="steps"><li><span><b>Quien encuentra el teléfono</b> perdido o desbloqueado. Puede abrir la app si la sesión sigue abierta, y si conecta el teléfono a una computadora puede intentar leer los archivos que la app dejó sin proteger.</span></li><li><span><b>Quien comparte la red</b>. En el Wi-Fi de un café o de un aeropuerto, alguien puede ponerse en medio del tráfico. Es el <b>ataque de intermediario</b> (<i>man-in-the-middle</i>, MITM): el atacante se hace pasar por el servidor ante la app y por la app ante el servidor.</span></li><li><span><b>Quien descarga la app de la tienda</b>. Cualquiera puede bajar el paquete, descomprimirlo y leer lo que trae: textos, configuración, el código compilado y, si el desarrollador se descuidó, claves.</span></li><li><span><b>El propio dueño del teléfono</b>, si quiere saltarse las reglas: pagar menos, ver pedidos ajenos o usar funciones de pago gratis. Con un teléfono con <b>root</b> (Android) o con <b>jailbreak</b> (iOS), es decir, con los permisos de administrador del sistema abiertos, puede cambiar lo que la app hace mientras corre.</span></li></ol><p>A ese conjunto de puertas por donde alguien puede entrar se le llama <b>superficie de ataque</b> (<i>attack surface</i>).</p></div><figure class="fig fig-esquema" id="09-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:700px" role="img" aria-label="La superficie de ataque de la app en el teléfono. En el centro, el teléfono de Renata con la app de Tienda Ejemplo en tres capas: el paquete instalado (código, recursos y configuración), los datos guardados (preferencias, base local, archivos y el token) y el tráfico hacia la API. Quien encuentra el teléfono llega a los datos guardados. Quien comparte el Wi-Fi llega al tráfico. Quien descarga la app de la tienda llega al paquete. El dueño con root o jailbreak llega a las tres capas y a la memoria de la app mientras corre. Fuera del teléfono, en verde, la API de pedidos y la Pasarela Ejemplo: lo único que la app no controla y que por eso puede decidir de verdad.">
+<defs>
+<marker id="m9d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+<marker id="m9d1-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+</defs>
+<rect x="300" y="40" width="260" height="380" rx="34" class="caja" style="stroke:var(--ink);stroke-width:2.5"/>
+<rect x="400" y="52" width="60" height="6" rx="3" style="fill:var(--line)"/>
+<text x="430" y="86" class="t t-b" text-anchor="middle">Teléfono de Renata</text>
+<text x="430" y="104" class="t t-s t-m" text-anchor="middle">app de Tienda Ejemplo</text>
+<rect x="320" y="120" width="220" height="82" rx="10" class="c-apl"/>
+<text x="430" y="144" class="t t-b k-apl" text-anchor="middle">Paquete instalado</text>
+<text x="430" y="163" class="t t-s" text-anchor="middle">código (DEX, Swift o JS)</text>
+<text x="430" y="180" class="t t-s" text-anchor="middle">recursos y configuración</text>
+<rect x="320" y="214" width="220" height="82" rx="10" class="c-tra"/>
+<text x="430" y="238" class="t t-b k-tra" text-anchor="middle">Datos guardados</text>
+<text x="430" y="257" class="t t-s" text-anchor="middle">preferencias, base local,</text>
+<text x="430" y="274" class="t t-s" text-anchor="middle">archivos y el token</text>
+<rect x="320" y="308" width="220" height="82" rx="10" class="c-red"/>
+<text x="430" y="332" class="t t-b k-red" text-anchor="middle">Lo que viaja por la red</text>
+<text x="430" y="351" class="t t-s" text-anchor="middle">peticiones a la API</text>
+<text x="430" y="368" class="t t-s" text-anchor="middle">con el token de Renata</text>
+<rect x="20" y="70" width="200" height="56" rx="8" class="caja"/>
+<text x="120" y="93" class="t t-b" text-anchor="middle">Quien descarga la app</text>
+<text x="120" y="112" class="t t-s t-m" text-anchor="middle">de la tienda y la descomprime</text>
+<rect x="20" y="210" width="200" height="56" rx="8" class="caja"/>
+<text x="120" y="233" class="t t-b" text-anchor="middle">Quien encuentra</text>
+<text x="120" y="252" class="t t-s t-m" text-anchor="middle">el teléfono perdido</text>
+<rect x="20" y="330" width="200" height="56" rx="8" class="caja"/>
+<text x="120" y="353" class="t t-b" text-anchor="middle">Quien comparte el Wi-Fi</text>
+<text x="120" y="372" class="t t-s t-m" text-anchor="middle">intermediario (MITM)</text>
+<rect x="600" y="60" width="280" height="74" rx="8" class="caja" style="stroke:var(--warm)"/>
+<text x="740" y="84" class="t t-b" text-anchor="middle">El dueño, con root o jailbreak</text>
+<text x="740" y="103" class="t t-s t-m" text-anchor="middle">llega a las tres capas y además</text>
+<text x="740" y="120" class="t t-s t-m" text-anchor="middle">a la memoria de la app mientras corre</text>
+<path d="M600 110L544 160" class="ln ln-d" style="stroke:var(--warm)" marker-end="url(#m9d1-a)"/><path d="M600 116L544 254" class="ln ln-d" style="stroke:var(--warm)" marker-end="url(#m9d1-a)"/><path d="M600 122L544 348" class="ln ln-d" style="stroke:var(--warm)" marker-end="url(#m9d1-a)"/>
+<rect x="600" y="290" width="280" height="110" rx="10" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="740" y="316" class="t t-b" text-anchor="middle" style="fill:var(--good)">Fuera del teléfono</text>
+<text x="740" y="337" class="t t-s" text-anchor="middle">API de pedidos y Pasarela Ejemplo</text>
+<text x="740" y="356" class="t t-s" text-anchor="middle">lo único que la app no controla:</text>
+<text x="740" y="375" class="t t-s t-b" text-anchor="middle">aquí se decide de verdad</text>
+<text x="450" y="452" class="t t-s t-m" text-anchor="middle">Cada flecha naranja es una puerta de la superficie de ataque.</text>
+<path d="M220 100H316" class="ln" style="stroke:var(--warm)" marker-end="url(#m9d1-a)"/>
+<path d="M220 240H316" class="ln" style="stroke:var(--warm)" marker-end="url(#m9d1-a)"/>
+<path d="M220 356H316" class="ln" style="stroke:var(--warm)" marker-end="url(#m9d1-a)"/>
+<path d="M544 350H596" class="ln" style="stroke:var(--good)" marker-end="url(#m9d1-g)"/>
+</svg></div><figcaption><b>La superficie de ataque de la app en el teléfono.</b> En el centro, el teléfono de Renata con la app de Tienda Ejemplo, dividido en tres capas: el paquete instalado (código, recursos y configuración), los datos que la app guarda (preferencias, base local, archivos, el token) y lo que viaja por la red hacia la API de pedidos. Alrededor, las cuatro personas con una flecha a la capa que alcanzan: quien encuentra el teléfono llega a los datos guardados; quien comparte el Wi-Fi llega al tráfico; quien descarga la app de la tienda llega al paquete; el dueño con root o jailbreak llega a las tres y además a la memoria de la app mientras corre. Abajo, a la derecha y en verde, la API y la Pasarela Ejemplo, fuera del teléfono: lo único que la app no controla y que por eso puede decidir de verdad.</figcaption></figure><div class="prose"><p>La conclusión de este recorrido se repite en todo el capítulo: <b>el servidor es el único lugar donde una regla se cumple de verdad</b>. La app puede ocultar el botón «Cancelar pedido» cuando el pedido ya salió, pero quien decide si se cancela es la API, que responde <code>409</code> con <code>pedido-no-cancelable</code>, como diseñó Diego Paz en <a href="https://aaramirez.github.io/backend/18-seguridad-de-apis.html" target="_blank" rel="noopener">Backend y APIs</a>. La app protege lo que puede (los datos de Renata en su teléfono y su conexión) y no confía en sí misma para lo demás.</p></div></section>
+<section><h2>Almacenamiento seguro: Keychain y Keystore</h2><div class="prose"><p>Para no pedirle la clave a Renata cada vez que abre la app, la app guarda un <b>token de acceso</b> (<i>access token</i>), el permiso de vida corta que la API acepta, y a veces un <b>token de refresco</b> (<i>refresh token</i>), que sirve para conseguir uno nuevo. Quien tenga esos tokens es Renata a los ojos de la API, hasta que venzan. ¿Dónde los guarda la app?</p><p>El primer impulso es usar el almacenamiento más cómodo: <code>UserDefaults</code> en iOS, <code>SharedPreferences</code> o DataStore en Android, <code>localStorage</code> en una PWA. Los tres guardan texto en un archivo dentro de la carpeta privada de la app. El sistema impide que otras apps lo lean, pero no lo cifra aparte: con una copia de respaldo del teléfono, un teléfono con root o una herramienta de depuración conectada, ese archivo se lee como texto. Sirven para preferencias (el tema oscuro, el último filtro de pedidos), no para credenciales.</p><p>Cada plataforma trae un lugar hecho para secretos:</p><ul><li><b>Keychain</b> (llavero), en iOS. Es un almacén cifrado que administra el sistema, con su clave protegida por el hardware del teléfono, el <b>Secure Enclave</b> (enclave seguro), un procesador aparte que guarda claves y nunca las entrega. Cada elemento lleva una regla de cuándo se puede leer. La más usada para tokens es <code>kSecAttrAccessibleWhenUnlockedThisDeviceOnly</code>: solo con el teléfono desbloqueado y sin pasar a otro teléfono en un respaldo.</li><li><b>Android Keystore</b> (almacén de claves de Android). No guarda los datos, guarda <b>claves criptográficas</b> que no se pueden sacar del sistema: la app le pide «cifra esto» o «firma esto» y el Keystore lo hace sin mostrar la clave. En los teléfonos que lo tienen, la clave vive en hardware aparte (el entorno de ejecución confiable o el chip StrongBox). El token se guarda cifrado con esa clave en un archivo común.</li></ul><p>Durante años, la biblioteca Jetpack Security (<code>security-crypto</code>, con <code>EncryptedSharedPreferences</code>) fue la forma corta de hacer eso en Android. Desde la versión 1.1.0-alpha07, de abril de 2025, Google marcó todas sus API como obsoletas y recomienda usar directamente el Keystore y las API de la plataforma; vas a encontrarla en proyectos existentes, pero no conviene empezar uno nuevo con ella.</p></div><figure class="fig fig-comparacion" id="09-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:700px" role="img" aria-label="Dónde guardar cada dato de la app. Tabla de tres filas con columnas iOS y Android. Preferencias como el tema o el último filtro: UserDefaults en iOS y DataStore o SharedPreferences en Android, texto en la carpeta de la app. Datos de trabajo como el catálogo y la cola de cambios: SQLite, Core Data o Room, protegidos con la protección de archivos del sistema. Secretos, el token de acceso y el de refresco, en verde: Keychain con WhenUnlockedThisDeviceOnly en iOS y, en Android, el token cifrado con una clave del Keystore que no sale del hardware; se puede exigir la huella o la cara para usarla. Abajo, en naranja, lo que no va en ninguna fila: la clave de Renata, que nunca se guarda, y las claves de la Pasarela Ejemplo, que viven en el servidor.">
+<rect x="20" y="20" width="200" height="40" rx="6" class="caja"/>
+<text x="120" y="45" class="t t-b" text-anchor="middle">Qué dato</text>
+<rect x="230" y="20" width="320" height="40" rx="6" class="caja"/>
+<text x="390" y="45" class="t t-b" text-anchor="middle">iOS</text>
+<rect x="560" y="20" width="320" height="40" rx="6" class="caja"/>
+<text x="720" y="45" class="t t-b" text-anchor="middle">Android</text>
+<rect x="20" y="70" width="200" height="74" rx="6" class="d-inet"/>
+<text x="120" y="98" class="t t-b" text-anchor="middle">Preferencias</text>
+<text x="120" y="118" class="t t-s" text-anchor="middle">tema, último filtro</text>
+<rect x="230" y="70" width="320" height="74" rx="6" class="caja"/>
+<text x="390" y="100" class="t t-mono" text-anchor="middle">UserDefaults</text>
+<text x="390" y="122" class="t t-s t-m" text-anchor="middle">texto en la carpeta de la app</text>
+<rect x="560" y="70" width="320" height="74" rx="6" class="caja"/>
+<text x="720" y="100" class="t t-mono" text-anchor="middle">DataStore · SharedPreferences</text>
+<text x="720" y="122" class="t t-s t-m" text-anchor="middle">texto en la carpeta de la app</text>
+<rect x="20" y="154" width="200" height="74" rx="6" class="d-inet"/>
+<text x="120" y="182" class="t t-b" text-anchor="middle">Datos de trabajo</text>
+<text x="120" y="202" class="t t-s" text-anchor="middle">catálogo, cola de cambios</text>
+<rect x="230" y="154" width="320" height="74" rx="6" class="caja"/>
+<text x="390" y="184" class="t t-mono" text-anchor="middle">SQLite · Core Data · SwiftData</text>
+<text x="390" y="206" class="t t-s t-m" text-anchor="middle">con la protección de archivos del sistema</text>
+<rect x="560" y="154" width="320" height="74" rx="6" class="caja"/>
+<text x="720" y="184" class="t t-mono" text-anchor="middle">Room (SQLite)</text>
+<text x="720" y="206" class="t t-s t-m" text-anchor="middle">en el almacenamiento privado de la app</text>
+<rect x="20" y="238" width="200" height="96" rx="6" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="120" y="270" class="t t-b" text-anchor="middle" style="fill:var(--good)">Secretos</text>
+<text x="120" y="290" class="t t-s" text-anchor="middle">token de acceso</text>
+<text x="120" y="307" class="t t-s" text-anchor="middle">y token de refresco</text>
+<rect x="230" y="238" width="320" height="96" rx="6" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="390" y="266" class="t t-b" text-anchor="middle">Keychain</text>
+<text x="390" y="287" class="t t-s t-mono" text-anchor="middle">WhenUnlockedThisDeviceOnly</text>
+<text x="390" y="307" class="t t-s" text-anchor="middle">cifrado por el sistema, clave en el</text>
+<text x="390" y="323" class="t t-s" text-anchor="middle">Secure Enclave</text>
+<rect x="560" y="238" width="320" height="96" rx="6" style="fill:var(--good-soft);stroke:var(--good);stroke-width:1.5"/>
+<text x="720" y="266" class="t t-b" text-anchor="middle">Android Keystore</text>
+<text x="720" y="287" class="t t-s" text-anchor="middle">el token, cifrado con una clave</text>
+<text x="720" y="307" class="t t-s" text-anchor="middle">que no sale del hardware</text>
+<text x="720" y="323" class="t t-s" text-anchor="middle">(TEE o StrongBox)</text>
+<rect x="148" y="345" width="14" height="11" rx="2" style="fill:var(--good-soft);stroke:var(--good)"/><path d="M151 345V341A4 4 0 0 1 159 341V345" class="ln" style="stroke:var(--good)"/>
+<text x="450" y="356" class="t t-s" text-anchor="middle">En las dos plataformas se puede exigir la huella o la cara para usar la clave.</text>
+<rect x="20" y="370" width="860" height="46" rx="8" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="450" y="390" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">En ninguna fila:</text>
+<text x="450" y="407" class="t t-s" text-anchor="middle">la clave de Renata (nunca se guarda) y las claves de la Pasarela Ejemplo (viven en el servidor).</text>
+</svg></div><figcaption><b>Dónde guardar cada dato de la app.</b> Una tabla de tres filas y dos columnas, iOS y Android. Fila de preferencias (tema, último filtro): <code>UserDefaults</code> y DataStore o <code>SharedPreferences</code>, en gris, «texto en la carpeta de la app». Fila de datos de trabajo (el catálogo, la cola de cambios del capítulo 7): SQLite, Core Data o Room, en gris, «se cifra con la protección de archivos del sistema». Fila de secretos (el token de acceso y el de refresco), en verde: Keychain con <code>WhenUnlockedThisDeviceOnly</code> y Keystore con el token cifrado por una clave que no sale del hardware. A la derecha de la última fila, un candado y la nota: «se puede exigir la huella o la cara para usarla». Abajo, en naranja, lo que no va en ninguna fila: la clave de Renata (nunca se guarda) y las claves de la Pasarela Ejemplo (viven en el servidor).</figcaption></figure><div class="prose"><p>Tres reglas completan el cuadro: <b>no guardar lo que no hace falta</b> (nunca la clave de Renata, solo tokens que vencen); <b>borrar al cerrar sesión</b>, del almacén y de la memoria, y pedir al servidor que anule el token de refresco; y cuidar las fugas laterales, como un token impreso en el registro de depuración (<i>log</i>) o la captura de la pantalla de pago en la lista de apps recientes. Cómo se cifra un archivo por dentro, qué es AES y cómo se maneja una clave son temas de <a href="https://aaramirez.github.io/proteccion-de-datos/temario.html" target="_blank" rel="noopener">Protección de datos</a>.</p></div></section>
+<section><h2>Iniciar sesión desde la app: OAuth con PKCE y biometría (OAuth y JWT a fondo están en Backend y APIs)</h2><div class="prose"><p>La versión 2.3.1 de la app tenía una pantalla con dos campos, usuario y clave, que mandaba a la API con el flujo de contraseña de OAuth (el <code>grant_type=password</code> que usa el panel de «Frontend»). Funciona, pero tiene dos problemas: la app ve la clave de Renata, y ese flujo está desaconsejado para cualquier cliente. La versión 2.4.0 lo cambia por el que recomienda la norma.</p><p>Qué son <b>OAuth 2.0</b>, los tokens portadores y los <b>JWT</b> (<i>JSON Web Token</i>), y cómo los valida la API del lado del servidor, está explicado a fondo en <a href="https://aaramirez.github.io/backend/11-autenticacion.html" target="_blank" rel="noopener">Backend y APIs, cap. 11 «Autenticación y autorización»</a>, con su propio laboratorio del flujo. Aquí interesa lo que cambia cuando el cliente es una app.</p><p>Una app es un <b>cliente público</b> (<i>public client</i>): no puede guardar un <code>client_secret</code>, porque cualquiera que descargue el paquete lo leería. Y el código de autorización vuelve a la app por una dirección que el sistema operativo entrega a quien la haya registrado; en Android y en iOS, otra app maliciosa puede registrar el mismo esquema propio y recibir el código. Ese es el ataque para el que se inventó <b>PKCE</b> (<i>Proof Key for Code Exchange</i>, prueba de clave para el canje del código), el <a href="https://www.rfc-editor.org/rfc/rfc7636" target="_blank" rel="noopener">RFC 7636</a> de 2015.</p></div><div class="analogia"><b>Imagínalo así</b><p>PKCE funciona como el talón de un guardarropa. Al dejar el abrigo, te dan un número; pero tú, además, rompes un boleto en dos y dejas una mitad pegada al abrigo. Si alguien te roba el número, al presentarlo le piden la otra mitad del boleto, que nunca soltaste. El número es el código de autorización; la mitad que guardaste es el verificador.</p></div><div class="prose"><p>La app genera en memoria el <b>verificador</b> (<code>code_verifier</code>), de 43 a 128 caracteres al azar, y manda a <code>/authorize</code> solo su huella, el <b>reto</b> (<code>code_challenge</code>, su SHA-256 en Base64URL). Al canjear el código manda el verificador, y el servidor comprueba que su SHA-256 sea el reto guardado. Lo propio de una app es dónde se inicia sesión: en el <b>navegador del sistema</b>, no en una vista web dentro de la app, como pide el <a href="https://www.rfc-editor.org/rfc/rfc8252" target="_blank" rel="noopener">RFC 8252</a> (2017), la guía de OAuth para apps nativas. Con <code>ASWebAuthenticationSession</code> en iOS y con Custom Tabs en Android, la app nunca toca la clave de Renata, y Renata ve la barra de direcciones de su navegador.</p></div><figure class="fig fig-flujo" id="09-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 560" style="min-width:760px" role="img" aria-label="OAuth con PKCE desde la app de Tienda Ejemplo. Participantes: la app, el navegador del sistema, el servidor de autorización, una app intrusa y la API de pedidos. 1: la app genera code_verifier y calcula code_challenge igual a BASE64URL de SHA256 del verificador. 2: abre el navegador del sistema en /authorize con el reto, S256 y state. 3: Renata inicia sesión en la página del servidor. 4: el servidor responde 302 a com.ejemplo.tienda:/oauth/callback con code y state. 5: el sistema entrega el código; la app intrusa que registró el mismo esquema también lo recibe e intenta POST /token con un verificador inventado, y recibe 400 invalid_grant. 6: la app hace POST /token con el código y su verificador y recibe 200 con access_token. 7: GET /api/v1/pedidos/59521 con Authorization Bearer responde 200. Fases: el canal del navegador, pasos 2 a 5, donde solo viaja el reto; y el canal directo, pasos 6 y 7, donde viaja el verificador.">
+<defs>
+<marker id="m9d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="m9d3-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker>
+<marker id="m9d3-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+<marker id="m9d3-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<rect x="20" y="16" width="130" height="44" rx="8" class="caja"/><text x="85" y="36" class="t t-b" text-anchor="middle">App de la tienda</text><text x="85" y="52" class="t t-s t-m" text-anchor="middle">cliente público</text>
+<rect x="190" y="16" width="130" height="44" rx="8" class="caja"/><text x="255" y="36" class="t t-b" text-anchor="middle">Navegador</text><text x="255" y="52" class="t t-s t-m" text-anchor="middle">del sistema</text>
+<rect x="360" y="16" width="150" height="44" rx="8" class="c-apl"/><text x="435" y="36" class="t t-b k-apl" text-anchor="middle">Servidor de</text><text x="435" y="52" class="t t-s k-apl" text-anchor="middle">autorización</text>
+<rect x="550" y="16" width="130" height="44" rx="8" class="caja" style="stroke:var(--warm)"/><text x="615" y="36" class="t t-b" text-anchor="middle" style="fill:var(--warm)">App intrusa</text><text x="615" y="52" class="t t-s t-m" text-anchor="middle">mismo esquema</text>
+<rect x="720" y="16" width="130" height="44" rx="8" class="caja"/><text x="785" y="36" class="t t-b" text-anchor="middle">API de pedidos</text><text x="785" y="52" class="t t-s t-m" text-anchor="middle">solo valida</text>
+<path d="M85 60V520M255 60V520M435 60V520M615 60V520M785 60V520" class="vida"/>
+<rect x="16" y="74" width="138" height="52" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="85" y="92" class="t t-xs t-b" text-anchor="middle">① en memoria:</text>
+<text x="85" y="106" class="t t-xs t-mono" text-anchor="middle">code_verifier</text>
+<text x="85" y="119" class="t t-xs t-mono" text-anchor="middle">reto = S256(v)</text>
+<text x="168" y="143" class="t t-s" text-anchor="middle">② abre /authorize</text>
+<text x="343" y="169" class="t t-s t-mono" text-anchor="middle">code_challenge, S256, state</text>
+<text x="347" y="199" class="t t-s" text-anchor="middle">③ Renata inicia sesión</text>
+<text x="347" y="231" class="t t-s t-mono" text-anchor="middle">④ 302 …/callback?code=…</text>
+<text x="172" y="263" class="t t-s" text-anchor="middle">⑤ entrega el código</text>
+<text x="470" y="282" class="t t-s" style="fill:var(--warm)">también la recibe</text>
+<text x="527" y="319" class="t t-s t-mono" text-anchor="middle">POST /token, otro verifier</text>
+<text x="523" y="345" class="t t-s t-mono" text-anchor="middle" style="fill:var(--warm)">400 invalid_grant</text>
+<text x="258" y="383" class="t t-s t-mono" text-anchor="middle">⑥ POST /token: code + code_verifier</text>
+<rect x="444" y="374" width="160" height="34" rx="5" class="c-apl"/><text x="524" y="390" class="t t-xs k-apl" text-anchor="middle">¿SHA256(verifier)</text><text x="524" y="402" class="t t-xs k-apl" text-anchor="middle">= reto guardado? sí</text>
+<text x="262" y="417" class="t t-s t-mono" text-anchor="middle">200 access_token, Bearer</text>
+<text x="433" y="451" class="t t-s t-mono" text-anchor="middle">⑦ GET /api/v1/pedidos/59521 · Authorization: Bearer …</text>
+<text x="437" y="481" class="t t-s t-mono" text-anchor="middle">200 · pedido 59521, entregado</text>
+<rect x="870" y="134" width="80" height="230" rx="6" style="fill:var(--c-apl-s);stroke:var(--c-apl)"/>
+<text x="910" y="230" class="t t-xs t-b k-apl" text-anchor="middle">canal del</text><text x="910" y="244" class="t t-xs t-b k-apl" text-anchor="middle">navegador</text><text x="910" y="262" class="t t-xs" text-anchor="middle">solo el reto</text>
+<rect x="870" y="374" width="80" height="128" rx="6" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="910" y="428" class="t t-xs t-b" text-anchor="middle" style="fill:var(--good)">canal</text><text x="910" y="442" class="t t-xs t-b" text-anchor="middle" style="fill:var(--good)">directo</text><text x="910" y="460" class="t t-xs" text-anchor="middle">el verifier</text>
+<text x="480" y="548" class="t t-s t-m" text-anchor="middle">El verificador nunca viaja por la URL: quien roba el código no puede canjearlo.</text>
+<path d="M85 150H251" class="ln s-apl" marker-end="url(#m9d3-p)"/>
+<path d="M255 176H431" class="ln s-apl" marker-end="url(#m9d3-p)"/>
+<path d="M435 206H259" class="ln" marker-end="url(#m9d3-a)"/>
+<path d="M435 238H259" class="ln s-apl" marker-end="url(#m9d3-p)"/>
+<path d="M255 270H89" class="ln s-apl" marker-end="url(#m9d3-p)"/>
+<path d="M255 286C400 286 520 290 611 300" class="ln ln-d" style="stroke:var(--warm)" marker-end="url(#m9d3-w)"/>
+<path d="M615 326H439" class="ln" style="stroke:var(--warm)" marker-end="url(#m9d3-w)"/>
+<path d="M435 352H611" class="ln" style="stroke:var(--warm)" marker-end="url(#m9d3-w)"/>
+<path d="M85 390H431" class="ln" marker-end="url(#m9d3-a)"/>
+<path d="M435 424H89" class="ln" style="stroke:var(--good)" marker-end="url(#m9d3-g)"/>
+<path d="M85 458H781" class="ln" marker-end="url(#m9d3-a)"/>
+<path d="M785 488H89" class="ln" style="stroke:var(--good)" marker-end="url(#m9d3-g)"/>
+</svg></div><figcaption><b>OAuth con PKCE desde la app de Tienda Ejemplo.</b> Cinco participantes con sus líneas de vida: la app, el navegador del sistema, el servidor de autorización, una app intrusa y la API de pedidos. ① La app genera <code>code_verifier</code> y calcula <code>code_challenge = BASE64URL(SHA256(v))</code>. ② Abre el navegador del sistema en <code>/authorize</code> con el reto, <code>S256</code> y <code>state</code>. ③ Renata inicia sesión en la página del servidor. ④ <code>302</code> a <code>com.ejemplo.tienda:/oauth/callback?code=…&amp;state=…</code>. ⑤ El sistema entrega el código; en naranja, la app intrusa que registró el mismo esquema también lo recibe e intenta <code>POST /token</code> con un verificador inventado: <code>400 invalid_grant</code>. ⑥ La app hace <code>POST /token</code> con el código y su verificador: <code>200</code> con <code>access_token</code>. ⑦ <code>GET /api/v1/pedidos/59521</code> con <code>Authorization: Bearer</code>: <code>200</code>. A la derecha, las fases: el canal del navegador (② a ⑤, donde solo viaja el reto) y el canal directo (⑥ y ⑦, donde viaja el verificador).</figcaption></figure><div class="prose"><p>El proyecto del curso trae las dos mitades. <code>pkce.mjs</code> genera el verificador y el reto, y su prueba usa el <b>vector de prueba</b> del apéndice B de <a href="https://www.rfc-editor.org/rfc/rfc7636" target="_blank" rel="noopener">RFC 7636</a>: los 32 bytes que publica la norma deben dar el verificador <code>dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk</code> y el reto <code>E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM</code>. Si tu código da otra cosa, está mal, aunque «parezca funcionar».</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import { createHash, randomBytes } from "node:crypto";</span>
+<span class="ln"></span>
+<span class="ln">export const generarVerificador = () =&gt; randomBytes(32).toString("base64url");   // 43 caracteres</span>
+<span class="ln">export const calcularReto = (verificador) =&gt;</span>
+<span class="ln">  createHash("sha256").update(verificador, "ascii").digest("base64url");          // método S256</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La API compartida del curso no tiene la ruta <code>/authorize</code>: solo trae el flujo de contraseña. Por eso la carpeta del capítulo trae su propio <b>servidor de autorización</b> (<i>authorization server</i>), <code>servidor-autorizacion.mjs</code>, en otro puerto (8010 si no se dice otro). Exige PKCE, acepta solo direcciones de regreso registradas, da códigos que duran 60 segundos y sirven una vez, y emite tokens con el mismo formato que la API ya valida. Es la regla de los lineamientos de referencia: uno emite, los demás validan.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>El flujo con PKCE de punta a punta, con una app intrusa</h3></div><p>Vas a correr las pruebas de PKCE con el vector de la norma, levantar el servidor de autorización y la API, y recorrer el flujo como lo haría la app. Necesitas Node 22.18 o más nuevo y tres terminales; el proyecto no tiene dependencias, así que no hace falta <code>npm install</code>. En la primera:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test cap09_seguridad_movil/pkce.test.mjs</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap09_seguridad_movil/servidor-autorizacion.mjs</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test cap09_seguridad_movil/pkce.test.mjs</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap09_seguridad_movil/servidor-autorizacion.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><p>En la segunda terminal, desde <code>tienda-movil</code>, levanta la API; en la tercera, corre la app simulada:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap09_seguridad_movil/cliente-app.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Lee los ocho pasos que imprime <code>cliente-app.mjs</code> y ubica cada uno en el diagrama.</span></li><li><span>Copia la URL del paso 2, ábrela en Chrome con las herramientas de desarrollador en la pestaña Red (<i>Network</i>), escribe la clave <code>clave-de-ejemplo</code> y mira la respuesta del <code>POST /authorize</code>.</span></li><li><span>Detén los dos servidores con Ctrl+C.</span></li></ol><p><b>Qué observar:</b> las pruebas terminan con <code>pass 5</code>: los 32 bytes de la norma dan exactamente su verificador y su reto. En el paso 5, la app intrusa recibe <code>400</code> con <code>invalid_grant</code> y «El code_verifier no corresponde al code_challenge de este código»; en el 6, la app legítima recibe <code>200</code>, <code>token_type Bearer</code>, <code>expires_in 300</code>; en el 7, el mismo código ya no sirve; y en el 8, la API responde <code>200</code> con el pedido 59521, <code>entregado</code>, por 173.70 USD, porque acepta el token que firmó el servidor de autorización. En Chrome, el <code>POST /authorize</code> responde <code>302</code> con <code>Location: com.ejemplo.tienda:/oauth/callback?code=…</code>: Chrome no conoce ese esquema y no hace nada, pero en un teléfono el sistema se lo entregaría a la app que lo registró, y por eso hace falta PKCE.</p></div><div class="prose"><h3>La biometría: desbloquear, no autenticar</h3><p>Con el token guardado, la versión 2.4.0 agrega «Entrar con tu huella o tu cara». Conviene entender qué hace de verdad la <b>biometría</b> (<i>biometrics</i>). El sensor de huella o la cámara de Face ID no le dicen nada al servidor: el sistema operativo compara el dedo o la cara con lo que guardó en el hardware y responde a la app «sí» o «no». En iOS, con el marco <code>LocalAuthentication</code>; en Android, con <code>BiometricPrompt</code> de la biblioteca <code>androidx.biometric</code>.</p><p>Un «sí» suelto se puede falsificar en un teléfono con root o con jailbreak. Por eso la forma correcta no es preguntar y luego leer el token, sino <b>atar el token a la biometría</b>: guardarlo en el Keychain con una regla de control de acceso que exija la biometría actual, o cifrarlo con una clave del Keystore que solo se libera después de un <code>BiometricPrompt</code> exitoso. Así, sin la huella, el token no se puede descifrar, diga lo que diga el código de la app. La biometría desbloquea un secreto que ya está en el teléfono; quien autentica a Renata ante la API sigue siendo el token que emitió el servidor.</p></div></section>
+<section><h2><i>Pinning</i> de certificados</h2><div class="prose"><p>Cuando la app habla con <code>https://www.tienda.ejemplo.com</code>, la conexión va cifrada con <b>TLS</b> (<i>Transport Layer Security</i>, seguridad de la capa de transporte). El servidor presenta un <b>certificado</b>, un documento firmado que dice «esta clave pública es de www.tienda.ejemplo.com», y el teléfono lo acepta si la firma viene de alguna de las <b>autoridades de certificación</b> (<i>certificate authorities</i>, CA) que el sistema trae de fábrica, que son decenas.</p><p>Ese esquema tiene dos grietas. Si una de esas autoridades emite por error, o por un ataque, un certificado falso para el dominio de la tienda, el teléfono lo acepta. Y si el usuario instala en su teléfono una CA propia (lo que hacen las herramientas de inspección de tráfico, y lo que un atacante puede convencer a alguien de hacer), el teléfono también podría aceptarla.</p><p>Android ya cerró la segunda grieta por defecto: desde Android 7.0 (API 24), las apps que apuntan a esa versión o más nuevas confían solo en las CA del sistema, no en las que agrega el usuario. iOS exige un paso explícito en Ajustes para confiar en una CA instalada a mano.</p><p>El <b>pinning de certificados</b> (<i>certificate pinning</i>, fijación de certificados) cierra la primera grieta: la app lleva anotada la huella de la clave pública que espera del servidor, y rechaza la conexión si el certificado no la trae, aunque lo haya firmado una autoridad válida. La huella habitual es el <b>pin de SPKI</b>: el SHA-256 de la parte del certificado con la clave pública (<i>SubjectPublicKeyInfo</i>), en Base64. Se fija la clave y no el certificado entero porque el certificado se renueva cada pocos meses y la clave puede seguir siendo la misma.</p></div><div class="analogia"><b>Imagínalo así</b><p>Es como recibir a un técnico en casa. Sin pinning, basta con que traiga un carnet de cualquier empresa reconocida. Con pinning, la empresa te dio por adelantado la foto del técnico que va a ir: si llega otro, aunque su carnet sea auténtico, no le abres.</p></div><div class="prose"><p>En las dos plataformas, el pinning se declara en la configuración, sin escribir código de red. En iOS 14 o más nuevo, con la clave <code>NSPinnedDomains</code> de App Transport Security en el <code>Info.plist</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;key&gt;NSPinnedDomains&lt;/key&gt;</span>
+<span class="ln">&lt;dict&gt;</span>
+<span class="ln">    &lt;key&gt;tienda.ejemplo.com&lt;/key&gt;</span>
+<span class="ln">    &lt;dict&gt;</span>
+<span class="ln">        &lt;key&gt;NSIncludesSubdomains&lt;/key&gt;</span>
+<span class="ln">        &lt;true/&gt;</span>
+<span class="ln">        &lt;key&gt;NSPinnedLeafIdentities&lt;/key&gt;</span>
+<span class="ln">        &lt;array&gt;</span>
+<span class="ln">            &lt;dict&gt;</span>
+<span class="ln">                &lt;key&gt;SPKI-SHA256-BASE64&lt;/key&gt;</span>
+<span class="ln">                &lt;string&gt;pm3dyK2BNOj2xj91JyvbpIECJhJJ9syZKb29Kjq/8PE=&lt;/string&gt;</span>
+<span class="ln">            &lt;/dict&gt;</span>
+<span class="ln">            &lt;dict&gt;</span>
+<span class="ln">                &lt;key&gt;SPKI-SHA256-BASE64&lt;/key&gt;</span>
+<span class="ln">                &lt;string&gt;ft6e0RdVJgyjNtxjcNdGZOq9SXcBoFDqv1mk+rWh+/8=&lt;/string&gt;</span>
+<span class="ln">            &lt;/dict&gt;</span>
+<span class="ln">        &lt;/array&gt;</span>
+<span class="ln">    &lt;/dict&gt;</span>
+<span class="ln">&lt;/dict&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>NSPinnedLeafIdentities</code> fija la clave del certificado del servidor; <code>NSPinnedCAIdentities</code>, la de una autoridad o una intermedia. Si se ponen las dos, la documentación de Apple dice que ATS exige que coincidan ambas. En Android, con la <b>Network Security Config</b> (configuración de seguridad de red), un XML en <code>res/xml/</code> que el manifiesto activa con <code>android:networkSecurityConfig</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;network-security-config&gt;</span>
+<span class="ln">    &lt;domain-config&gt;</span>
+<span class="ln">        &lt;domain includeSubdomains="true"&gt;tienda.ejemplo.com&lt;/domain&gt;</span>
+<span class="ln">        &lt;pin-set&gt;</span>
+<span class="ln">            &lt;pin digest="SHA-256"&gt;pm3dyK2BNOj2xj91JyvbpIECJhJJ9syZKb29Kjq/8PE=&lt;/pin&gt;</span>
+<span class="ln">            </span>
+<span class="ln">            &lt;pin digest="SHA-256"&gt;ft6e0RdVJgyjNtxjcNdGZOq9SXcBoFDqv1mk+rWh+/8=&lt;/pin&gt;</span>
+<span class="ln">        &lt;/pin-set&gt;</span>
+<span class="ln">    &lt;/domain-config&gt;</span>
+<span class="ln">&lt;/network-security-config&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Los dos pines de esos fragmentos son de verdad: son las huellas de dos claves públicas de ejemplo que trae el proyecto en <code>cap09_seguridad_movil/configuracion/</code>, y los calcula <code>calcular-pin.mjs</code>. Los archivos completos están en esa misma carpeta.</p></div><figure class="fig fig-flujo" id="09-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 520" style="min-width:720px" role="img" aria-label="Tres conexiones de la app y qué decide el pinning. Tres franjas, cada una con el teléfono a la izquierda y el servidor de la tienda a la derecha. Arriba, la red de la casa: el servidor presenta su certificado con la clave actual, el pin coincide y la conexión sigue, en verde. En el medio, el Wi-Fi de un café con un intermediario que presenta un certificado para www.tienda.ejemplo.com firmado por una CA que el teléfono acepta: sin pinning la cadena es válida y el intermediario lee el token, en naranja; con pinning la huella de su clave no está en la lista y la app corta, en verde. Abajo, la rotación: la tienda cambia su certificado por uno con la clave de respaldo; con el pin de respaldo en la lista la app sigue; sin él la app deja de conectarse hasta que se publique una versión nueva, en naranja.">
+<defs>
+<marker id="m9d4-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+<marker id="m9d4-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+<marker id="m9d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="10" y="10" width="880" height="140" rx="10" class="d-casa"/>
+<text x="24" y="32" class="t t-b">1 · La red de la casa</text>
+<rect x="30" y="50" width="120" height="80" rx="14" class="caja"/><text x="90" y="84" class="t t-b" text-anchor="middle">App</text><text x="90" y="102" class="t t-xs t-m" text-anchor="middle">pines: actual,</text><text x="90" y="116" class="t t-xs t-m" text-anchor="middle">respaldo</text>
+<rect x="720" y="50" width="160" height="80" rx="8" class="c-apl"/><text x="800" y="78" class="t t-b k-apl" text-anchor="middle">Servidor tienda</text><text x="800" y="97" class="t t-xs" text-anchor="middle">certificado con</text><text x="800" y="112" class="t t-xs t-b" text-anchor="middle">clave «actual»</text>
+<text x="435" y="82" class="t t-s" text-anchor="middle">huella pm3dyK2B… está en la lista</text>
+<rect x="355" y="98" width="160" height="26" rx="13" style="fill:var(--good-soft);stroke:var(--good)"/><text x="435" y="115" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">la conexión sigue</text>
+<rect x="10" y="160" width="880" height="190" rx="10" class="d-inet"/>
+<text x="24" y="182" class="t t-b">2 · El Wi-Fi de un café con un intermediario (MITM)</text>
+<rect x="30" y="200" width="120" height="130" rx="14" class="caja"/><text x="90" y="250" class="t t-b" text-anchor="middle">App</text><text x="90" y="268" class="t t-xs t-m" text-anchor="middle">el teléfono acepta</text><text x="90" y="282" class="t t-xs t-m" text-anchor="middle">la CA del intruso</text>
+<rect x="345" y="210" width="200" height="110" rx="8" class="caja" style="stroke:var(--warm);stroke-width:1.5"/><text x="445" y="236" class="t t-b" text-anchor="middle" style="fill:var(--warm)">Intermediario</text><text x="445" y="256" class="t t-xs" text-anchor="middle">certificado para</text><text x="445" y="270" class="t t-xs t-mono" text-anchor="middle">www.tienda.ejemplo.com</text><text x="445" y="286" class="t t-xs" text-anchor="middle">con otra clave</text>
+<rect x="720" y="230" width="160" height="70" rx="8" class="c-apl"/><text x="800" y="262" class="t t-b k-apl" text-anchor="middle">Servidor tienda</text><text x="800" y="280" class="t t-xs" text-anchor="middle">no se entera</text>
+<text x="248" y="224" class="t t-xs t-b" text-anchor="middle" style="fill:var(--warm)">sin pinning: cadena válida</text>
+<text x="248" y="248" class="t t-xs" text-anchor="middle" style="fill:var(--warm)">el intruso lee el token</text>
+<text x="248" y="292" class="t t-xs t-b" text-anchor="middle" style="fill:var(--good)">con pinning: huella ajena</text>
+<text x="248" y="316" class="t t-xs" text-anchor="middle" style="fill:var(--good)">la app corta la conexión</text>
+<rect x="10" y="360" width="880" height="150" rx="10" class="d-sis"/>
+<text x="24" y="382" class="t t-b">3 · La tienda rota su certificado</text>
+<rect x="30" y="400" width="120" height="90" rx="14" class="caja"/><text x="90" y="450" class="t t-b" text-anchor="middle">App</text>
+<rect x="720" y="405" width="160" height="80" rx="8" class="c-apl"/><text x="800" y="433" class="t t-b k-apl" text-anchor="middle">Servidor tienda</text><text x="800" y="452" class="t t-xs" text-anchor="middle">certificado nuevo con</text><text x="800" y="467" class="t t-xs t-b" text-anchor="middle">clave «de respaldo»</text>
+<text x="435" y="417" class="t t-s" text-anchor="middle" style="fill:var(--good)">con el pin de respaldo (ft6e0RdV…) en la lista: sigue</text>
+<text x="435" y="462" class="t t-s" text-anchor="middle" style="fill:var(--warm)">sin pin de respaldo: la app no conecta</text>
+<text x="435" y="490" class="t t-xs" text-anchor="middle" style="fill:var(--warm)">hasta que la gente instale una versión nueva</text>
+<path d="M716 90H154" class="ln" style="stroke:var(--good)" marker-end="url(#m9d4-g)"/>
+<path d="M549 265H716" class="ln ln-d" marker-end="url(#m9d4-a)"/>
+<path d="M341 232H154" class="ln" style="stroke:var(--warm)" marker-end="url(#m9d4-w)"/>
+<path d="M341 300H154" class="ln" style="stroke:var(--good)" marker-end="url(#m9d4-g)"/>
+<path d="M716 425H154" class="ln" style="stroke:var(--good)" marker-end="url(#m9d4-g)"/>
+<path d="M716 470H154" class="ln ln-d" style="stroke:var(--warm)" marker-end="url(#m9d4-w)"/>
+</svg></div><figcaption><b>Tres conexiones de la app y qué decide el pinning.</b> Tres franjas horizontales, cada una con el teléfono a la izquierda y el servidor de la tienda a la derecha. Arriba, la red de la casa: el servidor presenta su certificado con la clave «actual», el pin coincide y la conexión sigue (verde). En el medio, el Wi-Fi de un café con un intermediario: el intermediario presenta un certificado para <code>www.tienda.ejemplo.com</code> firmado por una CA que el teléfono acepta; sin pinning, la cadena es válida y el intermediario lee el token (naranja); con pinning, la huella de su clave no está en la lista y la app corta (verde). Abajo, la rotación: la tienda cambia su certificado por uno con la clave «de respaldo»; con el pin de respaldo en la lista, la app sigue; sin él, la app deja de conectarse hasta que se publique una versión nueva (naranja).</figcaption></figure><div class="prose"><p>La franja de abajo es la letra chica del pinning. La documentación de Android lo dice: hay que incluir siempre una clave de respaldo, porque si el servidor cambia de clave o de autoridad y la app no tiene ese pin, la única forma de recuperar la conexión es publicar una actualización. Y una actualización tarda días en llegar a todos (el capítulo 10 lo cuenta), mientras la app no funciona. Android permite poner fecha de vencimiento a los pines para evitarlo, a costa de que, vencidos, dejen de proteger. Por eso muchos equipos fijan la clave de su autoridad intermedia en lugar de la del servidor, o deciden no fijar y confiar en la validación normal más la <b>transparencia de certificados</b> (<i>Certificate Transparency</i>), los registros públicos donde toda autoridad publica lo que emite y que Android activa de fábrica para las apps que apuntan a Android 17. El pinning es una decisión con costo, no un interruptor que siempre conviene encender.</p></div><div class="lab" id="09-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un ataque de intermediario con y sin <i>pinning</i> de certificados</h3></div><p class="hint">Elige la red del teléfono (la casa o el Wi-Fi de un café con un intermediario), si el usuario instaló la CA del intermediario, la configuración de la app (sin pinning, con un pin o con un pin y su respaldo) y la versión de Android, y pide el pedido 59521. Mira en el teléfono simulado qué ve Renata, y en el panel del intermediario qué alcanza a leer. Después rota el certificado de la tienda a la clave de respaldo y vuelve a pedirlo. Todo es simulado: no hay red de verdad.</p><style>
+[id="09-lab-2"] .m9b-ctrls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px 16px}
+[id="09-lab-2"] .m9b-ctrls label{display:grid;gap:3px;font:600 .82rem var(--f-display)}
+[id="09-lab-2"] .m9b-ctrls select{font:500 .85rem var(--f-body);padding:5px 6px;border:1.5px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);max-width:100%}
+[id="09-lab-2"] .m9b-esc{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:560px){[id="09-lab-2"] .m9b-esc{grid-template-columns:minmax(0,1fr)}}
+[id="09-lab-2"] .m9b-tel{width:min(100%,190px);aspect-ratio:360/740;border:3px solid var(--ink);border-radius:26px;background:var(--card);padding:16px 10px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;margin:0 auto;position:relative}
+[id="09-lab-2"] .m9b-tel::before{content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);width:44px;height:5px;border-radius:3px;background:var(--line)}
+[id="09-lab-2"] .m9b-barra{display:flex;justify-content:space-between;font:600 .62rem var(--f-mono);color:var(--muted)}
+[id="09-lab-2"] .m9b-app{flex:1;border-radius:10px;background:var(--paper);padding:8px;font:500 .74rem/1.4 var(--f-body);display:flex;flex-direction:column;gap:5px;overflow:hidden}
+[id="09-lab-2"] .m9b-app b{font-size:.8rem}
+[id="09-lab-2"] .m9b-ok{color:var(--good);font-weight:700}
+[id="09-lab-2"] .m9b-mal{color:var(--warm);font-weight:700}
+[id="09-lab-2"] .m9b-cadena{display:grid;gap:6px}
+[id="09-lab-2"] .m9b-paso{border:1.5px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--card);font:500 .8rem/1.4 var(--f-body)}
+[id="09-lab-2"] .m9b-paso.si{border-color:var(--good)}
+[id="09-lab-2"] .m9b-paso.no{border-color:var(--warm)}
+[id="09-lab-2"] .m9b-paso code{font-size:.75rem;word-break:break-all}
+[id="09-lab-2"] .m9b-espia{border:1.5px dashed var(--warm);border-radius:8px;padding:6px 9px;font:500 .76rem/1.45 var(--f-mono);background:var(--warm-soft);word-break:break-all}
+[id="09-lab-2"] .m9b-espia.vacio{border-color:var(--line);background:var(--paper);color:var(--muted)}
+[id="09-lab-2"] .readout.texto{display:block;line-height:1.55;font-family:var(--f-body)}
+</style>
+<p class="hint">Todo es simulado: no se abre ninguna conexión. La lógica sigue las reglas de Android (Network Security Config) y las de pinning de iOS; el intermediario es ficticio.</p>
+<div class="m9b-ctrls">
+  <label>Red del teléfono<select id="m9b-red"><option value="casa">Wi-Fi de la casa</option><option value="cafe" selected>Wi-Fi de un café, con un intermediario</option></select></label>
+  <label>Certificado del intermediario<select id="m9b-ca"><option value="nadie">firmado por su propia CA, no instalada</option><option value="usuario">su CA, instalada por el usuario</option><option value="publica">emitido por error por una CA pública</option></select></label>
+  <label>La app apunta a<select id="m9b-api"><option value="24" selected>Android 7 (API 24) o más nuevo</option><option value="23">Android 6 (API 23) o anterior</option></select></label>
+  <label>Pinning en la app<select id="m9b-pin"><option value="no">sin pinning</option><option value="uno">un pin (clave actual)</option><option value="dos" selected>dos pines (actual y respaldo)</option></select></label>
+  <label>Certificado de la tienda<select id="m9b-rot"><option value="actual">clave actual</option><option value="respaldo">rotado a la clave de respaldo</option><option value="nueva">rotado a una clave nueva sin pin</option></select></label>
+</div>
+<div class="btns"><button type="button" class="primary" id="m9b-pedir">Pedir el pedido 59521</button></div>
+<div class="m9b-esc">
+  <div class="m9b-tel" aria-label="Teléfono simulado"><div class="m9b-barra"><span>9:41</span><span id="m9b-wifi">Wi-Fi</span></div><div class="m9b-app" id="m9b-app" aria-live="polite"></div></div>
+  <div class="m9b-cadena">
+    <div class="m9b-paso" id="m9b-p1"></div>
+    <div class="m9b-paso" id="m9b-p2"></div>
+    <div class="m9b-paso" id="m9b-p3"></div>
+    <div><b style="font:700 .72rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Lo que ve el intermediario</b><div class="m9b-espia" id="m9b-espia"></div></div>
+  </div>
+</div>
+<div class="readout texto" id="m9b-out" aria-live="polite"></div></div></section>
+<section><h2>Secretos en el código y el tráfico que se puede leer</h2><div class="prose"><p>La versión 2.3.1 de la app cobraba directamente a la <b>Pasarela Ejemplo</b> desde el teléfono. Para eso, Esteban había puesto dentro de la app la clave de la pasarela, y en la configuración, «por si acaso», el secreto con que el servidor firma los tokens. Pensaba que, como el paquete está compilado y el código minificado, nadie lo vería.</p><p>Un paquete de app no es una caja cerrada. Un <b>APK</b> (Android) o un <b>IPA</b> (iOS) es un archivo comprimido, con el mismo formato de un zip, y dentro van los recursos, los archivos de configuración y el código: en Android, el bytecode DEX, que una herramienta pública convierte otra vez en algo parecido al código fuente; en una app de React Native o en una híbrida, un archivo JavaScript que se lee con cualquier editor. <b>Minificar</b> (<i>minify</i>), quitar espacios y acortar nombres, hace el código feo, pero no lo esconde.</p><p>La carpeta <code>cap09_seguridad_movil/paquete-app/</code> simula lo que queda al descomprimir el paquete de la versión 2.3.1: un manifiesto, un <code>bundle.js</code> minificado en una sola línea, un <code>config.json</code> y los textos de la interfaz. Y <code>buscar-secretos.mjs</code> hace lo que haría cualquiera: buscar cadenas. Usa tres reglas, de la más segura a la más dudosa: formatos conocidos (las claves de la Pasarela Ejemplo empiezan con <code>pe_live_</code> o <code>pe_test_</code>, un JWT empieza con <code>eyJ</code>), campos con nombre de secreto y un valor largo, y cadenas que parecen azar, medidas con su <b>entropía</b> (<i>entropy</i>), los bits de sorpresa por carácter.</p></div><div class="lab" id="09-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Abre un paquete de app simulado y encuentra el secreto que el desarrollador dejó dentro</h3></div><p class="hint">Abre los archivos del paquete de la versión 2.3.1 de la app de Tienda Ejemplo, busca cadenas como lo haría cualquiera (<code>pe_live</code>, <code>secreto</code>, <code>eyJ</code> o «cadenas al azar») y mira qué aparece y en qué línea. Decide cuáles hallazgos son secretos y cuáles son datos públicos. Después aplica el arreglo de la versión 2.4.0 (el pago pasa por el servidor) y vuelve a buscar. El paquete es simulado y sus claves son falsas; es el mismo de la carpeta del capítulo.</p><style>
+[id="09-lab-1"] .m9a-fila{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+[id="09-lab-1"] .m9a-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+[id="09-lab-1"] .m9a-busca{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+[id="09-lab-1"] .m9a-busca input{font:500 .9rem var(--f-mono);padding:6px 9px;border:1.5px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);width:min(100%,14em)}
+[id="09-lab-1"] .m9a-visor{border:1.5px solid var(--line);border-radius:8px;background:var(--paper);padding:8px 10px;font:500 .78rem/1.5 var(--f-mono);white-space:pre-wrap;word-break:break-all;max-height:15em;overflow:auto;color:var(--ink)}
+[id="09-lab-1"] .m9a-visor mark{background:var(--warm-soft);color:var(--ink);outline:1.5px solid var(--warm);border-radius:2px}
+[id="09-lab-1"] .m9a-cab{font:600 .8rem var(--f-mono);color:var(--muted);margin-bottom:4px}
+[id="09-lab-1"] ul.m9a-hall{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+[id="09-lab-1"] ul.m9a-hall li{border:1.5px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--card);display:grid;gap:4px;font:500 .8rem var(--f-body);min-width:0}
+[id="09-lab-1"] ul.m9a-hall li code{font-size:.78rem;word-break:break-all}
+[id="09-lab-1"] ul.m9a-hall li.m9a-bien{border-color:var(--good)}
+[id="09-lab-1"] ul.m9a-hall li.m9a-mal{border-color:var(--warm)}
+[id="09-lab-1"] .m9a-dec{display:flex;gap:6px;flex-wrap:wrap}
+[id="09-lab-1"] .m9a-dec button{padding:4px 10px;font-size:.8rem}
+[id="09-lab-1"] .readout.texto{display:block;line-height:1.55;font-family:var(--f-body)}
+</style>
+<p class="hint">Un paquete simulado: son los archivos de texto que quedan al descomprimir la versión de la app (los mismos de <code>cap09_seguridad_movil/paquete-app/</code>). Las claves son falsas.</p>
+<div class="m9a-fila"><span class="m9a-rot">Versión</span><span class="btns" id="m9a-ver"><button type="button" data-v="231" aria-pressed="true">2.3.1 (231)</button><button type="button" data-v="240" aria-pressed="false">2.4.0 (240), el pago en el servidor</button></span></div>
+<div class="m9a-fila"><span class="m9a-rot">Archivo</span><span class="btns" id="m9a-arch"></span></div>
+<div class="m9a-cab" id="m9a-cab"></div>
+<div class="m9a-visor" id="m9a-visor" tabindex="0" role="region" aria-label="Contenido del archivo"></div>
+<div class="m9a-fila"><span class="m9a-rot">Buscar en todo el paquete</span></div>
+<div class="m9a-busca">
+  <span class="btns" id="m9a-pre"><button type="button" data-q="pe_live">pe_live</button><button type="button" data-q="secreto">secreto</button><button type="button" data-q="clave">clave</button><button type="button" data-q="eyJ">eyJ</button><button type="button" data-q="#azar">cadenas al azar</button></span>
+  <label>o escribe <input type="text" id="m9a-q" aria-label="Texto a buscar" placeholder="token, http…"></label>
+</div>
+<ul class="m9a-hall" id="m9a-hall" aria-label="Hallazgos"></ul>
+<div class="readout texto" id="m9a-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Busca los secretos del paquete 2.3.1 y calcula los pines</h3></div><p>Vas a correr el buscador de cadenas sobre el paquete simulado, sus pruebas, y el cálculo de los pines de la configuración. Desde la carpeta <code>tienda-movil</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>node cap09_seguridad_movil/buscar-secretos.mjs</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test cap09_seguridad_movil/buscar-secretos.test.mjs</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap09_seguridad_movil/calcular-pin.mjs cap09_seguridad_movil/configuracion/api-actual.pub.pem cap09_seguridad_movil/configuracion/api-respaldo.pub.pem</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>cap09_seguridad_movil/paquete-app/assets/bundle.js</code> en tu editor y busca a mano la clave que encontró el programa.</span></li><li><span>Compara los dos pines que imprime la tercera línea con los de <code>configuracion/network_security_config.xml</code> y <code>configuracion/Info.plist.fragmento.xml</code>.</span></li></ol><p><b>Qué observar:</b> el buscador imprime dos hallazgos, <code>assets/bundle.js:1:228 [formato conocido] clave de la Pasarela Ejemplo: pe_live_…c8f3</code> y <code>assets/config.json:1:175 [nombre sospechoso] … secreto-…cion</code>, y termina con código de salida 1, el que detendría un pipeline. No marca <code>tienda-movil</code> ni la URL de la API, que son públicas, ni el texto «¿Olvidaste tu clave?». Las pruebas terminan con <code>pass 4</code>. Los pines son <code>pm3dyK2B…</code> y <code>ft6e0RdV…</code>, los mismos de los dos archivos de configuración.</p></div><div class="prose"><p>¿Qué se hace con un secreto encontrado? Moverlo y anularlo. La versión 2.4.0 ya no cobra desde el teléfono: la app llama a <code>POST /api/v1/pedidos/60234/pagos</code> en la API de Diego, como en el pago con <code>202 Accepted</code> de <a href="https://aaramirez.github.io/backend/17-asincronas-y-webhooks.html" target="_blank" rel="noopener">Backend y APIs</a>, y es el servidor el que guarda la clave de la pasarela y le pide el cobro. Pero borrar la clave del código no basta: la 2.3.1 ya está instalada en miles de teléfonos y cualquiera pudo copiarla. Hay que <b>rotarla</b> (pedirle a la pasarela una nueva y anular la vieja), y entonces las versiones viejas dejan de poder pagar. El capítulo 10 resuelve eso con una actualización obligatoria.</p></div><figure class="fig fig-arquitectura" id="09-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:720px" role="img" aria-label="El secreto se mueve al servidor. Dos filas. Arriba, la versión 2.3.1: el teléfono con la app, que lleva dentro la clave pe_live en naranja, habla directo con la Pasarela Ejemplo; una lupa sobre el paquete muestra que cualquiera que lo descargue la lee. Abajo, la versión 2.4.0: la app solo lleva el client_id público y el token de Renata en el Keychain o el Keystore; llama a POST /api/v1/pedidos/60234/pagos en la API de pedidos, que guarda la clave nueva de la pasarela en su gestor de secretos y pide el cobro PE-7F3A21. Una franja vertical separa el teléfono, que no es tuyo, del servidor, que sí lo es.">
+<defs>
+<marker id="m9d5-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+<marker id="m9d5-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+</defs>
+<rect x="300" y="10" width="40" height="420" rx="6" style="fill:var(--grid);stroke:var(--line)"/>
+<text x="150" y="30" class="t t-b" text-anchor="middle">El teléfono, que no es tuyo</text>
+<text x="620" y="30" class="t t-b" text-anchor="middle">El servidor, que sí lo es</text>
+<text x="20" y="62" class="t t-b" style="fill:var(--warm)">Versión 2.3.1</text>
+<rect x="40" y="72" width="220" height="140" rx="18" class="caja" style="stroke:var(--warm);stroke-width:1.5"/>
+<text x="150" y="98" class="t t-b" text-anchor="middle">App de la tienda</text>
+<rect x="56" y="110" width="188" height="40" rx="6" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="150" y="126" class="t t-xs" text-anchor="middle">assets/bundle.js</text>
+<text x="150" y="142" class="t t-xs t-mono" text-anchor="middle" style="fill:var(--warm)">pe_live_EJEMPLO_4f7c…</text>
+<circle cx="214" cy="186" r="16" class="caja" style="stroke:var(--warm);stroke-width:2"/><path d="M226 198L240 212" class="ln" style="stroke:var(--warm);stroke-width:3"/>
+<text x="120" y="182" class="t t-xs" text-anchor="middle">quien descarga</text><text x="120" y="196" class="t t-xs" text-anchor="middle">el paquete la lee</text>
+<rect x="640" y="100" width="220" height="80" rx="8" class="caja"/>
+<text x="750" y="132" class="t t-b" text-anchor="middle">Pasarela Ejemplo</text>
+<text x="750" y="152" class="t t-xs t-mono" text-anchor="middle">/v1/cobros</text>
+<text x="470" y="132" class="t t-s" text-anchor="middle" style="fill:var(--warm)">cobra directo con la clave</text>
+<path d="M20 232H880" class="ln ln-d"/>
+<text x="20" y="262" class="t t-b" style="fill:var(--good)">Versión 2.4.0</text>
+<rect x="40" y="272" width="220" height="150" rx="18" class="caja" style="stroke:var(--good);stroke-width:1.5"/>
+<text x="150" y="298" class="t t-b" text-anchor="middle">App de la tienda</text>
+<text x="150" y="320" class="t t-xs t-mono" text-anchor="middle">client_id: tienda-movil</text>
+<text x="150" y="335" class="t t-xs t-m" text-anchor="middle">(público, no es secreto)</text>
+<rect x="56" y="348" width="188" height="56" rx="6" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="150" y="368" class="t t-xs t-b" text-anchor="middle">token de Renata</text>
+<text x="150" y="384" class="t t-xs" text-anchor="middle">en el Keychain o el Keystore</text>
+<rect x="400" y="290" width="200" height="120" rx="8" class="c-apl"/>
+<text x="500" y="316" class="t t-b k-apl" text-anchor="middle">API de pedidos</text>
+<rect x="414" y="330" width="172" height="60" rx="6" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="500" y="350" class="t t-xs t-b" text-anchor="middle">gestor de secretos</text>
+<text x="500" y="366" class="t t-xs" text-anchor="middle">clave nueva de la</text>
+<text x="500" y="380" class="t t-xs" text-anchor="middle">pasarela (rotada)</text>
+<text x="330" y="282" class="t t-xs t-mono" text-anchor="middle">POST /api/v1/</text>
+<text x="330" y="296" class="t t-xs t-mono" text-anchor="middle">pedidos/60234/pagos</text>
+<rect x="680" y="310" width="180" height="80" rx="8" class="caja"/>
+<text x="770" y="342" class="t t-b" text-anchor="middle">Pasarela Ejemplo</text>
+<text x="770" y="362" class="t t-xs t-mono" text-anchor="middle">cobro PE-7F3A21</text>
+<text x="450" y="458" class="t t-s t-m" text-anchor="middle">La app pide; el servidor, que guarda la clave, decide y cobra.</text>
+<path d="M260 140H636" class="ln" style="stroke:var(--warm)" marker-end="url(#m9d5-w)"/>
+<path d="M260 350H396" class="ln" style="stroke:var(--good)" marker-end="url(#m9d5-g)"/>
+<path d="M600 350H676" class="ln" style="stroke:var(--good)" marker-end="url(#m9d5-g)"/>
+</svg></div><figcaption><b>El secreto se mueve al servidor.</b> Dos filas. Arriba, la versión 2.3.1: el teléfono con la app, que lleva dentro la clave <code>pe_live_…</code> (en naranja), habla directo con la Pasarela Ejemplo; una lupa sobre el paquete muestra que cualquiera que lo descargue la lee. Abajo, la versión 2.4.0: la app solo lleva el <code>client_id</code> público y el token de Renata en el Keychain o el Keystore; llama a <code>POST /api/v1/pedidos/60234/pagos</code> en la API de pedidos, que guarda la clave nueva de la pasarela en su gestor de secretos y pide el cobro <code>PE-7F3A21</code>. Una franja vertical separa «el teléfono, que no es tuyo» de «el servidor, que sí lo es».</figcaption></figure><div class="prose"><p>Algunas claves sí están hechas para ir en el cliente, como la de un servicio de mapas, que el proveedor restringe al identificador y a la firma de la app. Todo lo demás pasa por el servidor.</p><p>El tráfico cifrado también se puede leer si quien lo mira es el dueño del teléfono: con una herramienta de inspección y su CA instalada en un teléfono de pruebas, el desarrollador ve cada petición de su propia app (el <code>debug-overrides</code> de la Network Security Config existe para eso, solo en compilaciones de depuración). Lo que la app manda, un precio o un <code>clienteId</code>, lo puede cambiar quien controla el teléfono; por eso la API calcula el total a partir de los productos y no confía en el que manda la app.</p></div></section>
+<section><h2>Ofuscación, detección de <i>root</i> y <i>jailbreak</i>, y sus límites</h2><div class="prose"><p>Si el código se puede leer, ¿se puede hacer difícil de leer? Eso es la <b>ofuscación</b> (<i>obfuscation</i>): transformar el código para que siga funcionando igual pero cueste entenderlo. En Android, la herramienta incluida es <b>R8</b>, que al compilar la versión de publicación reduce el código (<i>shrinking</i>), quita lo que no se usa y cambia los nombres de clases y métodos por letras sueltas; se activa con <code>isMinifyEnabled = true</code> en el archivo de Gradle. En iOS, el código Swift se compila a código de máquina, más difícil de leer que el bytecode, y existen herramientas comerciales de ofuscación para ambas plataformas.</p><p>La ofuscación tiene un límite claro: <b>demora, no impide</b>. Una cadena como <code>pe_live_…</code> sigue en el paquete aunque las clases se llamen <code>a</code>, <code>b</code> y <code>c</code>, porque el programa la necesita para mandarla; partirla o codificarla en Base64 solo obliga a mirar la memoria mientras la app corre.</p><p>Algo parecido pasa con la <b>detección de root y de jailbreak</b>: la app revisa señales de un teléfono con los permisos de administrador abiertos (archivos que no deberían existir, apps de administración conocidas, un sistema modificado) y se niega a funcionar o avisa. Es útil como una capa más en apps de banca o de pagos, pero quien tiene el control del teléfono también puede modificar la app para que la revisión siempre diga «todo bien».</p><p>Por eso las plataformas ofrecen algo más fuerte: la <b>atestación</b> (<i>attestation</i>), en la que el sistema, con ayuda del hardware, firma una declaración que <b>el servidor</b> verifica. En Android, la <b>Play Integrity API</b> dice si la app es la original instalada desde Google Play y si el dispositivo pasa las revisiones de integridad; en iOS, <b>App Attest</b> (del marco DeviceCheck) prueba que la petición viene de una copia legítima de la app en un dispositivo Apple real. La diferencia con la detección dentro de la app es dónde se decide: la firma la revisa la API, y la API puede negarse a crear el pedido.</p></div><div class="caso"><b>Un caso real</b><p><b>Una tienda en línea de la región y su cupón infinito.</b> Una tienda lanza un descuento de bienvenida de un solo uso, y la app guarda en sus preferencias «cupón usado» y oculta el botón. Alguien descubre que al borrar los datos de la app el botón vuelve, y la receta circula en un foro. La ofuscación y la detección de root bajan el abuso, pero no lo detienen. Lo detiene una línea en el servidor: el cupón queda atado a la cuenta y la API rechaza el segundo canje con un <code>409</code>. Cada regla de negocio que vive solo en el teléfono es una sugerencia.</p></div></section>
+<section><h2>OWASP MASVS y MASTG (el cifrado y la privacidad están en Protección de datos)</h2><div class="prose"><p>Hasta aquí, el capítulo fue una lista de cuidados. ¿Cómo sabe un equipo si se le olvidó alguno? Para eso existe un estándar. La fundación <b>OWASP</b> (<i>Open Worldwide Application Security Project</i>), la misma del OWASP Top 10 de la web, mantiene el proyecto <b>MAS</b> (<i>Mobile Application Security</i>), con tres piezas:</p><ul><li><b>MASVS</b> (<i>Mobile Application Security Verification Standard</i>, estándar de verificación de seguridad de aplicaciones móviles): <b>qué</b> debe cumplir una app. La versión vigente es la 2.1.0, publicada en enero de 2024. Tiene 24 controles en ocho grupos.</li><li><b>MASTG</b> (<i>Mobile Application Security Testing Guide</i>, guía de pruebas de seguridad de aplicaciones móviles): <b>cómo</b> comprobar cada control, con pruebas para Android y para iOS, técnicas, herramientas y demostraciones.</li><li><b>MASWE</b> (<i>Mobile Application Security Weakness Enumeration</i>): el catálogo de <b>debilidades</b> concretas que une a los dos, por ejemplo «MASWE-0028: fijación de identidad insegura».</li></ul><p>Los ocho grupos de MASVS ordenan todo lo que vio el capítulo:</p><div class="tbl"><table><thead><tr><th>Grupo</th><th>De qué trata</th><th>Dónde aparece en el capítulo</th></tr></thead><tbody><tr><td>MASVS-STORAGE</td><td>Los datos sensibles guardados en el teléfono</td><td>Keychain y Keystore, las fugas laterales</td></tr><tr><td>MASVS-CRYPTO</td><td>El uso correcto de la criptografía</td><td>Claves que no salen del hardware (el cifrado, en Protección de datos)</td></tr><tr><td>MASVS-AUTH</td><td>La autenticación y la autorización</td><td>OAuth con PKCE, la biometría atada a una clave</td></tr><tr><td>MASVS-NETWORK</td><td>Las comunicaciones seguras</td><td>TLS, el pinning y su rotación</td></tr><tr><td>MASVS-PLATFORM</td><td>La relación con el sistema y con otras apps</td><td>El esquema de regreso que otra app puede registrar</td></tr><tr><td>MASVS-CODE</td><td>El código, sus dependencias y su actualización</td><td>El secreto en el paquete, la versión mínima del capítulo 10</td></tr><tr><td>MASVS-RESILIENCE</td><td>La resistencia a la ingeniería inversa y a la manipulación</td><td>Ofuscación, root, jailbreak y atestación</td></tr><tr><td>MASVS-PRIVACY</td><td>La privacidad del usuario</td><td>Pedir solo lo necesario (la privacidad, en Protección de datos)</td></tr></tbody></table></div></div><figure class="fig fig-esquema" id="09-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 500" style="min-width:720px" role="img" aria-label="MASVS, MASTG y MASWE: qué, cómo y qué falla. A la izquierda, los ocho grupos de MASVS 2.1.0 apilados: STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE, RESILIENCE y PRIVACY. En el centro, una flecha hacia MASWE, con un ejemplo resaltado: MASWE-0028, fijación de identidad insegura, que cuelga de NETWORK. A la derecha, MASTG con las pruebas que comprueban cada debilidad, separadas en Android e iOS. Abajo, la línea que recorre el equipo de Tienda Ejemplo antes de publicar: elegir los controles que aplican, correr las pruebas de MASTG sobre la app propia y anotar lo que queda pendiente.">
+<defs>
+<marker id="m9d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="130" y="28" class="t t-b" text-anchor="middle">MASVS 2.1.0 · qué</text>
+<text x="130" y="44" class="t t-xs t-m" text-anchor="middle">8 grupos, 24 controles</text>
+<rect x="40" y="56" width="180" height="32" rx="5" class="caja"/><text x="130" y="77" class="t t-s t-mono" text-anchor="middle">STORAGE</text>
+<rect x="40" y="94" width="180" height="32" rx="5" class="caja"/><text x="130" y="115" class="t t-s t-mono" text-anchor="middle">CRYPTO</text>
+<rect x="40" y="132" width="180" height="32" rx="5" class="caja"/><text x="130" y="153" class="t t-s t-mono" text-anchor="middle">AUTH</text>
+<rect x="40" y="170" width="180" height="32" rx="5" class="c-apl" style="stroke-width:2"/><text x="130" y="191" class="t t-s t-mono t-b k-apl" text-anchor="middle">NETWORK</text>
+<rect x="40" y="208" width="180" height="32" rx="5" class="caja"/><text x="130" y="229" class="t t-s t-mono" text-anchor="middle">PLATFORM</text>
+<rect x="40" y="246" width="180" height="32" rx="5" class="caja"/><text x="130" y="267" class="t t-s t-mono" text-anchor="middle">CODE</text>
+<rect x="40" y="284" width="180" height="32" rx="5" class="caja"/><text x="130" y="305" class="t t-s t-mono" text-anchor="middle">RESILIENCE</text>
+<rect x="40" y="322" width="180" height="32" rx="5" class="caja"/><text x="130" y="343" class="t t-s t-mono" text-anchor="middle">PRIVACY</text>
+<text x="450" y="28" class="t t-b" text-anchor="middle">MASWE · qué falla</text>
+<text x="450" y="44" class="t t-xs t-m" text-anchor="middle">debilidades concretas</text>
+<rect x="330" y="140" width="240" height="96" rx="8" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5"/>
+<text x="450" y="166" class="t t-b t-mono" text-anchor="middle" style="fill:var(--warm)">MASWE-0028</text>
+<text x="450" y="186" class="t t-s" text-anchor="middle">Insecure Identity Pinning</text>
+<text x="450" y="204" class="t t-xs" text-anchor="middle">fijación de identidad insegura:</text>
+<text x="450" y="219" class="t t-xs" text-anchor="middle">sin pines, o sin pin de respaldo</text>
+<rect x="330" y="62" width="240" height="56" rx="8" class="caja"/><text x="450" y="86" class="t t-s t-m" text-anchor="middle">cada grupo tiene las suyas</text><text x="450" y="104" class="t t-xs t-m" text-anchor="middle">(un ejemplo por grupo)</text>
+<text x="770" y="28" class="t t-b" text-anchor="middle">MASTG · cómo</text>
+<text x="770" y="44" class="t t-xs t-m" text-anchor="middle">pruebas y técnicas</text>
+<rect x="680" y="62" width="180" height="120" rx="8" class="c-tra"/>
+<text x="770" y="86" class="t t-b k-tra" text-anchor="middle">Android</text>
+<text x="770" y="108" class="t t-xs" text-anchor="middle">revisar la Network</text>
+<text x="770" y="122" class="t t-xs" text-anchor="middle">Security Config;</text>
+<text x="770" y="140" class="t t-xs" text-anchor="middle">probar con un proxy</text>
+<text x="770" y="154" class="t t-xs" text-anchor="middle">en el emulador propio</text>
+<rect x="680" y="196" width="180" height="120" rx="8" class="c-tra"/>
+<text x="770" y="220" class="t t-b k-tra" text-anchor="middle">iOS</text>
+<text x="770" y="242" class="t t-xs" text-anchor="middle">revisar NSPinnedDomains</text>
+<text x="770" y="256" class="t t-xs" text-anchor="middle">en el Info.plist;</text>
+<text x="770" y="274" class="t t-xs" text-anchor="middle">probar con un proxy</text>
+<text x="770" y="288" class="t t-xs" text-anchor="middle">en el simulador propio</text>
+<rect x="40" y="390" width="820" height="96" rx="10" class="d-sis"/>
+<text x="450" y="412" class="t t-s t-b" text-anchor="middle">Antes de publicar, el equipo de Tienda Ejemplo</text>
+<rect x="70" y="424" width="220" height="46" rx="6" class="caja"/><text x="180" y="444" class="t t-s t-b" text-anchor="middle">1 · Elige los controles</text><text x="180" y="460" class="t t-xs t-m" text-anchor="middle">que aplican a su app</text>
+<rect x="340" y="424" width="220" height="46" rx="6" class="caja"/><text x="450" y="444" class="t t-s t-b" text-anchor="middle">2 · Corre las pruebas</text><text x="450" y="460" class="t t-xs t-m" text-anchor="middle">de MASTG sobre la app propia</text>
+<rect x="610" y="424" width="220" height="46" rx="6" class="caja"/><text x="720" y="444" class="t t-s t-b" text-anchor="middle">3 · Anota lo pendiente</text><text x="720" y="460" class="t t-xs t-m" text-anchor="middle">con fecha y responsable</text>
+<path d="M220 186H326" class="ln s-apl" marker-end="url(#m9d6-a)"/>
+<path d="M570 188H676" class="ln" marker-end="url(#m9d6-a)"/>
+<path d="M290 447H336" class="ln" marker-end="url(#m9d6-a)"/>
+<path d="M560 447H606" class="ln" marker-end="url(#m9d6-a)"/>
+</svg></div><figcaption><b>MASVS, MASTG y MASWE: qué, cómo y qué falla.</b> A la izquierda, los ocho grupos de MASVS 2.1.0 como ocho bloques apilados, de STORAGE a PRIVACY. En el centro, una flecha hacia MASWE, con un ejemplo por grupo resaltado: MASWE-0028, «fijación de identidad insegura», colgando de NETWORK. A la derecha, MASTG con las pruebas que comprueban cada debilidad, separadas en Android e iOS. Abajo, la línea que recorre el equipo de Tienda Ejemplo antes de publicar: elegir los controles que aplican, correr las pruebas de MASTG sobre la app propia y anotar lo que queda pendiente.</figcaption></figure><div class="prose"><p>MASVS no exige cumplir los 24 controles en todas las apps. El proyecto recomienda partir de un <b>modelo de amenazas</b> (<i>threat model</i>) y, cuando no se puede hacer uno a medida, ofrece cuatro <b>perfiles de prueba</b> (<i>testing profiles</i>) de base: L1 y L2 para la seguridad, R para la resistencia y P para la privacidad, para que cada equipo elija según el riesgo. Un juego sin cuentas y una app de banca no necesitan lo mismo. La app de Tienda Ejemplo maneja cuentas y pagos, así que Esteban toma los grupos STORAGE, AUTH, NETWORK, PLATFORM y CODE como obligatorios, y de RESILIENCE adopta la atestación en la creación de pedidos y la ofuscación de R8.</p><p>Las técnicas de MASTG sirven para revisar <b>tu propia app</b>, en tu entorno de pruebas; probar las de otros sin permiso no es una práctica de este curso. Los ataques en sí, con sus herramientas, son tema de <a href="https://aaramirez.github.io/seguridad-informatica/temario.html" target="_blank" rel="noopener">Seguridad informática</a>; el cifrado y el tratamiento de los datos personales, de <a href="https://aaramirez.github.io/proteccion-de-datos/temario.html" target="_blank" rel="noopener">Protección de datos</a>.</p></div><div class="ml"><b>En la práctica</b><p><b>La revisión de seguridad antes de cada versión.</b> En el equipo de Tienda Ejemplo son tres pasos. En la integración continua, el buscador de secretos revisa el paquete compilado y detiene la publicación si encuentra algo. Antes de enviar a la tienda, Esteban recorre los controles de MASVS que eligió el equipo. Y dos veces al año, alguien de fuera prueba la app con las guías de MASTG, contra el entorno de pruebas y nunca contra producción. Lo que se encuentra se vuelve una prueba automática.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>No confiar en el dispositivo: los secretos y las reglas viven en el servidor.</b> El teléfono de Renata puede perderse, conectarse a una red con un intermediario o caer en manos de alguien con root, y el paquete de la app lo descarga cualquiera. Por eso los tokens van al Keychain o al Keystore, que guardan con ayuda del hardware, y no a las preferencias. La app inicia sesión con OAuth y PKCE en el navegador del sistema: nunca ve la clave, y un código interceptado no sirve sin el verificador, como prueba el vector de <a href="https://www.rfc-editor.org/rfc/rfc7636" target="_blank" rel="noopener">RFC 7636</a>. La biometría desbloquea un token guardado, no reemplaza al servidor. El pinning fija la clave pública que se espera y frena a un intermediario con un certificado válido, pero sin un pin de respaldo una rotación deja la app sin conexión. Ningún secreto sobrevive dentro del paquete: minificar u ofuscar demora, no esconde; lo que se encontró se mueve al servidor y se rota. La detección de root es una capa más, y la atestación funciona porque la decide la API. MASVS 2.1.0 ordena todo en ocho grupos, MASTG dice cómo probarlo en la app propia. En el capítulo siguiente, la versión 2.4.0, ya sin secretos, pasa por las pruebas y llega a la tienda.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué una app no puede usar un <code>client_secret</code> en el flujo de OAuth?</summary><p>Porque es un cliente público: el secreto viajaría dentro del paquete, y cualquiera que descargue la app lo puede leer. Por eso usa PKCE, que reemplaza el secreto fijo por un verificador de un solo uso que se genera en cada inicio de sesión.</p></details><details><summary>Una app intrusa recibe el código de autorización de Renata. ¿Por qué no puede canjearlo?</summary><p>Porque el servidor exige el <code>code_verifier</code> cuyo SHA-256 es el reto que recibió en <code>/authorize</code>, y ese verificador nunca salió de la app legítima: por la URL solo viajó el reto.</p></details><details><summary>¿Qué diferencia hay entre guardar el token en <code>SharedPreferences</code> y guardarlo cifrado con una clave del Android Keystore?</summary><p>Las preferencias son texto en un archivo de la app, que se lee con un respaldo o con root. Con el Keystore, el token queda cifrado con una clave que no sale del hardware; sin ella, el archivo no sirve.</p></details><details><summary>¿Por qué la documentación de Android pide incluir siempre un pin de respaldo?</summary><p>Porque si el servidor cambia de clave o de autoridad y la app no tiene ese pin, rechaza todas las conexiones, y la única salida es publicar una versión nueva, que tarda en llegar a todos.</p></details><details><summary>Esteban minifica y ofusca el código de la 2.3.1. ¿Queda protegida la clave de la pasarela?</summary><p>No. La cadena sigue en el paquete porque el programa la necesita para mandarla; el buscador la encuentra igual. La ofuscación demora la lectura del código, no esconde los datos. La clave tiene que salir del paquete y rotarse.</p></details><details><summary>¿Qué tiene la atestación que no tiene la detección de root hecha por la app?</summary><p>Que decide el servidor, con una firma que produce el sistema con ayuda del hardware; la detección dentro de la app la desactiva quien controla el teléfono.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es el Secure Enclave del iPhone y en qué se diferencia del chip StrongBox de Android?<small>Pista: busca «Apple Platform Security Secure Enclave» y «Android StrongBox Keymaster».</small></li><li>¿Cómo funcionan los enlaces universales de iOS y los App Links de Android, y por qué son una dirección de regreso más segura que un esquema propio?<small>Pista: busca «apple-app-site-association» y «Digital Asset Links assetlinks.json».</small></li><li>¿Qué son las llaves de acceso (<i>passkeys</i>) y cómo cambian el inicio de sesión en las apps?<small>Pista: busca «WebAuthn passkeys FIDO Alliance».</small></li><li>¿Cómo funcionan los registros de transparencia de certificados y quién los vigila?<small>Pista: busca «Certificate Transparency <a href="https://www.rfc-editor.org/rfc/rfc6962" target="_blank" rel="noopener">RFC 6962</a>» y «crt.sh».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://mas.owasp.org/MASVS/" target="_blank" rel="noopener">OWASP MASVS <small>el estándar con sus ocho grupos y 24 controles, en inglés</small></a><a class="vid" href="https://mas.owasp.org/MASTG/" target="_blank" rel="noopener">OWASP MASTG <small>la guía de pruebas para Android e iOS, en inglés</small></a><a class="vid" href="https://datatracker.ietf.org/doc/html/rfc7636" target="_blank" rel="noopener">RFC 7636: Proof Key for Code Exchange <small>PKCE, con el vector de prueba del apéndice B, en inglés</small></a><a class="vid" href="https://datatracker.ietf.org/doc/html/rfc8252" target="_blank" rel="noopener">RFC 8252: OAuth 2.0 for Native Apps <small>por qué una app inicia sesión en el navegador del sistema, en inglés</small></a><a class="vid" href="https://developer.android.com/privacy-and-security/security-config" target="_blank" rel="noopener">Network security configuration <small>la configuración de red de Android, con el pinning y sus advertencias, en inglés</small></a><a class="vid" href="https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nspinneddomains" target="_blank" rel="noopener">NSPinnedDomains <small>el pinning declarado en el Info.plist de iOS, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="09-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const PIN={actual:'pm3dyK2B…8PE=',respaldo:'ft6e0RdV…+/8=',nueva:'Q1w8zXr0…aZk=',espia:'Lm4tYo2u…eS0='};
+  let pedidos=0;
+  function evaluar(){
+    const red=$('#m9b-red').value, ca=$('#m9b-ca').value, api=+$('#m9b-api').value, pin=$('#m9b-pin').value, rot=$('#m9b-rot').value;
+    $('#m9b-ca').disabled=(red==='casa');
+    const pines=pin==='no'?[]:pin==='uno'?['actual']:['actual','respaldo'];
+    let quien, clave, emisor, cadenaOk, motivoCadena;
+    if(red==='casa'){
+      quien='el servidor de la tienda'; clave=rot; emisor='una CA pública del sistema'; cadenaOk=true;
+      motivoCadena='firmado por una CA que el sistema trae de fábrica';
+    } else {
+      quien='el intermediario, haciéndose pasar por www.tienda.ejemplo.com'; clave='espia';
+      if(ca==='nadie'){emisor='la CA propia del intermediario'; cadenaOk=false; motivoCadena='su CA no está en el teléfono: la cadena no termina en una autoridad de confianza';}
+      else if(ca==='usuario'){emisor='la CA del intermediario, instalada por el usuario'; cadenaOk=(api<=23);
+        motivoCadena=api<=23?'la app apunta a API 23 o menos y por eso también confía en las CA del usuario':'desde Android 7 (API 24), la app confía solo en las CA del sistema, no en las del usuario';}
+      else {emisor='una CA pública que lo emitió por error'; cadenaOk=true; motivoCadena='lo firmó una CA que el sistema trae de fábrica: para TLS es válido';}
+    }
+    const pinOk=!pines.length || pines.includes(clave);
+    const conecta=cadenaOk && pinOk;
+    return {red,ca,api,pin,rot,pines,quien,clave,emisor,cadenaOk,motivoCadena,pinOk,conecta};
+  }
+  function pintar(pidio){
+    const r=evaluar();
+    $('#m9b-wifi').textContent=r.red==='casa'?'Wi-Fi casa':'Wi-Fi café';
+    $('#m9b-p1').className='m9b-paso';
+    $('#m9b-p1').innerHTML='① Responde '+r.quien+' con un certificado de <b>'+r.emisor+'</b>. Huella de su clave: <code>'+PIN[r.clave]+'</code>';
+    $('#m9b-p2').className='m9b-paso '+(r.cadenaOk?'si':'no');
+    $('#m9b-p2').innerHTML='② Validación normal de TLS: '+(r.cadenaOk?'<b>válida</b>':'<b>no válida</b>')+', '+r.motivoCadena+'.';
+    $('#m9b-p3').className='m9b-paso '+(!r.cadenaOk?'':(r.pinOk?'si':'no'));
+    $('#m9b-p3').innerHTML='③ Pinning: '+(!r.pines.length?'la app no fija ninguna clave, así que no revisa nada más.':(!r.cadenaOk?'no llega a revisarse: ya falló el paso ②.':'la app espera <code>'+r.pines.map(p=>PIN[p]).join('</code> o <code>')+'</code>: '+(r.pinOk?'<b>coincide</b>.':'<b>no coincide</b>.')));
+    const app=$('#m9b-app'), espia=$('#m9b-espia');
+    if(!pidio){ app.innerHTML='<b>Mis pedidos</b><span>Toca «Pedir el pedido 59521».</span>'; espia.className='m9b-espia vacio'; espia.textContent='(todavía nada)'; $('#m9b-out').innerHTML='Elige la red, el certificado del intermediario y la configuración de la app, y pide el pedido.'; return; }
+    const intermediario=r.red==='cafe';
+    if(r.conecta){
+      app.innerHTML='<b>Pedido 59521</b><span class="m9b-ok">Entregado</span><span>1 × Reloj de pared modelo C</span><span>2 × Parlante modelo D</span><span><b>173,70 USD</b></span>';
+    } else {
+      app.innerHTML='<b>Pedido 59521</b><span class="m9b-mal">No se pudo conectar de forma segura.</span><span>Revisa tu red e inténtalo de nuevo.</span>';
+    }
+    let txt;
+    if(intermediario && r.conecta){
+      espia.className='m9b-espia';
+      espia.textContent='GET /api/v1/pedidos/59521\nAuthorization: Bearer eyJhbGciOiJIUzI1NiIs… (el token de Renata)\n← 200 {"data":{"pedidoId":59521,"estado":"entregado",…}}';
+      txt='<span class="warn">El intermediario leyó todo, también el token de Renata, y con él puede pedir sus datos hasta que venza.</span> La cadena era válida ('+r.motivoCadena+') y la app '+(r.pines.length?'tenía pines, pero…':'no fija ninguna clave.')+(r.ca==='publica'?' Este es justo el caso que resuelve el pinning: pon uno o dos pines y vuelve a pedir.':' Cambia «La app apunta a» a API 24 o más nuevo, que es lo de fábrica hoy.');
+    } else if(intermediario){
+      espia.className='m9b-espia vacio';
+      espia.textContent='ClientHello hacia www.tienda.ejemplo.com… la app cerró la conexión. No vio ni una petición.';
+      txt='<span class="ok">La app cortó la conexión y el intermediario no vio nada.</span> '+(!r.cadenaOk?'Bastó la validación normal de TLS: '+r.motivoCadena+'.':'La cadena era válida, pero la huella de la clave del intermediario no está entre los pines: el pinning frenó un certificado legítimo en apariencia.');
+    } else if(r.conecta){
+      espia.className='m9b-espia vacio'; espia.textContent='(no hay intermediario en esta red)';
+      txt='<span class="ok">Conexión normal con la tienda.</span> '+(r.rot==='respaldo'&&r.pines.length===2?'La tienda rotó a la clave de respaldo y la app siguió funcionando porque la tenía anotada. ':'')+(r.rot==='nueva'&&!r.pines.length?'Sin pinning, cualquier rotación pasa sin problemas; a cambio, no frena un certificado emitido por error. ':'');
+    } else {
+      espia.className='m9b-espia vacio'; espia.textContent='(no hay intermediario en esta red)';
+      txt='<span class="warn">La app dejó de funcionar para todos sus usuarios, sin ningún ataque.</span> La tienda rotó su certificado a una clave que la app no tiene anotada ('+(r.rot==='respaldo'?'faltaba el pin de respaldo':'una clave nueva sin pin')+'). La única salida es publicar otra versión con el pin nuevo, y tarda días en llegar a todos. Por eso Android pide incluir siempre un pin de respaldo.';
+    }
+    $('#m9b-out').innerHTML='<b>Pedido '+(++pedidos)+':</b> '+txt;
+  }
+  raiz.querySelectorAll('select').forEach(s=>s.addEventListener('change',()=>pintar(false)));
+  $('#m9b-pedir').addEventListener('click',()=>pintar(true));
+  pintar(false);
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="09-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  const CLAVE='pe_live_EJEMPLO_4f7c2a9be1d84c3a90f6b2e7d5a1c8f3';
+  const FIRMA='secreto-de-ejemplo-no-usar-en-produccion';
+  const SECRETOS=[CLAVE,FIRMA];
+  const textos='{"titulo_catalogo":"Catálogo","boton_agregar":"Agregar al carrito","titulo_pedidos":"Mis pedidos","ayuda_clave":"¿Olvidaste tu clave? Te enviamos un enlace a tu correo.","aviso_push":"Tu pedido 59521 salió","error_red":"Sin conexión. Guardamos tu carrito y lo enviamos al volver la señal."}';
+  const PAQ={
+    '231':{
+      'manifiesto.json':'{\n  "paquete": "com.ejemplo.tienda",\n  "nombre": "Tienda Ejemplo",\n  "versionName": "2.3.1",\n  "versionCode": 231,\n  "archivos": ["assets/bundle.js", "assets/config.json", "res/textos.json"]\n}',
+      'assets/bundle.js':'!function(){"use strict";var e={},t="https://www.tienda.ejemplo.com/api/v1";function n(e){return e.toFixed(2).replace(".",",")+" USD"}function r(e,r){return fetch(t+e,r).then(function(e){return e.json()})}var a={m:"tarjeta",k:"'+CLAVE+'",u:"https://pasarela.ejemplo.com/v1/cobros"};function o(e,t){return fetch(a.u,{method:"POST",headers:{Authorization:"Bearer "+a.k,"Content-Type":"application/json"},body:JSON.stringify({monto:e,moneda:"USD",referencia:t})}).then(function(e){return e.json()})}function i(t){return(e[t.productoId]||0)+t.cantidad}e.agregar=function(t){e[t.productoId]=i(t)},e.total=function(e){return e.reduce(function(e,t){return e+Math.round(100*t.precio)*t.cantidad},0)/100},e.pedidos=function(){return r("/pedidos?clienteId=1042")},e.pagar=function(t,r){return o(t,r)},e.formato=n,window.__tienda=e}();',
+      'assets/config.json':'{"entorno":"produccion","apiBase":"https://www.tienda.ejemplo.com/api/v1","auth":{"clientId":"tienda-movil","redirectUri":"com.ejemplo.tienda:/oauth/callback","firmaTokens":"'+FIRMA+'"},"enlaces":{"esquema":"tiendaejemplo","dominio":"www.tienda.ejemplo.com"},"funciones":{"pagoEnApp":true,"biometria":false}}',
+      'res/textos.json':textos
+    },
+    '240':{
+      'manifiesto.json':'{\n  "paquete": "com.ejemplo.tienda",\n  "nombre": "Tienda Ejemplo",\n  "versionName": "2.4.0",\n  "versionCode": 240,\n  "archivos": ["assets/bundle.js", "assets/config.json", "res/textos.json"]\n}',
+      'assets/bundle.js':'!function(){"use strict";var e={},t="https://www.tienda.ejemplo.com/api/v1";function n(e){return e.toFixed(2).replace(".",",")+" USD"}function r(e,r){return fetch(t+e,r).then(function(e){return e.json()})}function o(e,n,a){return r("/pedidos/"+e+"/pagos",{method:"POST",headers:{Authorization:"Bearer "+a,"Idempotency-Key":crypto.randomUUID(),"Content-Type":"application/json"},body:JSON.stringify({metodo:n})})}function i(t){return(e[t.productoId]||0)+t.cantidad}e.agregar=function(t){e[t.productoId]=i(t)},e.total=function(e){return e.reduce(function(e,t){return e+Math.round(100*t.precio)*t.cantidad},0)/100},e.pedidos=function(){return r("/pedidos?clienteId=1042")},e.pagar=function(t,r,a){return o(t,r,a)},e.formato=n,window.__tienda=e}();',
+      'assets/config.json':'{"entorno":"produccion","apiBase":"https://www.tienda.ejemplo.com/api/v1","auth":{"clientId":"tienda-movil","redirectUri":"com.ejemplo.tienda:/oauth/callback"},"enlaces":{"esquema":"tiendaejemplo","dominio":"www.tienda.ejemplo.com"},"funciones":{"pagoEnApp":true,"biometria":true}}',
+      'res/textos.json':textos.replace('"aviso_push"','"biometria":"Entra con tu huella o tu cara","aviso_push"')
+    }
+  };
+  let ver='231', archivo='assets/bundle.js', consulta='', decisiones={};
+  function entropia(s){const c={};for(const x of s)c[x]=(c[x]||0)+1;let h=0;for(const k in c){const p=c[k]/s.length;h-=p*Math.log2(p);}return h;}
+  function posicion(t,i){const a=t.slice(0,i).split('\n');return [a.length,a[a.length-1].length+1];}
+  function buscar(){
+    const res=[]; if(!consulta) return res;
+    for(const [nombre,t] of Object.entries(PAQ[ver])){
+      if(consulta==='#azar'){
+        const re=/["']([A-Za-z0-9+/=_\-]{24,})["']/g; let m;
+        while((m=re.exec(t))){const v=m[1]; if(entropia(v)>4&&/\d/.test(v)&&/[a-z]/i.test(v)) res.push({nombre,i:m.index+1,largo:v.length,valor:v});}
+      } else {
+        const q=consulta.toLowerCase(), tl=t.toLowerCase(); let i=tl.indexOf(q);
+        while(i>=0 && res.length<30){
+          // el valor de contexto: la cadena entre comillas que contiene la coincidencia
+          const ini=t.lastIndexOf('"',i), fin=t.indexOf('"',i+q.length);
+          const valor=(ini>=0&&fin>i)?t.slice(ini+1,fin):t.slice(i,i+q.length);
+          res.push({nombre,i,largo:q.length,valor});
+          i=tl.indexOf(q,i+q.length);
+        }
+      }
+    }
+    return res;
+  }
+  const esSecreto=v=>SECRETOS.some(s=>v.includes(s));
+  const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
+  function pintarArchivos(){
+    $('#m9a-arch').innerHTML=Object.keys(PAQ[ver]).map(n=>'<button type="button" data-a="'+n+'" aria-pressed="'+(n===archivo)+'">'+n+'</button>').join('');
+  }
+  function pintarVisor(hall){
+    const t=PAQ[ver][archivo];
+    const marcas=hall.filter(h=>h.nombre===archivo).sort((a,b)=>a.i-b.i);
+    let html='',p=0;
+    for(const h of marcas){ if(h.i<p) continue; html+=esc(t.slice(p,h.i))+'<mark>'+esc(t.slice(h.i,h.i+h.largo))+'</mark>'; p=h.i+h.largo; }
+    html+=esc(t.slice(p));
+    $('#m9a-visor').innerHTML=html;
+    $('#m9a-cab').textContent=archivo+' · '+t.length+' caracteres'+(archivo.endsWith('bundle.js')?' · minificado en una sola línea':'');
+  }
+  function pintar(){
+    const hall=buscar();
+    pintarArchivos(); pintarVisor(hall);
+    $('#m9a-hall').innerHTML=hall.map((h,k)=>{
+      const [l,c]=posicion(PAQ[ver][h.nombre],h.i);
+      const d=decisiones[ver+h.valor]; const sec=esSecreto(h.valor);
+      const cls=d?(d===(sec?'s':'p')?' class="m9a-bien"':' class="m9a-mal"'):'';
+      return '<li'+cls+'><span>'+h.nombre+' · línea '+l+', columna '+c+'</span><code>'+esc(h.valor.length>60?h.valor.slice(0,60)+'…':h.valor)+'</code><span class="m9a-dec" role="group" aria-label="¿Qué es?"><button type="button" data-k="'+k+'" data-d="s" aria-pressed="'+(d==='s')+'">es un secreto</button><button type="button" data-k="'+k+'" data-d="p" aria-pressed="'+(d==='p')+'">es público</button><button type="button" data-k="'+k+'" data-ir="'+h.nombre+'">ver en el archivo</button></span></li>';
+    }).join('');
+    raiz._hall=hall;
+    // la lectura
+    const todos=Object.entries(PAQ[ver]).flatMap(([n,t])=>SECRETOS.filter(s=>t.includes(s)).map(s=>s));
+    const vistos=new Set(Object.keys(decisiones).filter(k=>k.startsWith(ver)&&decisiones[k]==='s').map(k=>k.slice(3)).filter(esSecreto).map(v=>SECRETOS.find(s=>v.includes(s))));
+    const malos=Object.keys(decisiones).filter(k=>k.startsWith(ver)).filter(k=>decisiones[k]!==(esSecreto(k.slice(3))?'s':'p')).length;
+    let txt='<b>Versión '+(ver==='231'?'2.3.1':'2.4.0')+':</b> ';
+    if(!consulta) txt+='elige una búsqueda. ';
+    else txt+=hall.length+' coincidencias de «'+(consulta==='#azar'?'cadenas al azar (más de 4 bits por carácter)':esc(consulta))+'». ';
+    if(todos.length){
+      txt+='El paquete trae <b>'+todos.length+' secretos</b>; marcaste bien '+vistos.size+'. ';
+      if(vistos.size===todos.length) txt+='<span class="warn">Los dos están a la vista de cualquiera que descargue la app: la clave de la Pasarela Ejemplo permite cobrar a su nombre y el secreto de firma permite fabricar tokens que la API acepta. Minificar no los escondió. Cambia a la 2.4.0 y busca otra vez.</span>';
+    } else {
+      txt+='<span class="ok">Ningún secreto en el paquete: la app solo lleva datos públicos (la URL de la API y el client_id) y paga con POST /pedidos/{id}/pagos; la clave nueva de la pasarela vive en el servidor.</span> Ojo: la clave vieja quedó en los teléfonos con la 2.3.1, así que hay que anularla.';
+    }
+    if(malos) txt+=' <span class="warn">'+malos+' marca'+(malos>1?'s':'')+' en naranja no coincide'+(malos>1?'n':'')+': la URL de la API, el client_id «tienda-movil» y el texto «¿Olvidaste tu clave?» son públicos.</span>';
+    $('#m9a-out').innerHTML=txt;
+  }
+  $('#m9a-ver').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; ver=b.dataset.v; raiz.querySelectorAll('#m9a-ver button').forEach(x=>x.setAttribute('aria-pressed',x===b)); pintar();});
+  $('#m9a-arch').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; archivo=b.dataset.a; pintar();});
+  $('#m9a-pre').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; consulta=b.dataset.q; $('#m9a-q').value=consulta==='#azar'?'':consulta; raiz.querySelectorAll('#m9a-pre button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    const h=buscar(); if(h.length) archivo=h[0].nombre; pintar();});
+  $('#m9a-q').addEventListener('input',()=>{consulta=$('#m9a-q').value.trim(); raiz.querySelectorAll('#m9a-pre button').forEach(x=>x.setAttribute('aria-pressed','false')); const h=buscar(); if(h.length) archivo=h[0].nombre; pintar();});
+  $('#m9a-hall').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; const h=raiz._hall[+b.dataset.k]; if(!h) return;
+    if(b.dataset.ir){archivo=b.dataset.ir; pintar(); return;}
+    decisiones[ver+h.valor]=b.dataset.d; pintar();});
+  pintar();
+})();
+</script>
+</body>
+</html>

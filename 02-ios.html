@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>iOS nativo · Aplicaciones móviles · Aplicaciones móviles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se construye una app para el teléfono: nativa, multiplataforma, híbrida o PWA, con su ciclo de vida, sus datos sin conexión, sus patrones de arquitectura, su seguridad y el camino hasta la tienda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="ios">
+<header class="topbar"><a class="brand" href="index.html">Aplicaciones <b>móviles</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 02 DE 11</span><h1>iOS nativo: Swift y SwiftUI</h1><p class="lede">Esteban Arango tiene que escribir la pantalla principal de la app de Tienda Ejemplo para el iPhone de Renata Ortiz: el catálogo y el detalle de su pedido 59521. Este capítulo da lo justo de Swift para leer y escribir esa pantalla (constantes, opcionales, structs, clases, protocolos y async/await), la arma en SwiftUI como una función del estado, la conecta a la API de pedidos con URLSession y muestra qué herramientas de Apple hacen falta, cuánto cuestan y qué vas a encontrar escrito en UIKit.</p></header>
+<section><h2>Xcode, el simulador y la cuenta de desarrollador</h2><div class="prose"><p>Esteban Arango ya tiene la API de pedidos que hizo Diego Paz en <a href="https://aaramirez.github.io/backend/14-lineamientos.html" target="_blank" rel="noopener">Backend y APIs</a> y el panel web de Olga Montoya en <a href="https://aaramirez.github.io/frontend/05-consumir-apis.html" target="_blank" rel="noopener">Frontend</a>. Ahora le toca la app de Tienda Ejemplo para iPhone, la que Renata Ortiz, la clienta 1042 de Quito, abre para ver el catálogo y seguir su pedido 59521. El <a href="01-panorama.html">capítulo 1</a> comparó las cuatro formas de llegar al teléfono; este escribe la misma pantalla del modo nativo de Apple, y el <a href="03-android.html">capítulo 3</a> la escribe para Android.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en un taller de costura que trabaja para una sola marca de ropa. La marca le da las máquinas, los moldes y la etiqueta, y solo cose con esas máquinas, en su propio local. Puedes coser una prenda para ti sin pagar nada, pero para venderla en las tiendas de la marca necesitas un contrato anual, y cada prenda pasa por una inspección antes de llegar al estante. Hacer apps para iPhone se parece mucho: Apple pone las herramientas, el lugar donde corren y la tienda.</p></div><div class="prose"><p>La herramienta es <b>Xcode</b>, el <b>entorno de desarrollo integrado</b> (<i>IDE, integrated development environment</i>) de Apple: editor, compilador, diseñador de pantallas, depurador y el <b>simulador</b> (<i>Simulator</i>), que corre un iPhone virtual dentro de la Mac. Es gratis, pero <b>Xcode solo corre en macOS</b>. No hay versión para Windows ni para Linux, y para compilar una app de iPhone hace falta una Mac. A diciembre de 2026, la versión estable es <b>Xcode 27.2</b>, que trae <b>Swift 6.4</b> y el SDK de iOS 27, y pide <b>macOS Tahoe 26.6 o más nuevo</b>, según la tabla de versiones de Apple.</p><p>El lenguaje, <b>Swift</b>, es otra cosa: Apple lo presentó en 2014 y lo publicó como código abierto el 3 de diciembre de 2015. Hoy hay compiladores oficiales para macOS, Linux y Windows en swift.org, donde la versión vigente es la 6.4.3. Sirven para programas de terminal y servidores, no para apps de iPhone: lo que dibuja la pantalla (SwiftUI y UIKit) solo existe en las plataformas de Apple. Por eso las prácticas de este capítulo corren Swift sin interfaz en el navegador, y la pantalla queda como código para leer y para probar en Xcode si tienes una Mac.</p></div><figure class="fig fig-arquitectura" id="02-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Del código al teléfono: la cadena de Xcode. Todo ocurre en macOS: Xcode 27 pide macOS Tahoe 26.6 o más nuevo. Los archivos .swift entran al compilador de Swift 6.4 con el SDK de iOS 27, que trae SwiftUI y UIKit, y salen como un paquete .app. De ahí parten tres caminos: el simulador en la misma Mac, sin firma ni cuenta; tu propio iPhone, firmado con una cuenta gratuita o Personal Team, con hasta 3 dispositivos y perfiles que vencen a los 7 días; y App Store Connect, con el Apple Developer Program de 99 dólares por año, hacia TestFlight y la App Store, con la revisión de Apple.">
+<defs>
+<marker id="f02d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="10" y="10" width="880" height="340" rx="12" class="caja" style="opacity:.6"/>
+<text x="26" y="32" class="t t-xs t-m">MACOS · XCODE 27 PIDE MACOS TAHOE 26.6 O MÁS NUEVO</text>
+<rect x="30" y="140" width="140" height="70" rx="8" class="c-apl"/>
+<text x="100" y="170" class="t t-s t-b k-apl" text-anchor="middle">Código Swift</text>
+<text x="100" y="190" class="t t-xs t-mono k-apl" text-anchor="middle">archivos .swift</text>
+<path d="M170 175L206 175" class="ln" marker-end="url(#f02d1-a)"/>
+<rect x="210" y="125" width="190" height="100" rx="8" class="caja"/>
+<text x="305" y="152" class="t t-s t-b" text-anchor="middle">Compilador de Swift 6.4</text>
+<text x="305" y="174" class="t t-xs" text-anchor="middle">con el SDK de iOS 27:</text>
+<text x="305" y="192" class="t t-xs" text-anchor="middle">SwiftUI, UIKit, URLSession</text>
+<text x="305" y="212" class="t t-xs t-m" text-anchor="middle">(Xcode 27.2, diciembre de 2026)</text>
+<path d="M400 175L436 175" class="ln" marker-end="url(#f02d1-a)"/>
+<rect x="440" y="140" width="110" height="70" rx="8" class="c-tra"/>
+<text x="495" y="170" class="t t-s t-b k-tra" text-anchor="middle">Paquete</text>
+<text x="495" y="190" class="t t-xs t-mono k-tra" text-anchor="middle">.app</text>
+<path d="M550 165C575 165 575 80 596 80" class="ln" marker-end="url(#f02d1-a)"/>
+<path d="M550 175L596 182" class="ln" marker-end="url(#f02d1-a)"/>
+<path d="M550 185C575 185 575 292 596 292" class="ln" marker-end="url(#f02d1-a)"/>
+<rect x="600" y="48" width="275" height="64" rx="8" class="caja"/>
+<text x="614" y="74" class="t t-s t-b">Simulador, en la misma Mac</text>
+<text x="614" y="96" class="t t-xs t-m">sin firma ni cuenta: para probar y depurar</text>
+<rect x="600" y="140" width="275" height="86" rx="8" class="c-red"/>
+<text x="614" y="164" class="t t-s t-b k-red">Tu iPhone (cuenta gratuita)</text>
+<text x="614" y="184" class="t t-xs k-red">firma del «Personal Team»</text>
+<text x="614" y="200" class="t t-xs k-red">hasta 3 dispositivos y 3 apps por teléfono</text>
+<text x="614" y="216" class="t t-xs k-red">los perfiles vencen a los 7 días</text>
+<rect x="600" y="250" width="275" height="86" rx="8" class="d-sis"/>
+<text x="614" y="274" class="t t-s t-b k-sis">App Store Connect</text>
+<text x="614" y="294" class="t t-xs k-sis">Apple Developer Program: 99 USD por año</text>
+<text x="614" y="310" class="t t-xs k-sis">TestFlight y App Store, con la revisión</text>
+<text x="614" y="326" class="t t-xs k-sis">de Apple antes de publicar (cap. 10)</text>
+<text x="26" y="282" class="t t-xs t-m">El SDK solo existe en macOS: sin Mac</text>
+<text x="26" y="298" class="t t-xs t-m">no hay app de iPhone, aunque Swift</text>
+<text x="26" y="314" class="t t-xs t-m">corra también en Linux y Windows.</text>
+<text x="450" y="382" class="t t-s t-m" text-anchor="middle">La firma, con un certificado y un perfil de aprovisionamiento, dice qué app puede correr en qué teléfonos.</text>
+</svg></div><figcaption><b>Del código al teléfono: la cadena de Xcode.</b> De izquierda a derecha, todo dentro de una franja que dice «macOS: Xcode 27 pide macOS Tahoe 26.6 o más nuevo». Los archivos <code>.swift</code> entran al compilador de Swift con el SDK de iOS 27 (SwiftUI y UIKit) y salen como un paquete <code>.app</code>. De ahí parten tres caminos. Arriba, el simulador en la misma Mac, sin firma ni cuenta. Al medio, la firma con una cuenta gratuita (el «Personal Team») hacia tu propio iPhone, con sus límites: hasta 3 dispositivos y perfiles que vencen a los 7 días. Abajo, la firma con el Apple Developer Program, 99 USD por año, hacia App Store Connect, TestFlight y la App Store, con la revisión de Apple en el camino.</figcaption></figure><div class="prose"><p>La app no se instala en un iPhone así nomás: va <b>firmada</b>, con un certificado y un <b>perfil de aprovisionamiento</b> (<i>provisioning profile</i>) que dice qué app puede correr en qué teléfonos. Hay dos niveles de cuenta, y conviene saber cuál necesitas antes de pagar nada:</p><ul><li><b>Cuenta gratuita.</b> Con tu cuenta de Apple de siempre, Xcode crea un «Personal Team» y puedes instalar la app en tu propio iPhone. Según la página de Apple que compara las membresías (consultada el 4 de diciembre de 2026), registras hasta 3 dispositivos y 10 identificadores de app, y los perfiles vencen a los 7 días: después, recompilas e instalas de nuevo. Sirve para aprender y para probar en tu teléfono.</li><li><b>Apple Developer Program.</b> Cuesta <b>99 USD por año</b> (o su equivalente en moneda local; 299 USD el programa para empresas que distribuyen solo a sus empleados). Es lo que hace falta para publicar en la App Store, invitar probadores con TestFlight y usar funciones como las notificaciones <i>push</i>. Las organizaciones sin fines de lucro, las instituciones educativas acreditadas y los gobiernos pueden pedir la exención del pago.</li></ul><p>Desde el 28 de abril de 2026, toda app que se sube a App Store Connect debe compilarse con Xcode 26 o más nuevo y el SDK de iOS 26, aunque puede seguir funcionando en teléfonos más viejos. Hasta dónde llega depende del <b>destino mínimo</b> (<i>minimum deployment target</i>). Xcode 27 acepta desde iOS 15, pero la app de Tienda Ejemplo pide <b>iOS 17</b>, porque la macro <code>@Observable</code> que usa su modelo llegó con esa versión. Firmar, subir a la tienda y pasar la revisión es tema del <a href="10-pruebas-y-publicacion.html">capítulo 10</a>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Revisa la cadena de Apple en tu Mac</h3></div><p>Solo si tienes una Mac con Xcode instalado (desde la Mac App Store). Si no la tienes, lee lo que esperamos que veas y sigue con la práctica siguiente, que corre en cualquier sistema. Ninguno de estos comandos cambia nada.</p><div class="cmds"><div class="cmd-panel" data-so="mac"><p class="cmd-nota">macOS</p><div class="cmd-l"><code>xcode-select -p</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>swift --version</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>xcrun simctl list devices available</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>xcrun simctl help</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>El primero dice qué Xcode usan las herramientas de la terminal.</span></li><li><span>El segundo, qué versión de Swift trae.</span></li><li><span>El tercero lista los iPhone y iPad simulados que puedes arrancar, cada uno con su identificador.</span></li><li><span>El cuarto muestra todos los subcomandos de <code>simctl</code>, la herramienta de Xcode que controla el simulador desde la terminal.</span></li></ol><p><b>Qué observar:</b> con Xcode 27, <code>xcode-select -p</code> responde <code>/Applications/Xcode.app/Contents/Developer</code> y <code>swift --version</code> dice <code>Apple Swift version 6.4</code> seguido de un número de compilación. La lista de dispositivos sale agrupada por versión de iOS (por ejemplo, <code>-- iOS 27.2 --</code>) con cada modelo, su identificador entre paréntesis y su estado, casi siempre <code>(Shutdown)</code>. Si <code>xcode-select -p</code> responde <code>/Library/Developer/CommandLineTools</code>, tienes solo las herramientas de línea de comandos: <code>swift</code> funciona, pero <code>simctl</code> no, porque viene solo con Xcode.</p></div></section>
+<section><h2>Swift en lo justo: <code>let</code> y <code>var</code>, opcionales, structs, clases y protocolos</h2><div class="prose"><p>Si vienes de JavaScript, Swift se lee rápido: llaves, funciones, <i>closures</i> y <code>async</code>/<code>await</code>. La gran diferencia es que es un lenguaje con <b>tipos estáticos</b> (<i>static typing</i>): cada valor tiene un tipo conocido al compilar, y el compilador se niega a compilar lo que no cuadra, en lugar de que falle en el teléfono de Renata. La mayoría de las veces no escribes el tipo: Swift lo <b>infiere</b> (<i>type inference</i>) del valor.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">let pedidoId = 59521            // let: constante. Swift infiere Int</span>
+<span class="ln">var cantidad = 1                // var: variable</span>
+<span class="ln">cantidad += 1                   // bien</span>
+<span class="ln">// pedidoId = 60234             // error al compilar: let no se puede cambiar</span>
+<span class="ln">let total: Double = 173.70      // el tipo también se puede escribir</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>let</code> es como <code>const</code> de JavaScript y <code>var</code>, como <code>let</code>. La costumbre en Swift es usar <code>let</code> siempre y pasar a <code>var</code> solo cuando el compilador lo pide.</p><h3>Opcionales: la caja que puede venir vacía</h3><p>En JavaScript, cualquier variable puede ser <code>undefined</code> o <code>null</code>, y te enteras cuando el programa intenta leerla. En Swift, un <code>String</code> siempre tiene texto y un <code>Int</code> siempre tiene un número. Si un valor puede faltar, su tipo lo dice: un <b>opcional</b> (<i>optional</i>), escrito con <code>?</code>. <code>Int?</code> significa «un <code>Int</code> o nada», y la nada se escribe <code>nil</code>. Para el compilador, <code>Int?</code> es otro tipo, una caja que puede venir vacía, y no te deja sumarlo con un <code>Int</code> sin abrirla.</p></div><figure class="fig fig-esquema" id="02-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:760px" role="img" aria-label="Un opcional es una caja. A la izquierda, el tipo Int? con sus dos casos: una caja con el valor 10, llamada .some(10), y una caja vacía, nil. A la derecha, una tabla con las cinco formas de abrirla y lo que pasa con valor y sin valor. if let: entra al bloque con el valor, o va al else. guard let: sigue con el valor ya desenvuelto, o sale temprano con return. Doble signo de interrogación con 0: usa el valor, o usa el valor por omisión, 0. Signo de interrogación y punto: sigue la cadena, o devuelve nil sin fallar. Signo de exclamación: usa el valor, o detiene el programa. Abajo: el compilador no deja usar un Int? como si fuera un Int.">
+<text x="40" y="40" class="t t-b t-mono">valor: Int?</text>
+<text x="40" y="70" class="t t-xs t-m">CON VALOR</text>
+<rect x="40" y="80" width="160" height="100" rx="10" class="c-apl"/>
+<path d="M40 110L200 110" class="ln s-apl"/>
+<text x="120" y="100" class="t t-xs t-mono k-apl" text-anchor="middle">.some(10)</text>
+<text x="120" y="158" class="t t-b k-apl" text-anchor="middle" style="font-size:30px">10</text>
+<text x="40" y="220" class="t t-xs t-m">SIN VALOR</text>
+<rect x="40" y="230" width="160" height="100" rx="10" class="caja" style="stroke-dasharray:6 4"/>
+<path d="M40 260L200 260" class="ln ln-d"/>
+<text x="120" y="250" class="t t-xs t-mono" text-anchor="middle">nil</text>
+<text x="120" y="302" class="t t-s t-m" text-anchor="middle">caja vacía</text>
+<text x="250" y="40" class="t t-xs t-m">FORMA DE ABRIRLA</text>
+<text x="450" y="40" class="t t-xs t-m">SI HAY VALOR (10)</text>
+<text x="670" y="40" class="t t-xs t-m">SI ES NIL</text>
+<rect x="240" y="54" width="645" height="54" rx="6" class="caja"/>
+<text x="252" y="86" class="t t-s t-mono">if let d = valor</text>
+<text x="450" y="86" class="t t-s">entra al bloque con d: Int</text>
+<text x="670" y="86" class="t t-s">va al else (si lo hay)</text>
+<rect x="240" y="114" width="645" height="54" rx="6" class="caja" style="opacity:.75"/>
+<text x="252" y="146" class="t t-s t-mono">guard let d = valor</text>
+<text x="450" y="146" class="t t-s">sigue, con d ya abierto</text>
+<text x="670" y="146" class="t t-s">sale temprano (return)</text>
+<rect x="240" y="174" width="645" height="54" rx="6" class="caja"/>
+<text x="252" y="206" class="t t-s t-mono">valor ?? 0</text>
+<text x="450" y="206" class="t t-s">usa el valor: 10</text>
+<text x="670" y="206" class="t t-s">usa el de omisión: 0</text>
+<rect x="240" y="234" width="645" height="54" rx="6" class="caja" style="opacity:.75"/>
+<text x="252" y="266" class="t t-s t-mono">valor?.description</text>
+<text x="450" y="266" class="t t-s">sigue: Optional("10")</text>
+<text x="670" y="266" class="t t-s">da nil, sin fallar</text>
+<rect x="240" y="294" width="645" height="54" rx="6" class="caja" style="stroke:var(--warm);stroke-width:2"/>
+<text x="252" y="326" class="t t-s t-mono">valor!</text>
+<text x="450" y="326" class="t t-s">usa el valor: 10</text>
+<text x="670" y="326" class="t t-s t-b k-warm">detiene el programa</text>
+<text x="450" y="390" class="t t-s t-m" text-anchor="middle">El compilador no deja usar un Int? como si fuera un Int: primero hay que abrir la caja.</text>
+<text x="450" y="412" class="t t-xs t-m" text-anchor="middle">Las cuatro primeras formas obligan a decidir qué pasa con nil; la quinta lo deja para cuando la app ya está en el teléfono.</text>
+</svg></div><figcaption><b>Un opcional es una caja.</b> A la izquierda, el tipo <code>Int?</code> con sus dos casos: una caja con el valor 10 (<code>.some(10)</code>) y una caja vacía (<code>nil</code>). A la derecha, una tabla con las cinco formas de abrirla, cada una con lo que pasa si hay valor y si no lo hay: <code>if let</code> entra con el valor o va al <code>else</code>; <code>guard let</code> sigue con el valor o sale temprano; <code>??</code> usa el valor o el que diste por omisión; <code>?.</code> sigue la cadena o devuelve <code>nil</code> sin fallar; <code>!</code> usa el valor o detiene el programa, en naranja. Abajo, la regla: el compilador no te deja usar un <code>Int?</code> como si fuera un <code>Int</code>.</figcaption></figure><div class="prose"><p>Hay cinco formas de abrir la caja, y todas aparecen en el código de la app:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// 1. if let: si hay valor, entra con él</span>
+<span class="ln">if let descuento = producto.descuento {</span>
+<span class="ln">    print("\(descuento) % menos")</span>
+<span class="ln">}</span>
+<span class="ln">// 2. guard let: si no hay valor, sale; después, pedido ya no es opcional</span>
+<span class="ln">guard let pedido = pedidoGuardado else { return }</span>
+<span class="ln">// 3. ??: un valor por omisión</span>
+<span class="ln">let porcentaje = producto.descuento ?? 0</span>
+<span class="ln">// 4. ?.: sigue solo si hay valor; si no, da nil</span>
+<span class="ln">let letra = pedidoGuardado?.lineas.first?.nombre</span>
+<span class="ln">// 5. !: «confía en mí»; si es nil, el programa se detiene</span>
+<span class="ln">let id = Int("59521")!</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La quinta, el <code>!</code>, es la única peligrosa. <code>Int("pedido-59521")</code> devuelve <code>nil</code> porque el texto no es un número, y <code>Int("pedido-59521")!</code> detiene la app con <i>Fatal error: Unexpectedly found nil while unwrapping an Optional value</i>. En el teléfono, Renata ve que la app se cierra de golpe. Se usa solo cuando un <code>nil</code> sería un error de programación que conviene descubrir enseguida, nunca con datos que llegan de la red o de la persona.</p></div><div class="lab" id="02-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Opcionales en Swift: desenvuelve un valor de cada forma y mira cuándo falla</h3></div><p class="hint">Elige qué valor llega: el descuento de la Olla modelo E (10), el de la Cafetera modelo A (<code>nil</code>), <code>Int("59521")</code> o <code>Int("pedido-59521")</code>. Después, elige la forma de abrir la caja: <code>if let</code>, <code>guard let</code>, <code>??</code>, <code>?.</code> o <code>!</code>. Mira el código, la salida en la consola y el teléfono. También puedes usarlo sin abrirlo, para ver qué dice el compilador. La tabla de abajo resume las seis opciones con el valor que elegiste. Simulado en JavaScript con las mismas salidas que da <code>practica/opcionales.swift</code> en Swift 6.4.3.</p><style>
+[id="02-lab-2"] .e2b-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 6px}
+[id="02-lab-2"] .e2b-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;align-items:start}
+[id="02-lab-2"] pre.e2b-cod{margin:0;background:var(--paper);border-radius:8px;padding:8px 10px;font:500 .76rem/1.55 var(--f-mono);overflow-x:auto;white-space:pre}
+[id="02-lab-2"] .e2b-con{margin-top:8px;border-radius:8px;padding:8px 10px;font:500 .76rem/1.5 var(--f-mono);background:var(--ink);color:var(--card);min-height:3.2em;white-space:pre-wrap;overflow-wrap:anywhere}
+[id="02-lab-2"] .e2b-con .mal{color:var(--warm);font-weight:700}
+[id="02-lab-2"] .e2b-con .gris{opacity:.65}
+[id="02-lab-2"] .e2b-tel{width:min(100%,240px);height:360px;margin:0 auto;border:2.5px solid var(--ink);border-radius:30px;background:var(--card);padding:30px 12px 14px;box-sizing:border-box;position:relative;overflow:hidden;transition:background .3s}
+[id="02-lab-2"] .e2b-tel::before{content:"";position:absolute;top:10px;left:50%;width:60px;height:8px;margin-left:-30px;border-radius:4px;background:var(--line)}
+[id="02-lab-2"] .e2b-tel.caida{background:var(--paper)}
+[id="02-lab-2"] .e2b-tit{font:700 1rem var(--f-display);color:var(--ink);margin:4px 0 10px}
+[id="02-lab-2"] .e2b-tar{background:var(--paper);border-radius:10px;padding:10px;font:500 .8rem var(--f-body);color:var(--ink);display:grid;gap:6px}
+[id="02-lab-2"] .e2b-tar small{color:var(--muted);font-size:.7rem}
+[id="02-lab-2"] .e2b-tar b{font-size:1.1rem;color:var(--accent)}
+[id="02-lab-2"] .e2b-ics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+[id="02-lab-2"] .e2b-ics i{display:block;aspect-ratio:1;border-radius:11px;background:var(--line)}
+[id="02-lab-2"] .e2b-aviso{margin-top:18px;text-align:center;font:600 .8rem var(--f-body);color:var(--warm)}
+[id="02-lab-2"] .e2b-caja{display:flex;gap:10px;align-items:center;margin:6px 0 2px;font:500 .8rem var(--f-body)}
+[id="02-lab-2"] .e2b-caja span.c{width:54px;height:40px;border-radius:8px;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font:700 .85rem var(--f-mono);color:var(--accent);flex:none}
+[id="02-lab-2"] .e2b-caja span.c.v{border-style:dashed;border-color:var(--muted);color:var(--muted)}
+[id="02-lab-2"] .e2b-tbl{width:100%;border-collapse:collapse;font:500 .76rem var(--f-body);margin-top:12px}
+[id="02-lab-2"] .e2b-tbl th,[id="02-lab-2"] .e2b-tbl td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+[id="02-lab-2"] .e2b-tbl th{font:700 .68rem var(--f-display);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+[id="02-lab-2"] .e2b-tbl td:first-child{font-family:var(--f-mono);white-space:nowrap}
+[id="02-lab-2"] .e2b-tbl tr.sel td{background:var(--accent-soft)}
+[id="02-lab-2"] .e2b-tbl .mal{color:var(--warm);font-weight:700}
+[id="02-lab-2"] .e2b-tbl .ok{color:var(--good)}
+[id="02-lab-2"] .e2b-tw{overflow-x:auto}
+[id="02-lab-2"] .readout.e2b-txt{display:block;font-family:var(--f-body);line-height:1.55;margin-top:12px}
+</style>
+<p class="hint">Los mensajes de error son los de Swift 6.4.3, copiados de SwiftFiddle.</p>
+<span class="e2b-rot">El valor que llega</span>
+<div class="btns" id="e2b-val" role="group" aria-label="Valor opcional">
+  <button type="button" data-v="olla" aria-pressed="true">Descuento de la Olla (10)</button>
+  <button type="button" data-v="cafetera" aria-pressed="false">Descuento de la Cafetera (nil)</button>
+  <button type="button" data-v="num" aria-pressed="false">Int("59521")</button>
+  <button type="button" data-v="texto" aria-pressed="false">Int("pedido-59521")</button>
+</div>
+<span class="e2b-rot">La forma de abrir la caja</span>
+<div class="btns" id="e2b-forma" role="group" aria-label="Forma de desenvolver">
+  <button type="button" data-f="iflet" aria-pressed="true">if let</button>
+  <button type="button" data-f="guard" aria-pressed="false">guard let</button>
+  <button type="button" data-f="coal" aria-pressed="false">??</button>
+  <button type="button" data-f="chain" aria-pressed="false">?.</button>
+  <button type="button" data-f="force" aria-pressed="false">!</button>
+  <button type="button" data-f="nada" aria-pressed="false">sin abrir</button>
+</div>
+<div class="e2b-grid" style="margin-top:10px">
+  <div>
+    <div class="e2b-caja" id="e2b-caja"></div>
+    <span class="e2b-rot">El código</span>
+    <pre class="e2b-cod" id="e2b-cod" aria-label="Código de Swift"></pre>
+    <span class="e2b-rot">La consola</span>
+    <div class="e2b-con" id="e2b-con" aria-label="Salida de la consola"></div>
+  </div>
+  <div>
+    <div class="e2b-tel" id="e2b-tel" aria-label="Teléfono simulado"></div>
+  </div>
+</div>
+<div class="e2b-tw"><table class="e2b-tbl" id="e2b-tbl" aria-label="Las seis formas con el valor elegido"></table></div>
+<div class="readout e2b-txt" id="e2b-out" aria-live="polite"></div></div><div class="prose"><h3>Structs, clases y protocolos</h3><p>Swift tiene dos formas de definir un tipo con datos, y la diferencia importa en la interfaz. Un <b>struct</b> (<i>structure</i>, estructura) es un <b>tipo de valor</b> (<i>value type</i>): al asignarlo o pasarlo a una función se copia, y cambiar la copia no toca el original. Una <b>clase</b> (<i>class</i>) es un <b>tipo de referencia</b> (<i>reference type</i>): asignarla copia la dirección, y todos los que la tienen ven los mismos cambios, como un objeto de JavaScript.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">struct Producto: Decodable, Identifiable, Hashable {</span>
+<span class="ln">    let productoId: Int</span>
+<span class="ln">    let sku: String</span>
+<span class="ln">    let nombre: String</span>
+<span class="ln">    let categoria: String</span>
+<span class="ln">    let precio: Dinero</span>
+<span class="ln"></span>
+<span class="ln">    var id: Int { productoId }      // propiedad calculada: Identifiable pide un id</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Los datos que llegan de la API son structs: <code>Producto</code>, <code>Pedido</code>, <code>LineaDePedido</code> y <code>Dinero</code>, en <code>cap02_ios/TiendaEjemplo/Modelos.swift</code>. Como se copian, nadie los cambia por debajo de la pantalla. Las clases quedan para lo que tiene identidad y vive mientras la pantalla existe, como el modelo del catálogo, que veremos en la sección del estado.</p><p>Lo que va después de los dos puntos son <b>protocolos</b> (<i>protocols</i>): una lista de lo que un tipo promete saber hacer, como las interfaces de TypeScript. <code>Decodable</code> promete que el tipo se puede construir desde JSON, e <code>Identifiable</code>, que cada valor tiene un <code>id</code> estable. <code>Hashable</code> promete que se puede comparar y usar como clave. Lo poderoso es que, para un struct cuyas propiedades ya son <code>Decodable</code>, el compilador <b>escribe solo</b> el código que lee el JSON: cada propiedad se llena con la clave del mismo nombre. Así de corto queda el sobre de los lineamientos:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">struct Sobre&lt;Contenido: Decodable&gt;: Decodable {</span>
+<span class="ln">    let data: Contenido                 // { "data": ... }</span>
+<span class="ln">}</span>
+<span class="ln">let pedido = try JSONDecoder().decode(Sobre&lt;Pedido&gt;.self, from: datos).data</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>Sobre&lt;Contenido&gt;</code> es un <b>genérico</b> (<i>generic</i>): el mismo sobre sirve para un <code>Pedido</code>, para un <code>[Producto]</code> (una lista) o para cualquier otro tipo <code>Decodable</code>. Si el JSON no trae una propiedad que no es opcional, o trae un texto donde se esperaba un número, <code>decode</code> lanza un error en lugar de dejar un hueco. El precio viaja como texto, <code>"13.90"</code>, y se guarda como <code>String</code>, porque un <code>Double</code> no representa exactamente 0,1 y en plata no se redondea a ojo; <code>Dinero.texto</code> lo convierte a <code>Decimal</code> para mostrarlo con el formato del teléfono.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Lo que recibe la app: el JSON, el sobre y el contrato</h3></div><p>Vas a levantar la API de pedidos del proyecto, pedir con <code>curl</code> el mismo JSON que decodifica la app de iOS y correr la prueba que compara <code>Modelos.swift</code> con la API. Funciona en cualquier sistema con Node 22.18 o más nuevo, sin Xcode y sin <code>npm install</code>. En una terminal:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Deja esa terminal abierta. En otra, desde <code>tienda-movil</code>:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -s http://localhost:8000/api/v1/pedidos/59521</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -s -i http://localhost:8000/api/v1/pedidos/99999</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test cap02_ios/contrato.test.mjs</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -s http://localhost:8000/api/v1/pedidos/59521</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -s -i http://localhost:8000/api/v1/pedidos/99999</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test cap02_ios/contrato.test.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En la respuesta del 59521, busca cada propiedad de <code>struct Pedido</code> en <code>cap02_ios/TiendaEjemplo/Modelos.swift</code>.</span></li><li><span>En la del 99999, compara el <code>traceId</code> del cuerpo con la cabecera <code>X-Trace-Id</code> y con la línea que anotó la terminal de la API.</span></li><li><span>Abre <code>Modelos.swift</code>, cambia <code>let nombre: String</code> de <code>Producto</code> por <code>let name: String</code>, guarda y vuelve a correr la prueba. Deshaz el cambio al terminar.</span></li><li><span>Detén la API con Ctrl+C.</span></li></ol><p><b>Qué observar:</b> el pedido llega dentro de <code>{"data": …}</code> con <code>"pedidoId":59521</code>, <code>"clienteId":1042</code>, <code>"estado":"entregado"</code>, dos líneas (1 «Reloj de pared modelo C» a <code>"13.90"</code> y 2 «Parlante modelo D» a <code>"79.90"</code>) y <code>"total":{"monto":"173.70","moneda":"USD"}</code>: los montos son texto. El 99999 responde <code>404 Not Found</code> con <code>{"error":{"codigo":"pedido-no-encontrado","mensaje":"No existe el pedido 99999."},"traceId":"…"}</code>, el mismo valor de 16 caracteres que trae <code>X-Trace-Id</code> (cambia en cada petición). La prueba termina con <code>ℹ tests 5</code> y <code>ℹ pass 5</code>. Con <code>name</code> en lugar de <code>nombre</code>, fallan tres y la de los productos lista <code>data[0].name: falta (keyNotFound)</code>, una línea por producto: Swift espera <code>name</code> y el JSON trae <code>nombre</code>. Es el error que <code>JSONDecoder</code> le habría dado a la app en el teléfono, encontrado antes en tu computadora.</p></div></section>
+<section><h2><code>async</code>/<code>await</code> en Swift</h2><div class="prose"><p>Pedir el catálogo tarda: unos milisegundos en el wifi de la casa, varios segundos en una red celular con poca señal (por qué, está en <a href="https://aaramirez.github.io/telco/24-la-red-movil.html" target="_blank" rel="noopener">Cómo funciona un telco</a>). Mientras tanto, la pantalla tiene que seguir respondiendo: si el hilo principal, el que dibuja y atiende los toques, se queda esperando la red, la app se congela.</p></div><div class="analogia"><b>Imagínalo así</b><p>En un restaurante, el mesero toma tu pedido, lo deja en la cocina y sigue atendiendo otras mesas. No se queda parado frente a la estufa. Cuando el plato está listo, alguien lo avisa y el mesero vuelve a tu mesa a seguir donde estaba. <code>await</code> es el momento en que el mesero deja el pedido en la cocina: la función se pausa, el hilo queda libre para otras mesas, y cuando llega la respuesta la función retoma en la línea siguiente.</p></div><div class="prose"><p>Swift tiene <code>async</code>/<code>await</code> desde la versión 5.5 (2021), con la misma idea que JavaScript (<a href="https://aaramirez.github.io/javascript/temario.html" target="_blank" rel="noopener">el curso de JavaScript</a> explica las promesas) y tres diferencias que se notan al escribir. Primero, una función que puede fallar lo declara con <b><code>throws</code></b>, y quien la llama escribe <b><code>try</code></b>: el compilador no deja ignorar un error. Segundo, una función <code>async</code> solo se llama desde otra <code>async</code> o desde una <b>tarea</b> (<i>Task</i>), que es la puente entre el código de siempre y el asíncrono. Tercero, el compilador de Swift 6 revisa que dos tareas no toquen los mismos datos a la vez, la llamada <b>seguridad ante carreras de datos</b> (<i>data-race safety</i>), y marca como error lo que en JavaScript sería un problema que aparece una vez cada mil.</p><p>El cliente de la app, en <code>ClienteAPI.swift</code>, es el único lugar que habla HTTP, como el <code>comun/api.js</code> del proyecto en JavaScript. Usa <b><code>URLSession</code></b>, la biblioteca de red que trae iOS, con su función asíncrona <code>data(for:)</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">private func pedir&lt;T: Decodable&gt;(_ ruta: String) async throws -&gt; T {</span>
+<span class="ln">    var peticion = URLRequest(url: base.appending(path: ruta))</span>
+<span class="ln">    peticion.setValue("application/json", forHTTPHeaderField: "Accept")</span>
+<span class="ln">    let datos: Data</span>
+<span class="ln">    let respuesta: URLResponse</span>
+<span class="ln">    do {</span>
+<span class="ln">        // aquí se suspende</span>
+<span class="ln">        (datos, respuesta) = try await sesion.data(for: peticion)</span>
+<span class="ln">    } catch {</span>
+<span class="ln">        throw ErrorDeApi.sinConexion    // sin red o servidor apagado</span>
+<span class="ln">    }</span>
+<span class="ln">    let estado = (respuesta as? HTTPURLResponse)?.statusCode ?? 0</span>
+<span class="ln">    guard (200..&lt;300).contains(estado) else {</span>
+<span class="ln">        let sobre = try? JSONDecoder().decode(SobreDeError.self, from: datos)</span>
+<span class="ln">        throw ErrorDeApi(</span>
+<span class="ln">            estado: estado,</span>
+<span class="ln">            codigo: sobre?.error.codigo ?? "error-desconocido",</span>
+<span class="ln">            mensaje: sobre?.error.mensaje ?? "El servidor respondió \(estado).",</span>
+<span class="ln">            traceId: sobre?.traceId)</span>
+<span class="ln">    }</span>
+<span class="ln">    return try JSONDecoder().decode(Sobre&lt;T&gt;.self, from: datos).data</span>
+<span class="ln">}</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 22 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Como <code>fetch</code>, <code>URLSession</code> solo lanza un error cuando no hay respuesta, no ante un <code>404</code> o un <code>503</code>. Por eso el cliente revisa el código de estado y convierte el cuerpo del error en un <b><code>ErrorDeApi</code></b> con el <code>codigo</code> para que el programa decida, el <code>mensaje</code> para Renata y el <code>traceId</code> para que soporte encuentre la línea en el registro de Diego. El <code>try?</code> es otro uso del opcional: si el cuerpo no es el sobre (un proxy que respondió HTML), da <code>nil</code> y el error sale con valores genéricos. Qué hacer con cada código, cuándo reintentar y con qué clave de idempotencia es tema del <a href="07-datos-sin-conexion.html">capítulo 7</a> y, del lado web, de <a href="https://aaramirez.github.io/frontend/05-consumir-apis.html" target="_blank" rel="noopener">Frontend</a>.</p></div><figure class="fig fig-flujo" id="02-diagrama-3"><div class="lienzo"><svg viewBox="0 0 920 530" style="min-width:780px" role="img" aria-label="Pedir el catálogo con async y await. Cinco participantes: la vista, el modelo del catálogo en el actor principal, ClienteAPI, URLSession y la API de pedidos. Uno: al aparecer la pantalla, .task llama a await modelo.cargar; el modelo pone cargando en true y la vista muestra Cargando productos. Dos: el modelo llama a try await api.productos. Tres: el cliente llama a try await sesion.data(for:); desde aquí la función está suspendida y el hilo principal sigue dibujando. Cuatro: URLSession manda GET /api/v1/productos. Cinco: la API responde 200 con el sobre data y diez productos. Seis: el cliente decodifica Sobre de Producto y devuelve la lista. Siete: el modelo guarda los productos y pone cargando en false, y la vista se vuelve a dibujar con la lista. Abajo, el otro final: un 404 o un 503 con error y traceId se convierte en throw ErrorDeApi, el modelo lo guarda y la vista muestra el mensaje, el código para soporte y Reintentar.">
+<defs>
+<marker id="f02d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f02d3-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+</defs>
+<rect x="20" y="14" width="140" height="40" rx="8" class="c-apl"/>
+<text x="90" y="39" class="t t-s t-b k-apl" text-anchor="middle">vista (.task)</text>
+<rect x="190" y="14" width="140" height="40" rx="8" class="c-apl"/>
+<text x="260" y="32" class="t t-s t-b k-apl" text-anchor="middle">CatalogoModelo</text>
+<text x="260" y="47" class="t t-xs k-apl" text-anchor="middle">@MainActor</text>
+<rect x="360" y="14" width="140" height="40" rx="8" class="c-tra"/>
+<text x="430" y="39" class="t t-s t-b k-tra" text-anchor="middle">ClienteAPI</text>
+<rect x="530" y="14" width="140" height="40" rx="8" class="caja"/>
+<text x="600" y="39" class="t t-s t-b" text-anchor="middle">URLSession</text>
+<rect x="700" y="14" width="140" height="40" rx="8" class="d-sis"/>
+<text x="770" y="39" class="t t-s t-b k-sis" text-anchor="middle">API de pedidos</text>
+<path d="M90 54V420" class="vida"/>
+<path d="M260 54V420" class="vida"/>
+<path d="M430 54V420" class="vida"/>
+<path d="M600 54V420" class="vida"/>
+<path d="M770 54V420" class="vida"/>
+<text x="98" y="78" class="t t-xs t-mono">① await modelo.cargar()</text>
+<path d="M90 86L256 86" class="ln" marker-end="url(#f02d3-a)"/>
+<text x="98" y="108" class="t t-xs t-m">cargando = true:</text>
+<text x="98" y="122" class="t t-xs t-m">«Cargando productos…»</text>
+<text x="268" y="134" class="t t-xs t-mono">② try await api.productos()</text>
+<path d="M260 142L426 142" class="ln" marker-end="url(#f02d3-a)"/>
+<text x="438" y="180" class="t t-xs t-mono">③ try await data(for:)</text>
+<path d="M430 188L596 188" class="ln" marker-end="url(#f02d3-a)"/>
+<rect x="424" y="188" width="12" height="134" rx="3" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="272" y="236" class="t t-xs" style="fill:var(--good)">suspendida: el hilo</text>
+<text x="272" y="250" class="t t-xs" style="fill:var(--good)">principal sigue</text>
+<text x="272" y="264" class="t t-xs" style="fill:var(--good)">dibujando y atendiendo</text>
+<text x="272" y="278" class="t t-xs" style="fill:var(--good)">los toques</text>
+<text x="608" y="222" class="t t-xs t-mono">④ GET /api/v1/productos</text>
+<path d="M600 230L766 230" class="ln" marker-end="url(#f02d3-a)"/>
+<text x="612" y="266" class="t t-xs t-mono" style="fill:var(--good)">⑤ 200 {"data": [ … ]}</text>
+<path d="M770 274L604 274" class="ln" style="stroke:var(--good)" marker-end="url(#f02d3-g)"/>
+<text x="780" y="292" class="t t-xs t-m">10 productos</text>
+<text x="446" y="306" class="t t-xs t-mono">(datos, respuesta)</text>
+<path d="M600 314L434 314" class="ln" marker-end="url(#f02d3-a)"/>
+<text x="272" y="340" class="t t-xs">⑥ abre el sobre:</text>
+<path d="M430 348L264 348" class="ln" marker-end="url(#f02d3-a)"/>
+<text x="272" y="366" class="t t-xs t-mono">Sobre&lt;[Producto]&gt;</text>
+<text x="98" y="384" class="t t-xs t-mono">⑦ cargando = false</text>
+<path d="M260 392L94 392" class="ln" style="stroke:var(--good)" marker-end="url(#f02d3-g)"/>
+<text x="98" y="412" class="t t-xs" style="fill:var(--good)">body se recalcula: la lista</text>
+<rect x="20" y="440" width="880" height="72" rx="8" class="caja" style="stroke:var(--warm)"/>
+<text x="36" y="466" class="t t-s k-warm">Otro final: la API responde 404 o 503 con {"error": {"codigo", "mensaje"}, "traceId"}.</text>
+<text x="36" y="490" class="t t-s">El cliente hace throw ErrorDeApi, el modelo lo guarda en error y la vista muestra el mensaje,</text>
+<text x="36" y="506" class="t t-s">el código para soporte (traceId) y «Reintentar». Sin red, el error es ErrorDeApi.sinConexion.</text>
+</svg></div><figcaption><b>Pedir el catálogo con <code>async</code>/<code>await</code>.</b> Cinco participantes: la vista, el modelo del catálogo (en el actor principal), <code>ClienteAPI</code>, <code>URLSession</code> y la API de pedidos. ① Al aparecer la pantalla, <code>.task</code> llama a <code>await modelo.cargar()</code>; el modelo pone <code>cargando = true</code> y la vista muestra «Cargando productos…». ② El modelo llama a <code>try await api.productos()</code>. ③ El cliente llama a <code>try await sesion.data(for:)</code>; desde aquí la función está suspendida (franja verde) y el hilo principal sigue dibujando. ④ <code>URLSession</code> manda <code>GET /api/v1/productos</code>. ⑤ La API responde <code>200</code> con <code>{"data": [...]}</code> y diez productos. ⑥ El cliente decodifica <code>Sobre&lt;[Producto]&gt;</code> y devuelve la lista. ⑦ El modelo guarda los productos y pone <code>cargando = false</code>, y la vista se vuelve a dibujar con la lista. Abajo, en naranja, el otro final: un <code>404</code> o un <code>503</code> con <code>{"error": …, "traceId"}</code> se convierte en <code>throw ErrorDeApi</code>, el modelo lo guarda en <code>error</code> y la vista muestra el mensaje, el código para soporte y «Reintentar».</figcaption></figure><div class="prose"><p>¿Quién llama a la primera función <code>async</code>? En SwiftUI, el modificador <b><code>.task</code></b>: arranca una tarea cuando la vista aparece y <b>la cancela sola</b> cuando desaparece. Si Renata sale de la pantalla antes de que llegue el catálogo, la petición se cancela y nadie escribe en una pantalla que ya no existe, el mismo problema que en React resuelve la limpieza de un efecto.</p><p>Para pedir dos cosas a la vez, <b><code>async let</code></b> arranca las tareas juntas y el <code>await</code> espera a la más lenta. Es la <b>concurrencia estructurada</b> (<i>structured concurrency</i>): las tareas hijas no pueden sobrevivir a la función que las creó, y si una falla, las demás se cancelan.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">async let productos = api.productos()</span>
+<span class="ln">async let pedido = api.pedido(59521)</span>
+<span class="ln">let (lista, detalle) = try await (productos, pedido)   // espera a las dos</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Opcionales y async/await en SwiftFiddle</h3></div><p>SwiftFiddle (<code>swiftfiddle.com</code>) es un sitio público que compila y corre Swift en un servidor con Linux. No pide cuenta. No tiene SwiftUI ni el simulador, pero sirve para todo lo que no dibuja pantallas. Necesitas el proyecto <code>tienda-movil</code> de la práctica anterior, o abrir los archivos en el navegador.</p><ol class="steps"><li><span>Abre <code>https://swiftfiddle.com</code>, borra el ejemplo del editor, pega el contenido de <code>cap02_ios/practica/opcionales.swift</code> y toca <b>Run</b>.</span></li><li><span>Al final del archivo, quita las dos barras de <code>// let roto = Int("pedido-59521")!</code> y vuelve a tocar <b>Run</b>.</span></li><li><span>Reemplaza todo por <code>cap02_ios/practica/async.swift</code> y toca <b>Run</b>. Después, cambia los 500 ms de <code>pedirPedido</code> por 2000 y vuelve a correrlo.</span></li></ol><p><b>Qué observar:</b> arriba, la terminal dice qué compilador usó (en diciembre de 2026, <code>Swift version 6.4.3</code>). Los opcionales imprimen cinco líneas, de <code>1. if let: Olla modelo E tiene 10 % de descuento</code> a <code>Int("pedido-59521") da nil; con ! el programa se detendría aquí</code>. Con la línea del <code>!</code> descomentada, el programa imprime todo lo anterior y se detiene con <code>Fatal error: Unexpectedly found nil while unwrapping an Optional value</code> y un volcado de registros: es el cierre de golpe que vería Renata. El de <code>async</code> imprime <code>En serie: … en unos 800 ms</code>, <code>En paralelo: … en unos 500 ms</code> y <code>Error: pedido-no-encontrado. Si llamas a soporte, dicta este código: 9daa37e51b591d75</code>. Con 2000 ms, en serie da unos 2300 y en paralelo unos 2000: con <code>async let</code> el tiempo total es el de la más lenta, no la suma.</p></div></section>
+<section><h2>SwiftUI: la interfaz como función del estado (la idea viene de React; su historia está en Aplicaciones web)</h2><div class="prose"><p>Durante once años, las pantallas de iPhone se escribieron con UIKit: código que crea cada elemento y lo cambia a mano cuando algo pasa. En 2019 Apple presentó <b>SwiftUI</b>, una <b>interfaz declarativa</b> (<i>declarative UI</i>): describes cómo se ve la pantalla para un estado dado, y el sistema se encarga de cambiarla cuando el estado cambia. La idea, <code>interfaz = f(estado)</code>, es la misma de React, y cómo llegó la web hasta ahí está en <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">Aplicaciones web</a>.</p></div><div class="analogia"><b>Imagínalo así</b><p>Una partitura no le dice al músico «levanta el dedo, ahora bájalo»: dice qué nota suena en cada compás, y el músico se encarga de los movimientos. Si el compositor cambia una nota, no reescribe las instrucciones de las manos, cambia la partitura. En UIKit escribes los movimientos de las manos. En SwiftUI escribes la partitura, y el sistema toca.</p></div><div class="prose"><p>Una pantalla de SwiftUI es un struct que cumple el protocolo <b><code>View</code></b> y tiene una propiedad, <code>body</code>, que devuelve qué mostrar. Las vistas se arman unas dentro de otras y se ajustan con <b>modificadores</b> (<i>modifiers</i>), funciones que devuelven una vista nueva con algo cambiado:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">struct FilaDeProducto: View {</span>
+<span class="ln">    let producto: Producto</span>
+<span class="ln"></span>
+<span class="ln">    var body: some View {</span>
+<span class="ln">        HStack {                        // en fila, de izquierda a derecha</span>
+<span class="ln">            VStack(alignment: .leading) {           // en columna</span>
+<span class="ln">                Text(producto.nombre)</span>
+<span class="ln">                Text(producto.categoria)</span>
+<span class="ln">                    .font(.caption)                 // un modificador</span>
+<span class="ln">                    .foregroundStyle(.secondary)    // otro, sobre el anterior</span>
+<span class="ln">            }</span>
+<span class="ln">            Spacer()                    // empuja el precio a la derecha</span>
+<span class="ln">            Text(producto.precio.texto)</span>
+<span class="ln">        }</span>
+<span class="ln">    }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>some View</code> quiere decir «alguna vista concreta que el compilador conoce, aunque no la escribas». <code>HStack</code>, <code>VStack</code>, <code>Text</code> y <code>Spacer</code> no son elementos en pantalla: son structs livianos que describen la pantalla. SwiftUI llama a <code>body</code> cada vez que cambia algo que <code>body</code> leyó, compara la descripción nueva con la anterior y toca en pantalla solo lo que cambió. Por eso <code>body</code> tiene que ser rápido y sin efectos: nada de pedir datos a la red ni de cambiar estado ahí. Para eso están <code>.task</code> y los botones.</p></div><figure class="fig fig-esquema" id="02-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:760px" role="img" aria-label="La interfaz como función del estado. A la izquierda, el estado del catálogo: diez productos, cargando en false, error en nil y la búsqueda olla. Una flecha lo lleva a body, una función. De body sale el árbol de vistas que describe la pantalla: NavigationStack, dentro List, con la sección Mis pedidos y la sección Productos, y una FilaDeProducto por cada producto visible, aquí solo la Olla modelo E. SwiftUI compara ese árbol con el anterior, cambia solo lo distinto y actualiza el teléfono de la derecha. Abajo, el ciclo: Renata escribe en la búsqueda o llega la respuesta de la red, el estado cambia y body se vuelve a calcular. En una franja aparte, UIKit para comparar: llegan los datos y el código ordena a mano tableView.reloadData().">
+<defs>
+<marker id="f02d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="20" y="60" width="190" height="150" rx="10" class="c-apl"/>
+<text x="34" y="84" class="t t-s t-b k-apl">Estado</text>
+<text x="34" y="112" class="t t-xs t-mono k-apl">productos: [10]</text>
+<text x="34" y="134" class="t t-xs t-mono k-apl">cargando: false</text>
+<text x="34" y="156" class="t t-xs t-mono k-apl">error: nil</text>
+<text x="34" y="178" class="t t-xs t-mono k-apl">busqueda: "olla"</text>
+<path d="M210 135L236 135" class="ln" marker-end="url(#f02d4-a)"/>
+<rect x="240" y="100" width="130" height="70" rx="35" class="caja"/>
+<text x="305" y="130" class="t t-b t-mono" text-anchor="middle">body</text>
+<text x="305" y="150" class="t t-xs t-m" text-anchor="middle">f(estado)</text>
+<path d="M370 135L396 135" class="ln" marker-end="url(#f02d4-a)"/>
+<text x="402" y="34" class="t t-xs t-m">LA DESCRIPCIÓN (STRUCTS LIVIANOS)</text>
+<rect x="402" y="44" width="170" height="28" rx="6" class="caja"/>
+<text x="412" y="63" class="t t-xs t-mono">NavigationStack</text>
+<path d="M412 72V113H422" class="ln"/>
+<rect x="422" y="99" width="150" height="28" rx="6" class="caja"/>
+<text x="432" y="118" class="t t-xs t-mono">List</text>
+<path d="M432 127V158H442M432 158V203H442" class="ln"/>
+<rect x="442" y="144" width="150" height="28" rx="6" class="caja"/>
+<text x="452" y="163" class="t t-xs t-mono">Section «Mis pedidos»</text>
+<rect x="442" y="189" width="150" height="28" rx="6" class="caja"/>
+<text x="452" y="208" class="t t-xs t-mono">Section «Productos»</text>
+<path d="M452 217V248H462" class="ln"/>
+<rect x="462" y="234" width="150" height="28" rx="6" class="c-tra"/>
+<text x="472" y="253" class="t t-xs t-mono k-tra">FilaDeProducto</text>
+<path d="M616 150L696 150" class="ln" marker-end="url(#f02d4-a)"/>
+<text x="620" y="126" class="t t-xs t-m">compara con</text>
+<text x="620" y="140" class="t t-xs t-m">el árbol anterior</text>
+<text x="620" y="170" class="t t-xs t-m">y cambia solo</text>
+<text x="620" y="184" class="t t-xs t-m">lo distinto</text>
+<rect x="700" y="20" width="180" height="270" rx="24" class="caja" style="stroke-width:2.5"/>
+<rect x="760" y="30" width="60" height="8" rx="4" class="ln" style="fill:var(--line)"/>
+<text x="714" y="66" class="t t-s t-b">Tienda Ejemplo</text>
+<rect x="714" y="76" width="152" height="24" rx="6" class="caja" style="opacity:.8"/>
+<text x="722" y="92" class="t t-xs">olla</text>
+<text x="714" y="122" class="t t-xs t-m">MIS PEDIDOS</text>
+<rect x="714" y="128" width="152" height="28" rx="6" class="caja"/>
+<text x="722" y="146" class="t t-xs">Pedido 59521</text>
+<text x="714" y="178" class="t t-xs t-m">PRODUCTOS</text>
+<rect x="714" y="184" width="152" height="40" rx="6" class="c-tra"/>
+<text x="722" y="201" class="t t-xs k-tra">Olla modelo E</text>
+<text x="722" y="216" class="t t-xs t-m">Cocina</text>
+<text x="860" y="201" class="t t-xs k-tra" text-anchor="end">67,90 USD</text>
+<path d="M790 290V322H115V214" class="ln" marker-end="url(#f02d4-a)"/>
+<text x="450" y="344" class="t t-s t-m" text-anchor="middle">Renata escribe en la búsqueda o llega la respuesta de la red: cambia el estado y body se vuelve a calcular.</text>
+<rect x="20" y="364" width="860" height="48" rx="8" class="caja" style="opacity:.75"/>
+<text x="36" y="386" class="t t-s t-b">UIKit, para comparar:</text>
+<text x="36" y="404" class="t t-s">llegan los datos y el código ordena a mano tableView.reloadData(). Si lo olvida, la pantalla queda vieja.</text>
+</svg></div><figcaption><b>La interfaz como función del estado.</b> A la izquierda, una caja con el estado del catálogo: <code>productos</code>, <code>cargando</code>, <code>error</code> y <code>busqueda</code>. Una flecha lo lleva a <code>body</code>, dibujada como una función. De <code>body</code> sale el árbol de vistas que describe la pantalla: <code>NavigationStack</code> y, dentro, <code>List</code> con dos secciones, «Mis pedidos» y «Productos», y una <code>FilaDeProducto</code> por cada producto visible. SwiftUI compara ese árbol con el anterior y actualiza el teléfono de la derecha. Abajo, el ciclo cerrado en gris: un toque de Renata o una respuesta de la red cambian el estado y <code>body</code> se vuelve a calcular. En una franja aparte, UIKit para comparar: el código recibe los datos y ordena a mano <code>tableView.reloadData()</code>.</figcaption></figure><div class="prose"><p>Para ver el diseño mientras escribes, Xcode trae el <b>lienzo de vista previa</b> (<i>canvas</i>, <i>preview</i>). La macro <code>#Preview</code> al final de cada archivo le dice qué mostrar, y cada cambio del código se ve al instante, sin arrancar el simulador. El laboratorio de la sección siguiente simula ese lienzo.</p></div></section>
+<section><h2>Estado y flujo de datos: <code>@State</code>, <code>@Binding</code> y objetos observables</h2><div class="prose"><p>Si <code>body</code> es una función del estado, la pregunta es dónde vive el estado y quién puede cambiarlo. SwiftUI responde con <b>envoltorios de propiedad</b> (<i>property wrappers</i>), las palabras con <code>@</code> delante de una propiedad, que le dicen al sistema «vigila esto y redibuja a quien lo lea».</p><p><b><code>@State</code></b> es estado que le pertenece a la vista. El detalle del pedido, en <code>DetalleDePedidoView.swift</code>, guarda ahí el pedido y el error:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">struct DetalleDePedidoView: View {</span>
+<span class="ln">    let pedidoId: Int</span>
+<span class="ln">    var api = ClienteAPI()</span>
+<span class="ln">    @State private var pedido: Pedido?          // nil mientras carga</span>
+<span class="ln">    @State private var error: ErrorDeApi?</span>
+<span class="ln"></span>
+<span class="ln">    var body: some View {</span>
+<span class="ln">        Group {</span>
+<span class="ln">            if let pedido {</span>
+<span class="ln">                List { /* las líneas y el total */ }</span>
+<span class="ln">            } else if let error {</span>
+<span class="ln">                ErrorDeCargaView(titulo: "No pudimos abrir el pedido", error: error) {</span>
+<span class="ln">                    Task { await cargar() }</span>
+<span class="ln">                }</span>
+<span class="ln">            } else {</span>
+<span class="ln">                ProgressView("Cargando el pedido \(String(pedidoId))…")</span>
+<span class="ln">            }</span>
+<span class="ln">        }</span>
+<span class="ln">        .navigationTitle("Pedido \(String(pedidoId))")</span>
+<span class="ln">        .task(id: pedidoId) { await cargar() }</span>
+<span class="ln">    }</span>
+<span class="ln">}</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 22 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Como la vista es un struct que SwiftUI crea y descarta muchas veces, <code>@State</code> guarda el valor fuera de ella y se lo devuelve en cada <code>body</code>. Va <code>private</code> porque nadie de afuera debería tocarlo. Fíjate en los opcionales: <code>pedido</code> es <code>nil</code> mientras carga, y el <code>if let</code> elige qué mostrar. Y en el <code>String(pedidoId)</code>: dentro de <code>Text</code> y <code>navigationTitle</code> un número se formatea con el idioma del teléfono, y sin el <code>String()</code> el título diría «Pedido 59.521».</p><p><b><code>@Binding</code></b> es una referencia de lectura y escritura a un estado que es de otra vista. Una vista hija que tiene que cambiar algo del padre, como un campo de texto o un interruptor, no recibe una copia del valor sino un enlace, y el padre se lo pasa con el signo de dólar delante. El campo de búsqueda de la lista es eso: <code>.searchable(text: $modelo.busqueda)</code>. Lo que Renata escribe va directo a <code>busqueda</code>, y la lista se filtra sola.</p><p>Cuando el estado es más grande o lo comparten varias vistas, va en una clase con la macro <b><code>@Observable</code></b> (iOS 17): un <b>modelo</b> que SwiftUI observa propiedad por propiedad. El catálogo vive en <code>CatalogoModelo.swift</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">@Observable</span>
+<span class="ln">@MainActor</span>
+<span class="ln">final class CatalogoModelo {</span>
+<span class="ln">    private(set) var productos: [Producto] = []</span>
+<span class="ln">    private(set) var cargando = true</span>
+<span class="ln">    private(set) var error: ErrorDeApi?</span>
+<span class="ln">    var busqueda = ""</span>
+<span class="ln"></span>
+<span class="ln">    var visibles: [Producto] {          // derivado: no se guarda</span>
+<span class="ln">        busqueda.isEmpty ? productos</span>
+<span class="ln">            : productos.filter { $0.nombre.localizedStandardContains(busqueda) }</span>
+<span class="ln">    }</span>
+<span class="ln"></span>
+<span class="ln">    func cargar() async {</span>
+<span class="ln">        cargando = true</span>
+<span class="ln">        defer { cargando = false }</span>
+<span class="ln">        do {</span>
+<span class="ln">            productos = try await api.productos()</span>
+<span class="ln">            error = nil</span>
+<span class="ln">        } catch let e as ErrorDeApi {</span>
+<span class="ln">            error = e</span>
+<span class="ln">        } catch {</span>
+<span class="ln">            self.error = .sinConexion</span>
+<span class="ln">        }</span>
+<span class="ln">    }</span>
+<span class="ln">}</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 26 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>@MainActor</code> pone al modelo en el <b>actor principal</b> (<i>main actor</i>), el del hilo que dibuja: el compilador garantiza que sus propiedades se cambian desde ahí, y el <code>await</code> del medio deja libre ese hilo mientras llega la respuesta. <code>private(set)</code> deja leer las propiedades desde afuera, pero solo cambiarlas desde adentro. La vista es dueña del modelo con <code>@State private var modelo = CatalogoModelo()</code>, y una vista hija que lo recibe y necesita enlaces usa <b><code>@Bindable</code></b>. Para algo que media app comparte, como la sesión de Renata, está el <b>entorno</b> (<i>environment</i>): se pone una vez arriba con <code>.environment(...)</code> y cualquier vista de abajo lo lee con <code>@Environment</code>.</p><p>Antes de iOS 17, lo mismo se escribía con el protocolo <b><code>ObservableObject</code></b>, cada propiedad marcada con <code>@Published</code> y las vistas con <code>@StateObject</code> y <code>@ObservedObject</code>. Lo vas a ver en casi todo el código escrito hasta 2023, y está en <code>CatalogoModeloAntiguo.swift</code> para que lo reconozcas. La diferencia no es solo de nombres. Con <code>ObservableObject</code>, cualquier cambio de un <code>@Published</code> avisa a <b>todas</b> las vistas que observan el objeto. Con <code>@Observable</code>, SwiftUI anota qué propiedades leyó cada <code>body</code> y redibuja solo las vistas que leyeron la que cambió. La guía de Apple para migrar de uno a otro lo presenta como la ventaja principal.</p></div><figure class="fig fig-esquema" id="02-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:760px" role="img" aria-label="Quién es dueño de cada dato. Tres columnas. Primera, @State: la vista es dueña, como DetalleDePedidoView con su pedido y su error; nadie de afuera los ve. Segunda, @Binding: una vista hija lee y escribe un dato que es de otro, como el campo de búsqueda enlazado a la búsqueda del modelo; la flecha va en los dos sentidos. Tercera, @Observable: un objeto que comparten varias vistas, CatalogoModelo, creado por ListaDeProductosView con @State, pasado a una vista hija con @Bindable o a toda la app con .environment. Abajo, la regla: cada dato tiene un solo dueño, y los demás lo leen o reciben un enlace. Al costado, la versión anterior a iOS 17: ObservableObject con @Published, y en las vistas @StateObject y @ObservedObject.">
+<defs>
+<marker id="f02d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="20" y="20" width="270" height="40" rx="8" class="c-apl"/>
+<text x="155" y="45" class="t t-b t-mono k-apl" text-anchor="middle">@State</text>
+<rect x="20" y="70" width="270" height="210" rx="8" class="caja"/>
+<text x="34" y="96" class="t t-s t-b">La vista es dueña</text>
+<rect x="34" y="110" width="242" height="104" rx="6" class="c-apl" style="opacity:.85"/>
+<text x="44" y="132" class="t t-xs t-mono k-apl">DetalleDePedidoView</text>
+<text x="44" y="156" class="t t-xs t-mono k-apl">@State private var pedido</text>
+<text x="44" y="174" class="t t-xs t-mono k-apl">@State private var error</text>
+<text x="44" y="198" class="t t-xs k-apl">nil mientras carga</text>
+<text x="34" y="240" class="t t-xs t-m">private: nadie de afuera lo ve.</text>
+<text x="34" y="258" class="t t-xs t-m">SwiftUI lo guarda fuera del struct.</text>
+<rect x="315" y="20" width="270" height="40" rx="8" class="c-tra"/>
+<text x="450" y="45" class="t t-b t-mono k-tra" text-anchor="middle">@Binding</text>
+<rect x="315" y="70" width="270" height="210" rx="8" class="caja"/>
+<text x="329" y="96" class="t t-s t-b">Leer y escribir un dato ajeno</text>
+<rect x="335" y="112" width="230" height="34" rx="6" class="c-red"/>
+<text x="450" y="134" class="t t-xs t-mono k-red" text-anchor="middle">modelo.busqueda (el dueño)</text>
+<path d="M450 150L450 186" class="ln" marker-start="url(#f02d5-a)" marker-end="url(#f02d5-a)"/>
+<text x="458" y="172" class="t t-xs t-m">enlace</text>
+<rect x="335" y="190" width="230" height="34" rx="6" class="c-tra"/>
+<text x="450" y="212" class="t t-xs k-tra" text-anchor="middle">el campo de búsqueda</text>
+<text x="329" y="252" class="t t-xs t-mono">.searchable(text: $modelo.busqueda)</text>
+<text x="329" y="270" class="t t-xs t-m">el signo de dólar crea el enlace</text>
+<rect x="610" y="20" width="270" height="40" rx="8" class="c-red"/>
+<text x="745" y="45" class="t t-b t-mono k-red" text-anchor="middle">@Observable</text>
+<rect x="610" y="70" width="270" height="210" rx="8" class="caja"/>
+<text x="624" y="96" class="t t-s t-b">Un objeto compartido</text>
+<rect x="660" y="108" width="170" height="34" rx="6" class="c-red"/>
+<text x="745" y="130" class="t t-xs t-mono k-red" text-anchor="middle">CatalogoModelo</text>
+<path d="M690 142L660 176" class="ln" marker-end="url(#f02d5-a)"/>
+<path d="M745 142L745 176" class="ln" marker-end="url(#f02d5-a)"/>
+<path d="M800 142L830 176" class="ln" marker-end="url(#f02d5-a)"/>
+<text x="624" y="194" class="t t-xs">ListaDeProductosView: @State (lo crea)</text>
+<text x="624" y="214" class="t t-xs">una vista hija: @Bindable</text>
+<text x="624" y="234" class="t t-xs">toda la app: .environment y @Environment</text>
+<text x="624" y="262" class="t t-xs t-m">redibuja solo a quien leyó lo que cambió</text>
+<text x="450" y="314" class="t t-s t-m" text-anchor="middle">Cada dato tiene un solo dueño; los demás lo leen o reciben un enlace.</text>
+<rect x="20" y="340" width="860" height="78" rx="8" class="caja" style="opacity:.75"/>
+<text x="36" y="364" class="t t-xs t-m">ANTES DE IOS 17 (LO VAS A VER EN PROYECTOS EXISTENTES)</text>
+<text x="36" y="386" class="t t-s">class CatalogoModeloAntiguo: ObservableObject, con @Published en cada propiedad;</text>
+<text x="36" y="406" class="t t-s">en las vistas, @StateObject (la dueña) y @ObservedObject (la que lo recibe). Avisa a todas las vistas que lo observan.</text>
+</svg></div><figcaption><b>Quién es dueño de cada dato.</b> Tres columnas. En la primera, <code>@State</code>: la vista es dueña, como <code>DetalleDePedidoView</code> con su <code>pedido</code> y su <code>error</code>; nadie de afuera los ve. En la segunda, <code>@Binding</code>: una vista hija lee y escribe un dato que es del padre, como el campo de búsqueda con <code>$modelo.busqueda</code>; la flecha va en los dos sentidos. En la tercera, <code>@Observable</code>: un objeto que comparten varias vistas, <code>CatalogoModelo</code>, creado por <code>ListaDeProductosView</code> con <code>@State</code>, pasado a una hija con <code>@Bindable</code> o a toda la app con <code>.environment</code>. Abajo, la regla en gris: cada dato tiene un solo dueño, y los demás lo leen o reciben un enlace. A un costado, la versión anterior a iOS 17: <code>ObservableObject</code>, <code>@Published</code>, <code>@StateObject</code> y <code>@ObservedObject</code>.</figcaption></figure><div class="lab" id="02-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un editor de SwiftUI simulado: cambia el estado y mira la vista recalcularse</h3></div><p class="hint">A la izquierda, el código de la lista de productos con un carrito pequeño agregado. Cambia el estado: el resultado de la petición (cargando, error, vacío o lista), el texto de búsqueda o la cantidad del carrito. Mira el teléfono, las líneas del código que leen lo que cambió y cuántas veces se recalculó el <code>body</code> de cada vista. Cambia el modelo entre <code>@Observable</code> y <code>ObservableObject</code> y repite: con el primero, la insignia del carrito y la lista se redibujan por separado. Simulado en JavaScript, sin SwiftUI: sigue las reglas que documenta Apple para cada tipo de modelo.</p><style>
+[id="02-lab-1"] .e2a-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 6px}
+[id="02-lab-1"] .e2a-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;align-items:start}
+[id="02-lab-1"] .e2a-campo{display:flex;gap:8px;align-items:center;font:500 .86rem var(--f-display);flex-wrap:wrap}
+[id="02-lab-1"] .e2a-campo input{flex:1;min-width:0;font:500 .9rem var(--f-body);padding:6px 9px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+[id="02-lab-1"] pre.e2a-cod{margin:0;background:var(--paper);border-radius:8px;padding:8px 0;font:500 .72rem/1.55 var(--f-mono);overflow-x:auto;white-space:pre}
+[id="02-lab-1"] pre.e2a-cod span{display:block;padding:0 10px;border-left:3px solid transparent}
+[id="02-lab-1"] pre.e2a-cod span.cambio{background:var(--warm-soft);border-left-color:var(--warm)}
+[id="02-lab-1"] pre.e2a-cod span.relee{background:var(--accent-soft);border-left-color:var(--accent)}
+[id="02-lab-1"] .e2a-ley{display:flex;gap:12px;flex-wrap:wrap;font:500 .74rem var(--f-body);color:var(--muted);margin-top:6px}
+[id="02-lab-1"] .e2a-ley i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+[id="02-lab-1"] .e2a-tel{width:min(100%,300px);height:540px;margin:0 auto;border:2.5px solid var(--ink);border-radius:34px;background:var(--card);padding:30px 12px 14px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column}
+[id="02-lab-1"] .e2a-tel::before{content:"";position:absolute;top:10px;left:50%;width:74px;height:9px;margin-left:-37px;border-radius:5px;background:var(--line)}
+[id="02-lab-1"] .e2a-bar{display:flex;justify-content:space-between;align-items:center;gap:6px}
+[id="02-lab-1"] .e2a-tit{font:700 1.15rem var(--f-display);color:var(--ink)}
+[id="02-lab-1"] .e2a-ins{font:600 .74rem var(--f-body);color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:2px 9px;white-space:nowrap;transition:background .3s}
+[id="02-lab-1"] .e2a-bus{margin:8px 0;background:var(--paper);border-radius:9px;padding:6px 10px;font:500 .8rem var(--f-body);color:var(--muted);min-height:1.2em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+[id="02-lab-1"] .e2a-bus b{color:var(--ink);font-weight:500}
+[id="02-lab-1"] .e2a-cont{flex:1;overflow:hidden;position:relative}
+[id="02-lab-1"] .e2a-sec{font:700 .64rem var(--f-display);letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin:8px 4px 4px}
+[id="02-lab-1"] .e2a-gr{background:var(--paper);border-radius:10px;overflow:hidden}
+[id="02-lab-1"] .e2a-fila{display:flex;justify-content:space-between;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);font:500 .76rem var(--f-body);color:var(--ink)}
+[id="02-lab-1"] .e2a-fila:last-child{border-bottom:0}
+[id="02-lab-1"] .e2a-fila small{display:block;color:var(--muted);font-size:.66rem}
+[id="02-lab-1"] .e2a-fila .p{font-variant-numeric:tabular-nums;white-space:nowrap}
+[id="02-lab-1"] .e2a-fila.nueva{animation:e2a-luz 1s}
+@keyframes e2a-luz{from{background:var(--accent-soft)}to{background:transparent}}
+[id="02-lab-1"] .e2a-centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:0 10px;font:500 .8rem var(--f-body);color:var(--muted)}
+[id="02-lab-1"] .e2a-centro strong{color:var(--ink);font-size:.95rem}
+[id="02-lab-1"] .e2a-centro code{font-size:.68rem}
+[id="02-lab-1"] .e2a-giro{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:e2a-g 1s linear infinite}
+@keyframes e2a-g{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){[id="02-lab-1"] .e2a-giro,[id="02-lab-1"] .e2a-fila.nueva{animation:none}}
+[id="02-lab-1"] .e2a-ico{width:30px;height:30px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;font:700 1rem var(--f-display)}
+[id="02-lab-1"] .e2a-centro button{font:600 .8rem var(--f-body);color:var(--accent);background:none;border:0;cursor:pointer;padding:4px 8px}
+[id="02-lab-1"] .e2a-cnt{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin-top:10px;font:500 .78rem var(--f-mono);background:var(--paper);border-radius:8px;padding:8px 10px}
+[id="02-lab-1"] .e2a-cnt b{color:var(--accent);font-variant-numeric:tabular-nums;text-align:right}
+[id="02-lab-1"] .e2a-cnt .hot{color:var(--warm)}
+[id="02-lab-1"] .readout.e2a-txt{display:block;font-family:var(--f-body);line-height:1.55;margin-top:12px}
+</style>
+<p class="hint">La lista es la de <code>ListaDeProductosView.swift</code> (en <code>cap02_ios</code>), simplificada y con una propiedad <code>enCarrito</code> agregada para el ejemplo.</p>
+<div class="e2a-grid">
+  <div>
+    <span class="e2a-rot">El resultado de la petición</span>
+    <div class="btns" id="e2a-fase" role="group" aria-label="Resultado de la petición">
+      <button type="button" data-f="cargando" aria-pressed="true">Cargando</button>
+      <button type="button" data-f="error" aria-pressed="false">Error 503</button>
+      <button type="button" data-f="vacio" aria-pressed="false">Vacía</button>
+      <button type="button" data-f="lista" aria-pressed="false">10 productos</button>
+    </div>
+    <span class="e2a-rot">Lo que hace Renata</span>
+    <label class="e2a-campo">Búsqueda <input type="text" id="e2a-busq" autocomplete="off" placeholder="por ejemplo, reloj" aria-label="Texto de búsqueda"></label>
+    <div class="btns" id="e2a-acc" role="group" aria-label="Acciones" style="margin-top:8px">
+      <button type="button" data-a="carrito">Agregar al carrito</button>
+      <button type="button" data-a="cero">Contadores en cero</button>
+    </div>
+    <span class="e2a-rot">El modelo</span>
+    <div class="btns" id="e2a-modelo" role="group" aria-label="Tipo de modelo">
+      <button type="button" data-m="obs" aria-pressed="true">@Observable (iOS 17)</button>
+      <button type="button" data-m="oo" aria-pressed="false">ObservableObject</button>
+    </div>
+    <span class="e2a-rot">El código</span>
+    <pre class="e2a-cod" id="e2a-cod" aria-label="Código de la vista"></pre>
+    <div class="e2a-ley"><span><i style="background:var(--warm)"></i>la propiedad que cambió</span><span><i style="background:var(--accent)"></i>la línea que la lee, en un body que se recalculó</span></div>
+  </div>
+  <div>
+    <div class="e2a-tel" id="e2a-tel" aria-label="Teléfono simulado">
+      <div class="e2a-bar"><span class="e2a-tit">Tienda Ejemplo</span><span class="e2a-ins" id="e2a-ins">Carrito 0</span></div>
+      <div class="e2a-bus" id="e2a-bus"></div>
+      <div class="e2a-cont" id="e2a-cont"></div>
+    </div>
+    <div class="e2a-cnt" id="e2a-cnt" aria-label="Veces que se calculó cada body"></div>
+  </div>
+</div>
+<div class="readout e2a-txt" id="e2a-out" aria-live="polite"></div></div></section>
+<section><h2>Navegación y listas</h2><div class="prose"><p><b><code>List</code></b> es la lista que se desliza, con el estilo de las listas de Ajustes. Recibe filas fijas o, con <b><code>ForEach</code></b>, una fila por elemento de una colección. Para saber qué fila es cuál cuando la lista cambia, <code>ForEach</code> pide que los elementos sean <code>Identifiable</code>, y por eso <code>Producto</code> tiene su <code>id</code>. List es perezosa: crea solo las filas que caben en pantalla, así que una lista de diez mil productos no crea diez mil filas.</p><p>La navegación entre pantallas se hace con <b><code>NavigationStack</code></b> (iOS 16), una <b>pila de navegación</b> (<i>navigation stack</i>): la pantalla raíz abajo, cada pantalla nueva encima, y la flecha de volver o el gesto desde el borde la quitan. Desde iOS 16 se navega por <b>valor</b>: un <code>NavigationLink(value:)</code> empuja un valor a la pila, y un <code>.navigationDestination(for:)</code> dice qué pantalla corresponde a cada tipo de valor. Su antecesora, <code>NavigationView</code>, está marcada como obsoleta en la documentación de Apple, con el aviso de usar <code>NavigationStack</code> o <code>NavigationSplitView</code>.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">NavigationStack {</span>
+<span class="ln">    contenido           // la lista, o cargando, o el error</span>
+<span class="ln">        .navigationTitle("Tienda Ejemplo")</span>
+<span class="ln">        .searchable(text: $modelo.busqueda, prompt: "Buscar productos")</span>
+<span class="ln">        .task { await modelo.cargar() }</span>
+<span class="ln">        .refreshable { await modelo.cargar() }   // tirar para recargar</span>
+<span class="ln">        .navigationDestination(for: Producto.self) { producto in</span>
+<span class="ln">            DetalleDeProductoView(producto: producto)</span>
+<span class="ln">        }</span>
+<span class="ln">        .navigationDestination(for: RutaDePedido.self) { ruta in</span>
+<span class="ln">            DetalleDePedidoView(pedidoId: ruta.pedidoId)</span>
+<span class="ln">        }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y dentro de <code>contenido</code>, la lista con las dos secciones:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">List {</span>
+<span class="ln">    Section("Mis pedidos") {</span>
+<span class="ln">        NavigationLink(value: RutaDePedido(pedidoId: 59521)) {</span>
+<span class="ln">            Label("Pedido 59521", systemImage: "shippingbox")</span>
+<span class="ln">        }</span>
+<span class="ln">    }</span>
+<span class="ln">    Section("Productos") {</span>
+<span class="ln">        ForEach(modelo.visibles) { producto in</span>
+<span class="ln">            NavigationLink(value: producto) { FilaDeProducto(producto: producto) }</span>
+<span class="ln">        }</span>
+<span class="ln">    }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-esquema" id="02-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 410" style="min-width:760px" role="img" aria-label="La pila de navegación del pedido 59521. A la izquierda, la lista de Tienda Ejemplo como pantalla raíz, con la fila Pedido 59521 resaltada. Al tocarla, NavigationLink con el valor RutaDePedido 59521 empuja ese valor a la pila, y navigationDestination para RutaDePedido lo convierte en DetalleDePedidoView, que queda encima con el estado entregado, sus dos líneas, 1 Reloj de pared modelo C a 13,90 y 2 Parlante modelo D a 79,90, y el total de 173,70 dólares. La flecha de volver lo quita de la pila. A la derecha, la pila como datos: vacía en la raíz, con RutaDePedido 59521 en el detalle. Abajo: como la pila es un valor, un enlace profundo como tiendaejemplo://pedidos/59521 solo tiene que ponerlo en ella, en el capítulo 6.">
+<defs>
+<marker id="f02d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="30" y="20" width="200" height="310" rx="24" class="caja" style="stroke-width:2.5"/>
+<rect x="100" y="30" width="60" height="8" rx="4" style="fill:var(--line)"/>
+<text x="46" y="68" class="t t-s t-b">Tienda Ejemplo</text>
+<text x="46" y="98" class="t t-xs t-m">MIS PEDIDOS</text>
+<rect x="44" y="104" width="172" height="30" rx="6" class="c-apl" style="stroke-width:2"/>
+<text x="54" y="123" class="t t-xs t-b k-apl">Pedido 59521</text>
+<text x="206" y="123" class="t t-xs k-apl" text-anchor="end">›</text>
+<text x="46" y="158" class="t t-xs t-m">PRODUCTOS</text>
+<rect x="44" y="164" width="172" height="30" rx="6" class="caja"/>
+<text x="54" y="183" class="t t-xs">Lámpara de mesa modelo A</text>
+<rect x="44" y="198" width="172" height="30" rx="6" class="caja"/>
+<text x="54" y="217" class="t t-xs">Reloj de pared modelo A</text>
+<rect x="44" y="232" width="172" height="30" rx="6" class="caja"/>
+<text x="54" y="251" class="t t-xs">Reloj de pared modelo C</text>
+<text x="130" y="312" class="t t-xs t-m" text-anchor="middle">raíz de la pila</text>
+<path d="M240 118L506 118" class="ln" style="stroke:var(--accent)" marker-end="url(#f02d6-a)"/>
+<text x="250" y="96" class="t t-xs t-mono">NavigationLink(value:</text>
+<text x="250" y="110" class="t t-xs t-mono">  RutaDePedido(pedidoId: 59521))</text>
+<text x="250" y="142" class="t t-xs t-m">empuja el valor a la pila; lo resuelve</text>
+<text x="250" y="160" class="t t-xs t-mono">.navigationDestination(</text>
+<text x="250" y="174" class="t t-xs t-mono">  for: RutaDePedido.self)</text>
+<path d="M506 240L240 240" class="ln" marker-end="url(#f02d6-a)"/>
+<text x="250" y="232" class="t t-xs t-m">‹ volver o el gesto desde el borde:</text>
+<text x="250" y="262" class="t t-xs t-m">sale de la pila</text>
+<rect x="510" y="20" width="200" height="310" rx="24" class="caja" style="stroke-width:2.5"/>
+<rect x="580" y="30" width="60" height="8" rx="4" style="fill:var(--line)"/>
+<text x="526" y="58" class="t t-xs" style="fill:var(--accent)">‹ Tienda Ejemplo</text>
+<text x="526" y="84" class="t t-s t-b">Pedido 59521</text>
+<text x="526" y="108" class="t t-xs">Estado: Entregado</text>
+<text x="526" y="138" class="t t-xs t-m">PRODUCTOS</text>
+<rect x="524" y="144" width="172" height="40" rx="6" class="caja"/>
+<text x="532" y="161" class="t t-xs">Reloj de pared modelo C</text>
+<text x="532" y="176" class="t t-xs t-m">1 × 13,90 USD</text>
+<rect x="524" y="188" width="172" height="40" rx="6" class="caja"/>
+<text x="532" y="205" class="t t-xs">Parlante modelo D</text>
+<text x="532" y="220" class="t t-xs t-m">2 × 79,90 USD</text>
+<rect x="524" y="240" width="172" height="30" rx="6" class="c-tra"/>
+<text x="532" y="259" class="t t-xs t-b k-tra">Total</text>
+<text x="688" y="259" class="t t-xs t-b k-tra" text-anchor="end">173,70 USD</text>
+<text x="610" y="312" class="t t-xs t-m" text-anchor="middle">DetalleDePedidoView</text>
+<text x="732" y="40" class="t t-xs t-m">LA PILA COMO DATOS</text>
+<text x="732" y="72" class="t t-xs">en la raíz:</text>
+<rect x="732" y="80" width="150" height="30" rx="6" class="caja" style="stroke-dasharray:5 4"/>
+<text x="807" y="99" class="t t-xs t-mono" text-anchor="middle">[ ]</text>
+<text x="732" y="150" class="t t-xs">en el detalle:</text>
+<rect x="732" y="158" width="150" height="30" rx="6" class="c-apl"/>
+<text x="807" y="177" class="t t-xs t-mono k-apl" text-anchor="middle">RutaDePedido(59521)</text>
+<rect x="732" y="192" width="150" height="30" rx="6" class="caja" style="opacity:.75"/>
+<text x="807" y="211" class="t t-xs t-m" text-anchor="middle">(raíz: la lista)</text>
+<rect x="20" y="350" width="860" height="44" rx="8" class="caja" style="opacity:.75"/>
+<text x="36" y="377" class="t t-s t-m">Como la pila es un valor, un enlace profundo como tiendaejemplo://pedidos/59521 solo tiene que ponerlo en ella (cap. 6).</text>
+</svg></div><figcaption><b>La pila de navegación del pedido 59521.</b> A la izquierda, la lista de Tienda Ejemplo como pantalla raíz, con la fila «Pedido 59521» resaltada. Al tocarla, <code>NavigationLink(value: RutaDePedido(59521))</code> empuja ese valor a la pila (flecha hacia arriba); <code>.navigationDestination(for: RutaDePedido.self)</code> lo convierte en <code>DetalleDePedidoView</code>, que queda encima con las dos líneas y el total de 173,70 USD. La flecha de volver lo quita de la pila (flecha hacia abajo). Al costado, la pila como datos: <code>[]</code> en la raíz, <code>[RutaDePedido(59521)]</code> en el detalle. Abajo, en gris, la consecuencia: como la pila es un valor, un enlace profundo como <code>tiendaejemplo://pedidos/59521</code> solo tiene que ponerlo en ella (capítulo 6).</figcaption></figure><div class="prose"><p>Navegar por valor tiene otra ventaja. Si el <code>NavigationStack</code> recibe la pila como estado (<code>NavigationStack(path: $ruta)</code>), abrir el detalle desde afuera es agregar un valor a un arreglo. Así la notificación «Tu pedido 59521 salió» y el enlace <code>https://www.tienda.ejemplo.com/pedidos/59521</code> abren el detalle sin pasar por la lista; los enlaces profundos son del <a href="06-ciclo-de-vida.html">capítulo 6</a>, y separar la navegación en un coordinador, del <a href="08-patrones-moviles.html">capítulo 8</a>.</p><p>La lista muestra cuatro estados, igual que el panel de Olga: «Cargando productos…» con un <code>ProgressView</code>, el error con su mensaje y «Reintentar», un <code>ContentUnavailableView</code> cuando no hay productos o la búsqueda no encuentra nada, y la lista. Los textos de las vistas del sistema (<code>ProgressView</code>, <code>ContentUnavailableView</code>, la barra de búsqueda) ya vienen preparados para VoiceOver y para la letra grande; qué más hace falta para que la app sea accesible se trata en el <a href="11-prompts-movil-produccion.html">capítulo 11</a>, y del lado web, en <a href="https://aaramirez.github.io/frontend/09-accesibilidad.html" target="_blank" rel="noopener">Frontend</a>.</p></div></section>
+<section><h2>UIKit: lo que todavía vas a encontrar en proyectos existentes</h2><div class="prose"><p><b>UIKit</b> es el marco de interfaz con que se escribieron las apps de iPhone desde el SDK de 2008, en Objective-C primero y en Swift después. SwiftUI no lo reemplazó de un día para otro: muchas apps grandes siguen en UIKit, o mezclan las dos, y SwiftUI mismo usa UIKit por debajo en el iPhone.</p><p>La pieza central es el <b>controlador de vista</b> (<i>view controller</i>), una clase que maneja una pantalla. La lista de productos es un <code>UITableViewController</code>, en <code>cap02_ios/UIKit/ListaDeProductosViewController.swift</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">final class ListaDeProductosViewController: UITableViewController {</span>
+<span class="ln">    private var productos: [Producto] = []</span>
+<span class="ln">    private let api = ClienteAPI()</span>
+<span class="ln"></span>
+<span class="ln">    override func viewDidLoad() {</span>
+<span class="ln">        super.viewDidLoad()</span>
+<span class="ln">        title = "Tienda Ejemplo"</span>
+<span class="ln">        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "fila")</span>
+<span class="ln">        Task { await cargar() }</span>
+<span class="ln">    }</span>
+<span class="ln"></span>
+<span class="ln">    private func cargar() async {</span>
+<span class="ln">        productos = (try? await api.productos()) ?? []</span>
+<span class="ln">        tableView.reloadData()          // sin esta línea, la tabla no se entera</span>
+<span class="ln">    }</span>
+<span class="ln"></span>
+<span class="ln">    override func tableView(_ tableView: UITableView,</span>
+<span class="ln">                            numberOfRowsInSection section: Int) -&gt; Int {</span>
+<span class="ln">        productos.count</span>
+<span class="ln">    }</span>
+<span class="ln">    // y tableView(_:cellForRowAt:) arma cada celda</span>
+<span class="ln">}</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 22 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El controlador es una clase con métodos del ciclo de vida que el sistema llama (<code>viewDidLoad</code>, <code>viewWillAppear</code>). La tabla no se deriva de los datos: pregunta cuántas filas hay y pide cada celda a su <b>fuente de datos</b> (<i>data source</i>), y cuando los datos cambian, el código tiene que avisarle con <code>reloadData()</code>. Olvidar esa línea es el error clásico: los datos están en memoria y la pantalla sigue vacía. Las pantallas se dibujaban en el editor visual de Xcode, los <b>storyboards</b> y archivos <code>.xib</code>, y se acomodaban con <b>Auto Layout</b>, un sistema de restricciones («este botón a 16 puntos del borde»).</p><div class="tbl"><table><thead><tr><th></th><th>UIKit</th><th>SwiftUI</th></tr></thead><tbody><tr><td>Desde</td><td>iPhone OS 2 (2008)</td><td>iOS 13 (2019)</td></tr><tr><td>Una pantalla es</td><td>una clase (<code>UIViewController</code>)</td><td>un struct (<code>View</code>)</td></tr><tr><td>Cuando cambian los datos</td><td>el código actualiza la vista (<code>reloadData()</code>)</td><td><code>body</code> se recalcula solo</td></tr><tr><td>Diseño</td><td>storyboards, <code>.xib</code> o código, con Auto Layout</td><td>código, con <code>HStack</code>, <code>VStack</code> y la vista previa</td></tr><tr><td>Navegación</td><td><code>UINavigationController</code> y <code>pushViewController</code></td><td><code>NavigationStack</code> y <code>NavigationLink(value:)</code></td></tr><tr><td>Listas</td><td><code>UITableView</code>, <code>UICollectionView</code></td><td><code>List</code>, <code>LazyVStack</code></td></tr></tbody></table></div><p>Las dos conviven. <b><code>UIHostingController</code></b> mete una vista de SwiftUI dentro de una app de UIKit: el controlador de ejemplo abre así el detalle de un producto. En sentido contrario, <b><code>UIViewRepresentable</code></b> y <b><code>UIViewControllerRepresentable</code></b> envuelven un componente de UIKit para usarlo en SwiftUI, por ejemplo un mapa o una cámara que todavía no tiene versión en SwiftUI. Cómo ordenar el código de esas pantallas para que no termine todo en el controlador, el «controlador masivo» del MVC de las primeras apps, es el tema del <a href="08-patrones-moviles.html">capítulo 8</a>.</p></div><div class="ml"><b>En la práctica</b><p>Las plantillas nuevas de Xcode ya empiezan en SwiftUI, y la documentación y los tutoriales de Apple también. En el mercado conviven tres situaciones. Las apps nuevas suelen escribirse en SwiftUI, con algún componente de UIKit envuelto donde SwiftUI no alcanza. Las apps con años de historia mantienen UIKit y escriben en SwiftUI las pantallas nuevas, con <code>UIHostingController</code>. Y las bibliotecas que dan soporte a muchas versiones de iOS siguen con <code>ObservableObject</code>, porque <code>@Observable</code> exige iOS 17. Y un detalle que se olvida: el iPhone de Renata no es la Mac. En el simulador, <code>localhost</code> es la Mac donde corre la API; en un teléfono de verdad, es el propio teléfono, y la app tiene que apuntar a la dirección pública de la API, con HTTPS.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Interfaz declarativa con estado observable.</b> Para iOS nativo hace falta una Mac: Xcode solo corre en macOS, y Xcode 27 trae Swift 6.4 y pide macOS Tahoe 26.6. Con la cuenta gratuita pruebas en tu propio iPhone, con perfiles que vencen a los 7 días; para publicar, el Apple Developer Program cuesta 99 USD por año. De Swift alcanza con <code>let</code> antes que <code>var</code>, los opcionales que obligan a decidir qué pasa con <code>nil</code> (y <code>!</code> solo cuando un <code>nil</code> es un error de programación), structs <code>Decodable</code> para los datos que llegan en el sobre <code>{ data }</code>, clases para los modelos con identidad y protocolos como contratos. <code>async</code>/<code>await</code> con <code>URLSession</code> pide los datos sin congelar la pantalla, <code>try</code> obliga a atender el error, y el <code>ErrorDeApi</code> lleva el <code>traceId</code> hasta la pantalla. En SwiftUI, <code>body</code> es una función del estado: <code>@State</code> para lo que es de la vista, <code>@Binding</code> para escribir el estado de otra y <code>@Observable</code> para un modelo compartido que redibuja solo a quien leyó lo que cambió. <code>NavigationStack</code> navega por valor y <code>List</code> con <code>ForEach</code> muestra la colección, con sus cuatro estados. UIKit sigue vivo en las apps con historia, y las dos se mezclan con <code>UIHostingController</code>. El capítulo siguiente escribe la misma pantalla en Android, con Kotlin y Jetpack Compose.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué puedes hacer con una cuenta de Apple gratuita y qué necesita el Apple Developer Program?</summary><p>Con la gratuita, instalar tu app en tu propio iPhone desde Xcode, con hasta 3 dispositivos y perfiles que vencen a los 7 días. Para publicar en la App Store, usar TestFlight o las notificaciones push hace falta el programa, que cuesta 99 USD por año.</p></details><details><summary><code>let precio: Int? = nil</code>. ¿Qué imprime <code>print(precio ?? 0)</code> y qué pasa con <code>print(precio!)</code>?</summary><p>El primero imprime 0, el valor por omisión. El segundo detiene el programa con «Unexpectedly found nil while unwrapping an Optional value».</p></details><details><summary>¿Por qué los datos de la API son structs y el modelo del catálogo es una clase?</summary><p>Los structs son tipos de valor: se copian y nadie los cambia por debajo de la pantalla. El modelo tiene identidad y lo comparten las vistas mientras la pantalla existe, así que tiene que ser una referencia, una clase.</p></details><details><summary><code>URLSession</code> recibe un <code>404</code>. ¿Lanza un error por sí sola?</summary><p>No. Como <code>fetch</code>, solo lanza un error cuando no hay respuesta. El cliente revisa el código de estado y lanza su propio <code>ErrorDeApi</code> con el codigo, el mensaje y el traceId del cuerpo.</p></details><details><summary>¿Qué gana <code>.task</code> frente a crear un <code>Task</code> dentro de <code>onAppear</code>?</summary><p><code>.task</code> cancela la tarea sola cuando la vista desaparece, así que una respuesta tardía no escribe en una pantalla que ya no existe.</p></details><details><summary>Renata agrega un producto al carrito y la lista de productos no lee el carrito. ¿Se recalcula el <code>body</code> de la lista con <code>@Observable</code>? ¿Y con <code>ObservableObject</code>?</summary><p>Con <code>@Observable</code>, no: solo se redibujan las vistas que leyeron la propiedad que cambió. Con <code>ObservableObject</code>, sí: el cambio de un <code>@Published</code> avisa a todas las vistas que observan el objeto.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué son los tipos <code>Sendable</code> y por qué el compilador de Swift 6 se queja cuando una clase cruza de una tarea a otra?<small>Pista: busca «Swift 6 Sendable data race safety migration guide».</small></li><li>¿Qué hace exactamente una macro de Swift como <code>@Observable</code> y cómo se ve el código que genera?<small>Pista: en Xcode, clic derecho sobre la macro y «Expand Macro»; busca también «Swift macros SE-0389».</small></li><li>¿Qué diferencia hay entre <code>Task { }</code> y <code>Task.detached { }</code>, y por qué la segunda casi nunca hace falta?<small>Pista: busca «Swift unstructured task detached actor inheritance».</small></li><li>¿Cómo se pasa una fecha ISO 8601 como <code>"2026-10-14T19:32:05-05:00"</code> a un <code>Date</code> con <code>JSONDecoder</code>?<small>Pista: busca «JSONDecoder dateDecodingStrategy iso8601».</small></li><li>¿Qué es la conformidad automática de <code>Codable</code> y cómo se renombra una propiedad cuando el JSON usa otro nombre?<small>Pista: busca «CodingKeys Swift».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/thebasics/" target="_blank" rel="noopener">The Swift Programming Language: The Basics <small>constantes, variables y opcionales en el libro oficial de Swift, en inglés</small></a><a class="vid" href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/concurrency/" target="_blank" rel="noopener">The Swift Programming Language: Concurrency <small><code>async</code>/<code>await</code>, <code>async let</code>, tareas y actores, en inglés</small></a><a class="vid" href="https://developer.apple.com/documentation/swiftui/migrating-from-the-observable-object-protocol-to-the-observable-macro" target="_blank" rel="noopener">Migrating from the Observable Object protocol to the Observable macro <small>la guía de Apple para pasar de <code>ObservableObject</code> a <code>@Observable</code>, en inglés</small></a><a class="vid" href="https://developer.apple.com/tutorials/swiftui" target="_blank" rel="noopener">SwiftUI Tutorials <small>los tutoriales oficiales de Apple, paso a paso en Xcode, en inglés</small></a><a class="vid" href="https://developer.apple.com/support/xcode/" target="_blank" rel="noopener">Xcode: requisitos y versiones <small>la tabla de cada Xcode con su macOS, su Swift y sus SDK, en inglés</small></a><a class="vid" href="https://developer.apple.com/support/compare-memberships/" target="_blank" rel="noopener">Choosing a Membership <small>qué permite la cuenta gratuita y qué el Apple Developer Program, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  var raiz=document.querySelector('[id="02-lab-2"]');
+  var $=function(s){return raiz.querySelector(s);};
+  var VALORES={
+    olla:{expr:'olla.descuento',v:10,que:'el descuento de la Olla modelo E'},
+    cafetera:{expr:'cafetera.descuento',v:null,que:'el descuento de la Cafetera modelo A, que no tiene'},
+    num:{expr:'Int("59521")',v:59521,que:'el número del pedido escrito como texto'},
+    texto:{expr:'Int("pedido-59521")',v:null,que:'un texto que no es un número'}
+  };
+  var FORMAS={
+    iflet:{nombre:'if let',cod:'if let d = valor {\n    print("hay valor: \\(d)")\n} else {\n    print("no hay valor")\n}',
+      con:function(v){return v===null?'no hay valor':'hay valor: '+v;}},
+    guard:{nombre:'guard let',cod:'func mostrar(_ valor: Int?) -> String {\n    guard let d = valor else { return "sin valor: salgo temprano" }\n    return "sigo con \\(d)"\n}\nprint(mostrar(valor))',
+      con:function(v){return v===null?'sin valor: salgo temprano':'sigo con '+v;}},
+    coal:{nombre:'??',cod:'print(valor ?? 0)',con:function(v){return v===null?'0':String(v);}},
+    chain:{nombre:'?.',cod:'print(String(describing: valor?.description))',con:function(v){return v===null?'nil':'Optional("'+v+'")';}},
+    force:{nombre:'!',cod:'print(valor!)',con:function(v){return v===null?null:String(v);}},
+    nada:{nombre:'sin abrir',cod:'print(valor + 1)',con:function(){return undefined;}}
+  };
+  var CAIDA='Fatal error: Unexpectedly found nil while unwrapping an Optional value';
+  var COMPILA="error: value of optional type 'Int?' must be unwrapped to a value of type 'Int'";
+  var val='olla', forma='iflet';
+  var esc=function(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
+  function resultado(f,v){
+    var r=FORMAS[f].con(v);
+    if(r===undefined) return {tipo:'compila',txt:'no compila'};
+    if(r===null) return {tipo:'cae',txt:'detiene el programa'};
+    return {tipo:'ok',txt:r};
+  }
+  function pantalla(r,d){
+    var t=$('#e2b-tel');
+    if(r.tipo==='cae'){
+      t.className='e2b-tel caida';
+      t.innerHTML='<div class="e2b-ics">'+'<i></i>'.repeat(12)+'</div><div class="e2b-aviso">Tienda Ejemplo se cerró de golpe.<br>Renata vuelve a la pantalla de inicio.</div>';
+      return;
+    }
+    t.className='e2b-tel';
+    if(r.tipo==='compila'){
+      t.innerHTML='<div class="e2b-tit">Tienda Ejemplo</div><div class="e2b-tar"><small>Esta versión nunca llegó al teléfono:</small>el compilador la detuvo en la Mac.</div>';
+      return;
+    }
+    var esPedido=val==='num'||val==='texto';
+    var vista;
+    if(esPedido) vista=d.v===null?(forma==='coal'?'Pedido 0 (¿cuál?)':'No encontramos ese pedido'):'Pedido '+d.v;
+    else vista=d.v===null?(forma==='coal'?'0 % de descuento':'Sin descuento'):d.v+' % de descuento';
+    t.innerHTML='<div class="e2b-tit">Tienda Ejemplo</div><div class="e2b-tar"><small>'+(esPedido?'Mis pedidos':(val==='olla'?'Olla modelo E':'Cafetera modelo A'))+'</small><b>'+esc(vista)+'</b><small>La consola imprimió: '+esc(r.txt)+'</small></div>';
+  }
+  function pintar(){
+    var d=VALORES[val], f=FORMAS[forma], r=resultado(forma,d.v);
+    $('#e2b-caja').innerHTML='<span class="c'+(d.v===null?' v':'')+'">'+(d.v===null?'nil':d.v)+'</span><span><code>let valor: Int? = '+esc(d.expr)+'</code><br>'+(d.v===null?'La caja llega vacía.':'La caja trae un valor.')+'</span>';
+    $('#e2b-cod').textContent='let valor: Int? = '+d.expr+'\n'+f.cod;
+    var c=$('#e2b-con');
+    if(r.tipo==='compila') c.innerHTML='<span class="mal">'+esc(COMPILA)+'</span>\n<span class="gris">El programa no se compiló: no hay nada que correr.</span>';
+    else if(r.tipo==='cae') c.innerHTML='<span class="mal">'+esc(CAIDA)+'</span>\n<span class="gris">Current stack trace: … (el proceso termina)</span>';
+    else c.textContent=r.txt;
+    pantalla(r,d);
+    var filas=Object.keys(FORMAS).map(function(k){var x=resultado(k,d.v);
+      return '<tr'+(k===forma?' class="sel"':'')+'><td>'+esc(FORMAS[k].nombre)+'</td><td class="'+(x.tipo==='ok'?'ok':'mal')+'">'+esc(x.txt)+'</td></tr>';}).join('');
+    $('#e2b-tbl').innerHTML='<tr><th>Forma</th><th>Con '+esc(d.expr)+'</th></tr>'+filas;
+    var t;
+    if(r.tipo==='compila') t='Usar un <code>Int?</code> como si fuera un <code>Int</code> no compila, tenga o no valor: el compilador te obliga a decidir antes qué pasa con <code>nil</code>. Es el error más barato posible, porque aparece en tu computadora.';
+    else if(r.tipo==='cae') t='<span class="warn">El <code>!</code> con una caja vacía detiene el programa.</span> Compiló sin quejas porque prometiste que habría valor; la promesa se rompió en el teléfono de Renata. Con datos que llegan de la red o de la persona, usa <code>if let</code>, <code>guard let</code> o <code>??</code>.';
+    else if(forma==='force') t='El <code>!</code> funcionó porque esta vez había valor. Prueba el mismo código con '+(val==='olla'?'la Cafetera':'el texto «pedido-59521»')+': compila igual y se cae en el teléfono.';
+    else if(d.v===null) t='Con <code>'+esc(f.nombre)+'</code>, la caja vacía no rompe nada: '+(forma==='iflet'?'el programa va al <code>else</code>.':forma==='guard'?'la función sale temprano y lo que sigue al <code>guard</code> ya no se preocupa por <code>nil</code>.':forma==='coal'?'se usa el valor por omisión. Ojo: un 0 puede esconder un error, como «Pedido 0».':'el resultado también es <code>nil</code>, sin fallar; alguien más adelante tendrá que decidir.');
+    else t='Con <code>'+esc(f.nombre)+'</code> y un valor dentro, se usa el valor: <code>'+esc(r.txt)+'</code>. La gracia está en el otro caso: elige un valor <code>nil</code> y compara.';
+    $('#e2b-out').innerHTML='Llega '+esc(d.que)+'. '+t;
+  }
+  function grupo(sel,attr,fn){
+    $(sel).addEventListener('click',function(ev){var b=ev.target.closest('button'); if(!b) return; fn(b.dataset[attr]);
+      raiz.querySelectorAll(sel+' button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');}); pintar();});
+  }
+  grupo('#e2b-val','v',function(v){val=v;});
+  grupo('#e2b-forma','f',function(f){forma=f;});
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  var raiz=document.querySelector('[id="02-lab-1"]');
+  var $=function(s){return raiz.querySelector(s);};
+  var PRODUCTOS=[["Lámpara de mesa modelo A","Hogar",3790],["Reloj de pared modelo A","Hogar",4790],["Reloj de pared modelo C","Hogar",1390],["Reloj de pared modelo D","Hogar",1790],["Cafetera modelo A","Cocina",2290],["Olla modelo E","Cocina",6790],["Parlante modelo D","Electrónica",7990],["Agenda modelo A","Papelería",790],["Mochila modelo A","Deportes",1390],["Bloques modelo B","Juguetes",4890]];
+  var FASES={cargando:{productos:0,cargando:true,error:false},error:{productos:0,cargando:false,error:true},vacio:{productos:0,cargando:false,error:false},lista:{productos:10,cargando:false,error:false}};
+  var est, lee, cuenta, filasVistas, modelo='obs', calientes=[], cambiadas=[], ultimo='', temporizador=null;
+  function inicio(){
+    est={productos:0,cargando:true,error:false,busqueda:'',enCarrito:0};
+    cuenta={lista:1,insignia:1,filas:0}; filasVistas={};
+    lee={lista:leeLista(est),insignia:['enCarrito']};
+  }
+  // Qué propiedades lee el body de la lista con este estado (lo que @Observable anota al calcularlo).
+  function leeLista(e){
+    if(!e.productos) return e.cargando?['productos','cargando']:['productos','cargando','error'];
+    return ['productos','busqueda'];
+  }
+  function sinTildes(t){return t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
+  function visibles(e){
+    var lista=e.productos?PRODUCTOS:[];
+    if(!e.busqueda) return lista;
+    var q=sinTildes(e.busqueda);
+    return lista.filter(function(p){return sinTildes(p[0]).indexOf(q)>=0;});
+  }
+  // Aplica un estado nuevo y decide qué body se vuelve a calcular.
+  function aplicar(nuevo){
+    var viejo=est; est=nuevo;
+    cambiadas=['productos','cargando','error','busqueda','enCarrito'].filter(function(k){return viejo[k]!==nuevo[k];});
+    calientes=[];
+    if(!cambiadas.length) return;
+    if(modelo==='obs'){
+      if(cambiadas.some(function(k){return lee.lista.indexOf(k)>=0;})) calientes.push('lista');
+      if(cambiadas.some(function(k){return lee.insignia.indexOf(k)>=0;})) calientes.push('insignia');
+    } else {
+      calientes=['lista','insignia']; // objectWillChange avisa a todas las vistas que observan el objeto
+    }
+    if(calientes.indexOf('lista')>=0){
+      cuenta.lista++; lee.lista=leeLista(est);
+      visibles(est).forEach(function(p){ if(!filasVistas[p[0]]){ filasVistas[p[0]]=1; cuenta.filas++; } });
+    }
+    if(calientes.indexOf('insignia')>=0) cuenta.insignia++;
+  }
+  function copiar(){return {productos:est.productos,cargando:est.cargando,error:est.error,busqueda:est.busqueda,enCarrito:est.enCarrito};}
+  function fase(f){
+    var n=copiar(), d=FASES[f]; n.productos=d.productos; n.cargando=d.cargando; n.error=d.error;
+    aplicar(n);
+    if(!d.productos){ filasVistas={}; }
+    raiz.querySelectorAll('#e2a-fase button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.f===f?'true':'false');});
+  }
+  var dinero=function(c){return (c/100).toFixed(2).replace('.',',')+' USD';};
+  var esc=function(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
+  function lineas(){
+    var o=modelo==='obs';
+    var L=[];
+    function l(t,cls){L.push({t:t,c:cls||''});}
+    function prop(nombre,decl){ l(decl, cambiadas.indexOf(nombre)>=0?'cambio':''); }
+    var relLista=calientes.indexOf('lista')>=0, relIns=calientes.indexOf('insignia')>=0;
+    function enLista(props,t){ l(t, relLista&&props.some(function(k){return cambiadas.indexOf(k)>=0;})?'relee':''); }
+    l(o?'@Observable @MainActor':'@MainActor');
+    l(o?'final class CatalogoModelo {':'final class CatalogoModelo: ObservableObject {');
+    var P=o?'  var ':'  @Published var ';
+    prop('productos',P+'productos: [Producto] = []');
+    prop('cargando',P+'cargando = true');
+    prop('error',P+'error: ErrorDeApi?');
+    prop('busqueda',P+'busqueda = ""');
+    prop('enCarrito',P+'enCarrito = 0');
+    l('}');
+    l('struct ListaDeProductosView: View {');
+    l(o?'  @State private var modelo = CatalogoModelo()':'  @StateObject private var modelo = CatalogoModelo()');
+    l('  var body: some View {');
+    l('    NavigationStack {');
+    l('      Group {');
+    enLista(['productos'],'        if modelo.productos.isEmpty {');
+    enLista(['cargando'],'          if modelo.cargando { ProgressView("Cargando productos…") }');
+    enLista(['error'],'          else if let error = modelo.error { ErrorDeCargaView(error: error) }');
+    l('          else { ContentUnavailableView("Todavía no hay productos", …) }');
+    l('        } else {');
+    enLista(['productos','busqueda'],'          List(modelo.visibles) { FilaDeProducto(producto: $0) }');
+    l('        }');
+    l('      }');
+    l('      .searchable(text: $modelo.busqueda)');
+    l('      .toolbar { InsigniaDelCarrito(modelo: modelo) }');
+    l('    }');
+    l('  }');
+    l('}');
+    l('struct InsigniaDelCarrito: View {');
+    l(o?'  let modelo: CatalogoModelo':'  @ObservedObject var modelo: CatalogoModelo');
+    l('  var body: some View {', relIns?'relee':'');
+    l('    Text("Carrito \\(modelo.enCarrito)")', relIns&&cambiadas.indexOf('enCarrito')>=0?'relee':'');
+    l('  }');
+    l('}');
+    return L.map(function(x){return '<span'+(x.c?' class="'+x.c+'"':'')+'>'+esc(x.t)+'</span>';}).join('');
+  }
+  function telefono(){
+    $('#e2a-ins').textContent='Carrito '+est.enCarrito;
+    $('#e2a-bus').innerHTML=est.busqueda?'<b>'+esc(est.busqueda)+'</b>':'Buscar productos';
+    var c=$('#e2a-cont');
+    if(!est.productos){
+      if(est.cargando){ c.innerHTML='<div class="e2a-centro" role="status"><div class="e2a-giro"></div>Cargando productos…</div>'; }
+      else if(est.error){ c.innerHTML='<div class="e2a-centro" style="color:var(--warm)"><div class="e2a-ico">!</div><strong>No pudimos cargar el catálogo</strong><span style="color:var(--muted)">El servicio no está disponible. Intenta de nuevo.</span><span style="color:var(--muted)">Si llamas a soporte, dicta este código: <code>9daa37e51b591d75</code></span><button type="button" id="e2a-rein">Reintentar</button></div>'; }
+      else { c.innerHTML='<div class="e2a-centro"><div class="e2a-ico">0</div><strong>Todavía no hay productos</strong></div>'; }
+      return;
+    }
+    var v=visibles(est);
+    var h='<div class="e2a-sec">Mis pedidos</div><div class="e2a-gr"><div class="e2a-fila"><span>Pedido 59521</span><span>›</span></div></div><div class="e2a-sec">Productos</div>';
+    if(!v.length){ h+='<div class="e2a-centro" style="position:static;padding:30px 10px"><strong>Sin resultados para «'+esc(est.busqueda)+'»</strong>Revisa lo que escribiste o busca otra cosa.</div>'; }
+    else { h+='<div class="e2a-gr">'+v.map(function(p){return '<div class="e2a-fila'+(calientes.indexOf('lista')>=0?' nueva':'')+'"><span>'+esc(p[0])+'<small>'+p[1]+'</small></span><span class="p">'+dinero(p[2])+'</span></div>';}).join('')+'</div>'; }
+    c.innerHTML=h;
+  }
+  function contadores(){
+    var hl=function(n){return calientes.indexOf(n)>=0?' class="hot"':'';};
+    $('#e2a-cnt').innerHTML='<span'+hl('lista')+'>ListaDeProductosView.body</span><b'+hl('lista')+'>'+cuenta.lista+'</b><span'+hl('insignia')+'>InsigniaDelCarrito.body</span><b'+hl('insignia')+'>'+cuenta.insignia+'</b><span>filas dibujadas por primera vez</span><b>'+cuenta.filas+'</b>';
+  }
+  function explicar(){
+    var nombre=modelo==='obs'?'<code>@Observable</code>':'<code>ObservableObject</code>';
+    var t=ultimo;
+    if(cambiadas.length){
+      var cs=cambiadas.map(function(k){return '<code>'+k+'</code>';}).join(', ');
+      var vs=calientes.map(function(n){return n==='lista'?'<code>ListaDeProductosView.body</code>':'<code>InsigniaDelCarrito.body</code>';});
+      t+=' Cambió '+cs+'. Con '+nombre+', SwiftUI recalculó '+(vs.length?vs.join(' y '):'ningún <code>body</code>')+'.';
+      if(modelo==='obs'){
+        if(calientes.length===0) t+=' Ninguna vista leyó esa propiedad en su último <code>body</code>: la lista no muestra la búsqueda mientras no hay productos, así que solo cambia el texto del campo.';
+        else if(calientes.length===1 && calientes[0]==='insignia') t+=' La lista no lee <code>enCarrito</code>, así que no se toca: solo la insignia.';
+        else if(calientes.length===1) t+=' La insignia no lee nada de eso, así que no se toca.';
+      } else {
+        t+=' El cambio de cualquier <code>@Published</code> dispara <code>objectWillChange</code>, y las dos vistas que observan el modelo se recalculan aunque no lean lo que cambió.';
+      }
+    }
+    $('#e2a-out').innerHTML=t+' En total: lista '+cuenta.lista+', insignia '+cuenta.insignia+'.';
+  }
+  function pintar(){ $('#e2a-cod').innerHTML=lineas(); telefono(); contadores(); explicar(); }
+  $('#e2a-fase').addEventListener('click',function(ev){var b=ev.target.closest('button'); if(!b) return; clearTimeout(temporizador); fase(b.dataset.f); ultimo='La petición pasó a «'+b.textContent+'».'; pintar();});
+  $('#e2a-busq').addEventListener('input',function(ev){var n=copiar(); n.busqueda=ev.target.value.slice(0,30); aplicar(n); ultimo='Renata escribió «'+esc(n.busqueda)+'» en la búsqueda.'; pintar();});
+  $('#e2a-acc').addEventListener('click',function(ev){var b=ev.target.closest('button'); if(!b) return;
+    if(b.dataset.a==='carrito'){ var n=copiar(); n.enCarrito++; aplicar(n); ultimo='Renata agregó un producto al carrito.'; }
+    else { cuenta={lista:0,insignia:0,filas:0}; filasVistas={}; calientes=[]; cambiadas=[]; ultimo='Contadores en cero.'; }
+    pintar();});
+  $('#e2a-modelo').addEventListener('click',function(ev){var b=ev.target.closest('button'); if(!b) return; modelo=b.dataset.m;
+    raiz.querySelectorAll('#e2a-modelo button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+    calientes=[]; cambiadas=[]; ultimo='Ahora el modelo es '+(modelo==='obs'?'@Observable: cada vista se suscribe solo a lo que lee.':'ObservableObject con @Published: las vistas se suscriben al objeto entero.'); pintar();});
+  $('#e2a-tel').addEventListener('click',function(ev){ if(!ev.target.closest('#e2a-rein')) return;
+    fase('cargando'); ultimo='Renata tocó «Reintentar»: la petición vuelve a «Cargando».'; pintar();
+    clearTimeout(temporizador); temporizador=setTimeout(function(){ fase('lista'); ultimo='La API respondió 200 con 10 productos.'; pintar(); },1200);});
+  inicio(); ultimo='Prueba: pasa a «10 productos», escribe «reloj» y agrega dos productos al carrito; después cambia el modelo y repite.'; pintar();
+})();
+</script>
+</body>
+</html>

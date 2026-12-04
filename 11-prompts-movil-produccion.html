@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prompts de producción · Aplicaciones móviles · Aplicaciones móviles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se construye una app para el teléfono: nativa, multiplataforma, híbrida o PWA, con su ciclo de vida, sus datos sin conexión, sus patrones de arquitectura, su seguridad y el camino hasta la tienda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="prompts-movil-produccion">
+<header class="topbar"><a class="brand" href="index.html">Aplicaciones <b>móviles</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 11 DE 11</span><h1>Prompts para generar una app móvil de producción</h1><p class="lede">Pídele a un asistente de IA «la pantalla mis pedidos» y en un minuto tendrás una que se ve bien en el simulador, con buena señal y la letra normal. También tendrá una pantalla en blanco cuando la API falle o el teléfono pierda la red, nada que decir cuando no haya pedidos, texto que no crece con la letra del sistema y botones sin nombre para el lector de pantalla. Este capítulo convierte lo que el curso enseñó en instrucciones por escrito: el archivo de instrucciones de la app, un prompt para cada pieza (el esqueleto, la pantalla, los datos, la seguridad, la calidad y la tienda) y una lista de criterios que se revisa en el simulador antes de subir a la tienda, porque el asistente no los supone.</p></header>
+<section><h2>Lo que separa una demo de una app que se publica: estados de carga y error, sin conexión, accesibilidad, rendimiento, seguridad y tienda</h2><div class="prose"><p>Esteban Arango ya construyó la pantalla «Mis pedidos» de la app de Tienda Ejemplo en cada enfoque del curso. Ahora quiere saber cuánto de ese trabajo puede pedirle a un asistente de código. Empieza por lo más natural:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">Haz la pantalla «mis pedidos» de la app de la tienda, que muestre los pedidos de /api/v1/pedidos.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Lo que devuelve un asistente con un pedido así suele parecerse al archivo <code>cap11_prompts_movil_produccion/ejemplos/demo/app.js</code> del proyecto. Ese archivo es un <b>ejemplo ilustrativo escrito a mano para el curso</b>, imitando la forma típica de esas respuestas, y lo dice en su encabezado: no es la salida de ningún asistente en particular, y la tuya será distinta. Con la API sana y buena señal funciona: aparecen el 59521 de Renata Ortiz, el 59540 y los demás. Leído con lo que enseñó el curso, falla en casi cada línea:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">fetch("/api/v1/pedidos?clienteId=1042")        // sin repositorio ni copia local: sin red, nada</span>
+<span class="ln">  .then((r) =&gt; r.json())                       // no mira si la respuesta fue un error</span>
+<span class="ln">  .then((json) =&gt; {</span>
+<span class="ln">    lista.innerHTML = json.data                // con un 503, data es undefined y esto rompe</span>
+<span class="ln">      .map((p) =&gt; `&lt;div class="fila" onclick="…"&gt;` +  // un div no es un botón para el lector</span>
+<span class="ln">                  `#${p.pedidoId} … $${p.total.monto}`)  // 173.70 en lugar de $173,70</span>
+<span class="ln">      .join("");                               // lista vacía: pantalla en blanco, sin decir nada</span>
+<span class="ln">  });</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y su hoja de estilos fija todo en píxeles (<code>.fila { height: 48px; font-size: 14px }</code>), con un botón ⟳ sin nombre y un <code>maximum-scale=1</code> que impide ampliar con dos dedos.</p></div><div class="analogia"><b>Imagínalo así</b><p>Es como pedirle a un carpintero «una silla» y mostrarle solo una foto de un comedor. Te entrega una silla preciosa, que se ve bien en la foto. Nadie le dijo que la van a usar todos los días, que la casa tiene un abuelo que necesita apoyabrazos, que a veces se va la luz y hay que encontrarla a oscuras, ni que antes de entrar a la casa la revisa un inspector con su lista. Hizo exactamente lo que le pidieron, para la única situación que le mostraron.</p></div><div class="prose"><p>El asistente no se equivocó: hizo lo más probable con lo que recibió, y lo más probable es la pantalla de un tutorial, escrita para el <b>camino feliz</b> (<i>happy path</i>): la API responde, hay pedidos, hay señal y quien la usa ve bien la letra normal. La app de la tienda vive en el bolsillo de Renata, con la red que va y viene, la letra agrandada y, para otros clientes, con un lector de pantalla. Lo que separa una demo de una app que se publica es lo que nadie ve cuando todo sale bien, y este curso le dedicó un capítulo a cada cosa:</p><ul><li>los <b>estados</b> de carga, vacío y error, y el <b>sin conexión</b> (capítulos 5 y 7);</li><li>la <b>accesibilidad</b>: la letra del sistema, los objetivos táctiles y los lectores de pantalla (<i>screen readers</i>), <b>VoiceOver</b> en iOS y <b>TalkBack</b> en Android, que leen en voz alta lo que hay en la pantalla (sus bases, para la web, están en <a href="https://aaramirez.github.io/frontend/09-accesibilidad.html" target="_blank" rel="noopener">«Frontend», capítulo 9</a>);</li><li>el <b>rendimiento</b> y la <b>batería</b>: no hacer en el teléfono lo que no hace falta (capítulos 4 y 6);</li><li>la <b>seguridad</b>: dónde viven los tokens y qué no puede ir en el paquete (capítulo 9);</li><li>la <b>tienda</b>: lo que la revisión pide para dejar entrar la app (capítulo 10).</li></ul><p>Ninguna aparece si no se pide.</p><p>El método general para trabajar con asistentes y agentes de código está en <a href="https://aaramirez.github.io/desarrollo-de-aplicaciones/11-programar-con-ia.html" target="_blank" rel="noopener">«Ingeniería de software», capítulo 11</a>, y este capítulo lo da por sabido. Lo que agrega son los prompts especializados de una app móvil. Los del servidor están en <a href="https://aaramirez.github.io/backend/25-prompts-backend-produccion.html" target="_blank" rel="noopener">«Backend y APIs», capítulo 25</a> y los de la web en <a href="https://aaramirez.github.io/frontend/13-prompts-frontend-produccion.html" target="_blank" rel="noopener">«Frontend», capítulo 13</a>: este capítulo usa su misma forma.</p></div><figure class="fig fig-comparacion" id="11-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 480" style="min-width:760px" role="img" aria-label="La misma pantalla Mis pedidos en seis situaciones, con el prompt corto (arriba) y con los prompts del capítulo (abajo). Columnas: con datos, cargando, sin pedidos, API en 503, sin red y letra al 200 %. La demo solo funciona con datos; cargando, sin pedidos y con el 503 queda en blanco, sin red muestra la página de error del navegador y con la letra grande el texto no crece. La versión de producción muestra la lista con 173,70 dólares, «Cargando tus pedidos…», «Todavía no tienes pedidos.» con Ir al catálogo, «No pudimos cargar tus pedidos.» con el código para soporte y Reintentar, «Sin conexión. Datos guardados el …» con la última lista, y filas que crecen con la letra.">
+<text x="192.5" y="24" class="t t-xs t-m" text-anchor="middle">CON DATOS</text>
+<text x="317.5" y="24" class="t t-xs t-m" text-anchor="middle">CARGANDO</text>
+<text x="442.5" y="24" class="t t-xs t-m" text-anchor="middle">SIN PEDIDOS</text>
+<text x="567.5" y="24" class="t t-xs t-m" text-anchor="middle">API EN 503</text>
+<text x="692.5" y="24" class="t t-xs t-m" text-anchor="middle">SIN RED</text>
+<text x="817.5" y="24" class="t t-xs t-m" text-anchor="middle">LETRA AL 200 %</text>
+<text x="60" y="128" class="t t-b" text-anchor="middle">Demo</text>
+<text x="60" y="148" class="t t-xs t-m" text-anchor="middle">prompt corto</text>
+<rect x="142" y="40" width="100" height="190" rx="14" class="c-enl" style="stroke-width:2"/>
+<rect x="150" y="56" width="84" height="150" rx="4" class="caja"/>
+<text x="192" y="80" class="t t-xs t-mono" text-anchor="middle">59521</text>
+<text x="192" y="97" class="t t-xs t-mono" text-anchor="middle">59540</text>
+<text x="192" y="114" class="t t-xs t-mono" text-anchor="middle">59537</text>
+<text x="192" y="222" class="t t-xs t-b k-enl" text-anchor="middle">bien</text>
+<rect x="267" y="40" width="100" height="190" rx="14" class="c-fis" style="stroke-width:2"/>
+<rect x="275" y="56" width="84" height="150" rx="4" class="caja"/>
+<text x="317" y="80" class="t t-xs" text-anchor="middle">(en blanco)</text>
+<text x="317" y="222" class="t t-xs t-b k-warm" text-anchor="middle">falla</text>
+<rect x="392" y="40" width="100" height="190" rx="14" class="c-fis" style="stroke-width:2"/>
+<rect x="400" y="56" width="84" height="150" rx="4" class="caja"/>
+<text x="442" y="80" class="t t-xs" text-anchor="middle">(en blanco)</text>
+<text x="442" y="222" class="t t-xs t-b k-warm" text-anchor="middle">falla</text>
+<rect x="517" y="40" width="100" height="190" rx="14" class="c-fis" style="stroke-width:2"/>
+<rect x="525" y="56" width="84" height="150" rx="4" class="caja"/>
+<text x="567" y="80" class="t t-xs" text-anchor="middle">(en blanco)</text>
+<text x="567" y="97" class="t t-xs" text-anchor="middle">error en</text>
+<text x="567" y="114" class="t t-xs" text-anchor="middle">la consola</text>
+<text x="567" y="222" class="t t-xs t-b k-warm" text-anchor="middle">falla</text>
+<rect x="642" y="40" width="100" height="190" rx="14" class="c-fis" style="stroke-width:2"/>
+<rect x="650" y="56" width="84" height="150" rx="4" class="caja"/>
+<text x="692" y="80" class="t t-xs" text-anchor="middle">página de</text>
+<text x="692" y="97" class="t t-xs" text-anchor="middle">error del</text>
+<text x="692" y="114" class="t t-xs" text-anchor="middle">navegador</text>
+<text x="692" y="222" class="t t-xs t-b k-warm" text-anchor="middle">falla</text>
+<rect x="767" y="40" width="100" height="190" rx="14" class="c-fis" style="stroke-width:2"/>
+<rect x="775" y="56" width="84" height="150" rx="4" class="caja"/>
+<text x="817" y="80" class="t t-xs" text-anchor="middle">la letra</text>
+<text x="817" y="97" class="t t-xs" text-anchor="middle">no crece</text>
+<text x="817" y="222" class="t t-xs t-b k-warm" text-anchor="middle">falla</text>
+<text x="60" y="338" class="t t-b" text-anchor="middle">Producción</text>
+<text x="60" y="358" class="t t-xs t-m" text-anchor="middle">prompts del capítulo</text>
+<rect x="142" y="250" width="100" height="190" rx="14" class="c-enl" style="stroke-width:2"/>
+<rect x="150" y="266" width="84" height="150" rx="4" class="caja"/>
+<text x="192" y="290" class="t t-xs t-mono" text-anchor="middle">59521</text>
+<text x="192" y="307" class="t t-xs t-mono" text-anchor="middle">$173,70</text>
+<text x="192" y="324" class="t t-xs" text-anchor="middle">entregado</text>
+<text x="192" y="432" class="t t-xs t-b k-enl" text-anchor="middle">bien</text>
+<rect x="267" y="250" width="100" height="190" rx="14" class="c-enl" style="stroke-width:2"/>
+<rect x="275" y="266" width="84" height="150" rx="4" class="caja"/>
+<text x="317" y="290" class="t t-xs" text-anchor="middle">Cargando tus</text>
+<text x="317" y="307" class="t t-xs" text-anchor="middle">pedidos…</text>
+<text x="317" y="432" class="t t-xs t-b k-enl" text-anchor="middle">bien</text>
+<rect x="392" y="250" width="100" height="190" rx="14" class="c-enl" style="stroke-width:2"/>
+<rect x="400" y="266" width="84" height="150" rx="4" class="caja"/>
+<text x="442" y="290" class="t t-xs" text-anchor="middle">Todavía no</text>
+<text x="442" y="307" class="t t-xs" text-anchor="middle">tienes pedidos.</text>
+<text x="442" y="324" class="t t-xs" text-anchor="middle">[Ir al catálogo]</text>
+<text x="442" y="432" class="t t-xs t-b k-enl" text-anchor="middle">bien</text>
+<rect x="517" y="250" width="100" height="190" rx="14" class="c-enl" style="stroke-width:2"/>
+<rect x="525" y="266" width="84" height="150" rx="4" class="caja"/>
+<text x="567" y="290" class="t t-xs" text-anchor="middle">No pudimos</text>
+<text x="567" y="307" class="t t-xs" text-anchor="middle">cargar tus</text>
+<text x="567" y="324" class="t t-xs" text-anchor="middle">pedidos.</text>
+<text x="567" y="341" class="t t-xs t-mono" text-anchor="middle">código: 4f2a…</text>
+<text x="567" y="358" class="t t-xs" text-anchor="middle">[Reintentar]</text>
+<text x="567" y="432" class="t t-xs t-b k-enl" text-anchor="middle">bien</text>
+<rect x="642" y="250" width="100" height="190" rx="14" class="c-enl" style="stroke-width:2"/>
+<rect x="650" y="266" width="84" height="150" rx="4" class="caja"/>
+<text x="692" y="290" class="t t-xs" text-anchor="middle">Sin conexión.</text>
+<text x="692" y="307" class="t t-xs" text-anchor="middle">Datos guardados</text>
+<text x="692" y="324" class="t t-xs" text-anchor="middle">el 4 dic, 10:30</text>
+<text x="692" y="341" class="t t-xs t-mono" text-anchor="middle">59521 · 59540</text>
+<text x="692" y="432" class="t t-xs t-b k-enl" text-anchor="middle">bien</text>
+<rect x="767" y="250" width="100" height="190" rx="14" class="c-enl" style="stroke-width:2"/>
+<rect x="775" y="266" width="84" height="150" rx="4" class="caja"/>
+<text x="817" y="290" class="t t-s t-b" text-anchor="middle">59521</text>
+<text x="817" y="309" class="t t-s t-b" text-anchor="middle">entregado</text>
+<text x="817" y="328" class="t t-xs" text-anchor="middle">(filas que</text>
+<text x="817" y="347" class="t t-xs" text-anchor="middle">crecen)</text>
+<text x="817" y="432" class="t t-xs t-b k-enl" text-anchor="middle">bien</text>
+<text x="450" y="466" class="t t-xs t-m" text-anchor="middle">Arriba, una de seis en verde. Abajo, las seis: lo que cambia no es la pantalla, son los estados que se pidieron.</text>
+</svg></div><figcaption><b>La misma pantalla en seis situaciones, con el prompt corto y con los del capítulo.</b> Dos filas de seis teléfonos pequeños. Columnas: con datos, cargando, sin pedidos, API en 503, sin red y letra al 200 %. Arriba, la demo: la lista aparece con datos (verde); mientras carga, pantalla en blanco; sin pedidos, en blanco; con el 503, en blanco y un error en la consola; sin red, la página de error del navegador; con la letra grande, el texto no crece (cinco en naranja). Abajo, la versión de producción: la lista con «$173,70»; «Cargando tus pedidos…»; «Todavía no tienes pedidos.» con «Ir al catálogo»; «No pudimos cargar tus pedidos.» con el código para soporte y «Reintentar»; «Sin conexión. Datos guardados el …» con la última lista; las filas que crecen con la letra (las seis en verde).</figcaption></figure><div class="lab" id="11-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>La misma pantalla con un prompt corto y con uno completo, en el teléfono simulado: ponlo en modo avión, agranda la letra y activa el lector de pantalla</h3></div><p class="hint">Elige cómo responde la API (normal, lenta, sin pedidos o caída con 503), pon el teléfono en modo avión, sube la letra del sistema y activa el lector de pantalla. Pulsa «Abrir mis pedidos» y mira qué hace cada versión mientras carga y cuando termina, y qué anunciaría el lector en cada fila. Los pedidos son los de Renata que devuelve la API del proyecto; la red y el sistema son simulados.</p><style>
+[id="11-lab-1"] .c11a-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:8px 0}
+[id="11-lab-1"] .c11a-ctl label{font:500 .88rem var(--f-body);display:flex;gap:6px;align-items:center}
+[id="11-lab-1"] .c11a-ctl input[type=range]{width:130px}
+[id="11-lab-1"] .c11a-tels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin:12px 0}
+[id="11-lab-1"] .c11a-col{min-width:0;display:flex;flex-direction:column;align-items:center}
+[id="11-lab-1"] .c11a-col h4{margin:0 0 6px;font:700 .86rem var(--f-display);text-align:center}
+[id="11-lab-1"] .c11a-tel{width:230px;max-width:100%;height:440px;border:10px solid var(--ink);border-radius:28px;background:var(--paper);overflow:hidden;position:relative;box-sizing:border-box}
+[id="11-lab-1"] .c11a-pant{position:absolute;inset:0;overflow:auto;color:var(--ink);font-family:var(--f-body)}
+[id="11-lab-1"] .c11a-sb{display:flex;justify-content:space-between;padding:4px 10px;font:600 .66rem var(--f-mono);color:var(--muted)}
+[id="11-lab-1"] .c11a-bar{background:var(--accent);color:var(--paper);padding:7px 10px;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+[id="11-lab-1"] .c11a-cuerpo{padding:6px 10px}
+[id="11-lab-1"] .c11a-fd{height:40px;overflow:hidden;border-bottom:1px solid var(--line);padding:4px 0;font-size:12px;line-height:16px}
+[id="11-lab-1"] .c11a-fd .g{color:var(--muted);font-size:10px}
+[id="11-lab-1"] .c11a-fp{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+[id="11-lab-1"] .c11a-fp p{margin:0;flex:1 1 8em}
+[id="11-lab-1"] .c11a-btn{border:2px solid var(--accent);border-radius:7px;padding:.35em .7em;min-height:2.6em;color:var(--accent);background:transparent;font:inherit;font-size:.9em}
+[id="11-lab-1"] .c11a-aviso{background:var(--warm-soft);border-radius:6px;padding:6px;margin:4px 0}
+[id="11-lab-1"] .c11a-alerta{border-left:4px solid var(--warm);background:var(--warm-soft);padding:6px;border-radius:4px;margin:4px 0}
+[id="11-lab-1"] .c11a-gris{color:var(--muted)}
+[id="11-lab-1"] .c11a-cons{font:500 .68rem var(--f-mono);color:var(--warm);overflow-wrap:anywhere;margin-top:6px}
+[id="11-lab-1"] .c11a-nav{position:absolute;inset:0;padding:30px 14px;font:500 .78rem/1.45 var(--f-body);color:var(--muted);background:var(--card)}
+[id="11-lab-1"] .c11a-voz{list-style:none;margin:6px 0 0;padding:6px 8px;width:100%;max-width:300px;box-sizing:border-box;border:1px dashed var(--line);border-radius:8px;font:500 .74rem/1.45 var(--f-mono);min-height:3em}
+[id="11-lab-1"] .c11a-voz li{overflow-wrap:anywhere}
+[id="11-lab-1"] .c11a-voz .mal{color:var(--warm)}
+[id="11-lab-1"] .readout.texto{display:block;line-height:1.55}
+</style>
+<div class="opciones">
+  <label>Respuesta de la API
+    <select id="c11a-api">
+      <option value="normal">normal (200, con pedidos)</option>
+      <option value="lenta">lenta (tarda 1,5 s)</option>
+      <option value="vacia">sin pedidos (200 con data: [])</option>
+      <option value="caida">caída (503)</option>
+    </select>
+  </label>
+</div>
+<div class="c11a-ctl">
+  <label><input type="checkbox" id="c11a-avion"> Modo avión</label>
+  <label><input type="checkbox" id="c11a-lector"> Lector de pantalla</label>
+  <label>Letra del sistema <input type="range" id="c11a-letra" min="100" max="200" step="25" value="100"> <output id="c11a-letra-v">100 %</output></label>
+</div>
+<div class="btns" role="group" aria-label="Acciones">
+  <button type="button" id="c11a-abrir">Abrir mis pedidos</button>
+</div>
+<div class="c11a-tels">
+  <div class="c11a-col"><h4>Prompt corto (la demo)</h4><div class="c11a-tel" aria-hidden="true"><div class="c11a-pant" id="c11a-p0"></div></div><ul class="c11a-voz" id="c11a-v0" aria-label="Lo que anuncia el lector en la demo"></ul></div>
+  <div class="c11a-col"><h4>Prompts del capítulo</h4><div class="c11a-tel" aria-hidden="true"><div class="c11a-pant" id="c11a-p1"></div></div><ul class="c11a-voz" id="c11a-v1" aria-label="Lo que anuncia el lector en la versión de producción"></ul></div>
+</div>
+<div class="readout texto" id="c11a-out" aria-live="polite"></div></div></section>
+<section><h2>El archivo de instrucciones de la app: arquitectura, flujo de datos, plataforma, convenciones y comandos (el método general está en Ingeniería de software)</h2><div class="prose"><p>Esteban no quiere repetir en cada prompt que la app lee de la base local o que el dinero no se suma en el teléfono. Lo que vale para todo el proyecto va una sola vez en el <b>archivo de instrucciones</b> (<i>instructions file</i>), que el agente lee al empezar cada sesión: <code>AGENTS.md</code>, <code>CLAUDE.md</code> o el que use tu herramienta. El proyecto trae uno de ejemplo, <code>cap11_prompts_movil_produccion/AGENTS.ejemplo.md</code>, con otro nombre para que ningún agente lo lea sin que lo copies. Tiene once partes; estas cinco son las que el temario de este capítulo nombra.</p><p><b>La plataforma.</b> Es la única sección que cambia de un proyecto a otro, y por eso va aparte, con una lista cerrada: la PWA sin bibliotecas; Flutter con BLoC y una base local; React Native con su nueva arquitectura; o la nativa, con SwiftUI y SwiftData en iOS y Compose, <code>ViewModel</code> y Room en Android. Y una regla que el asistente rompe si no la lee: «No agregues dependencias: si crees que hace falta una, dilo y espera». Un asistente agrega paquetes con facilidad, y en el teléfono cada uno pesa en la descarga, en el arranque y en la revisión de seguridad.</p><p><b>La arquitectura y el flujo de datos.</b> Módulos por funcionalidad (catálogo, carrito, pedidos, cuenta), flujo en una sola dirección y la frase que más cambia el código generado: «La base local es la fuente de verdad: la pantalla lee de ella y la red solo la llena». Es el <i>offline-first</i> del capítulo 7 y el repositorio del capítulo 8, dichos en una línea.</p><p><b>El contrato de la API.</b> No se negocia, y viene de los lineamientos de referencia de <a href="https://aaramirez.github.io/backend/14-lineamientos.html" target="_blank" rel="noopener">«Backend y APIs», capítulo 14</a>: el sobre <code>{"data": …}</code>, el error con <code>codigo</code> y <code>traceId</code>, qué se reintenta y qué no, la <code>Idempotency-Key</code> en cada envío y el dinero como texto que no se suma.</p><p><b>Las convenciones.</b> Cinco estados en cada pantalla que pide datos; ningún texto escrito en el código de una pantalla; la letra del sistema hasta el 200 %; objetivos táctiles con números; tokens en Keychain o Keystore; ningún secreto en el paquete.</p><p><b>Los comandos.</b> El agente los usa para comprobarse a sí mismo: las pruebas de la plataforma y <code>node cap11_prompts_movil_produccion/criterios.mjs</code>. Un comando que da verde o rojo vale más que diez líneas de consejos.</p><p>Las otras partes dicen qué es la app y quién la usa (con una mano, con mala señal, con la letra grande), las reglas de <b>seguridad</b> y de <b>tiendas</b>, las <b>reglas para el agente</b> (un plan antes de cada cambio no trivial, no borrar pruebas, no inventar campos de la API) y qué significa <b>terminado</b>.</p></div><figure class="fig fig-esquema" id="11-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 480" style="min-width:740px" role="img" aria-label="Tres capas de instrucciones y una de comprobación, en cuatro franjas. Arriba, el archivo AGENTS.md con sus partes: qué es, plataforma, arquitectura, contrato de la API, pantallas, accesibilidad, seguridad, tiendas, comandos y terminado; plataforma está resaltada porque es lo único que cambia de un proyecto a otro. Debajo, los prompts por pieza: esqueleto, pantalla, datos, seguridad, calidad y tienda. Luego el pedido del día: la pantalla Mis pedidos. Abajo, tras una línea gruesa, la comprobación: las pruebas, el modo avión, la letra al 200 %, el lector de pantalla y criterios.mjs. Nota: el asistente lee las tres de arriba y casi siempre las sigue; la de abajo es la que no se salta.">
+<rect x="30" y="20" width="840" height="120" rx="8" class="c-red"/>
+<text x="50" y="46" class="t t-b k-red" text-anchor="start">Archivo de instrucciones · AGENTS.md</text>
+<text x="850" y="46" class="t t-xs t-m" text-anchor="end">lo que vale siempre</text>
+<rect x="50" y="62" width="61.2" height="28" rx="14" class="caja"/>
+<text x="80.6" y="81" class="t t-s" text-anchor="middle">qué es</text>
+<rect x="121.2" y="62" width="90.0" height="28" rx="14" class="c-fis" style="stroke-width:2.5"/>
+<text x="166.2" y="81" class="t t-s t-b k-fis" text-anchor="middle">plataforma</text>
+<rect x="221.2" y="62" width="104.4" height="28" rx="14" class="caja"/>
+<text x="273.4" y="81" class="t t-s" text-anchor="middle">arquitectura</text>
+<rect x="335.6" y="62" width="104.4" height="28" rx="14" class="caja"/>
+<text x="387.8" y="81" class="t t-s" text-anchor="middle">contrato API</text>
+<rect x="450.0" y="62" width="82.8" height="28" rx="14" class="caja"/>
+<text x="491.4" y="81" class="t t-s" text-anchor="middle">pantallas</text>
+<rect x="542.8" y="62" width="111.60000000000001" height="28" rx="14" class="caja"/>
+<text x="598.5999999999999" y="81" class="t t-s" text-anchor="middle">accesibilidad</text>
+<rect x="50" y="98" width="82.8" height="28" rx="14" class="caja"/>
+<text x="91.4" y="117" class="t t-s" text-anchor="middle">seguridad</text>
+<rect x="142.8" y="98" width="68.4" height="28" rx="14" class="caja"/>
+<text x="177.0" y="117" class="t t-s" text-anchor="middle">tiendas</text>
+<rect x="221.20000000000002" y="98" width="75.6" height="28" rx="14" class="caja"/>
+<text x="259.0" y="117" class="t t-s" text-anchor="middle">comandos</text>
+<rect x="306.8" y="98" width="82.8" height="28" rx="14" class="caja"/>
+<text x="348.2" y="117" class="t t-s" text-anchor="middle">terminado</text>
+<text x="850" y="116" class="t t-xs k-warm t-b" text-anchor="end">«plataforma» es lo único que cambia</text>
+<text x="850" y="131" class="t t-xs k-warm" text-anchor="end">de un proyecto a otro</text>
+<rect x="30" y="158" width="840" height="84" rx="8" class="c-tra"/>
+<text x="50" y="182" class="t t-b k-tra" text-anchor="start">Prompts por pieza</text>
+<text x="850" y="182" class="t t-xs t-m" text-anchor="end">uno por vez, en este orden</text>
+<rect x="50" y="196" width="150" height="32" rx="8" class="caja"/>
+<text x="125" y="217" class="t t-s" text-anchor="middle">01 esqueleto</text>
+<rect x="212" y="196" width="150" height="32" rx="8" class="caja"/>
+<text x="287" y="217" class="t t-s" text-anchor="middle">02 pantalla</text>
+<rect x="374" y="196" width="150" height="32" rx="8" class="caja"/>
+<text x="449" y="217" class="t t-s" text-anchor="middle">03 datos</text>
+<rect x="536" y="196" width="150" height="32" rx="8" class="caja"/>
+<text x="611" y="217" class="t t-s" text-anchor="middle">04 seguridad</text>
+<rect x="698" y="196" width="150" height="32" rx="8" class="caja"/>
+<text x="773" y="217" class="t t-s" text-anchor="middle">05 calidad y tienda</text>
+<rect x="30" y="260" width="840" height="54" rx="8" class="c-apl"/>
+<text x="50" y="292" class="t t-b k-apl" text-anchor="start">El pedido del día</text>
+<text x="450" y="292" class="t t-s t-b" text-anchor="middle">«la pantalla Mis pedidos»</text>
+<path d="M30 334H870" class="ln" style="stroke-width:3"/>
+<rect x="30" y="352" width="840" height="92" rx="8" class="c-enl"/>
+<text x="50" y="376" class="t t-b k-enl" text-anchor="start">Comprobación</text>
+<rect x="50" y="388" width="150" height="32" rx="8" class="caja"/>
+<text x="125" y="409" class="t t-s" text-anchor="middle">las pruebas</text>
+<rect x="212" y="388" width="150" height="32" rx="8" class="caja"/>
+<text x="287" y="409" class="t t-s" text-anchor="middle">modo avión</text>
+<rect x="374" y="388" width="150" height="32" rx="8" class="caja"/>
+<text x="449" y="409" class="t t-s" text-anchor="middle">letra al 200 %</text>
+<rect x="536" y="388" width="150" height="32" rx="8" class="caja"/>
+<text x="611" y="409" class="t t-s" text-anchor="middle">lector de pantalla</text>
+<rect x="698" y="388" width="150" height="32" rx="8" class="caja"/>
+<text x="773" y="409" class="t t-s" text-anchor="middle">criterios.mjs</text>
+<text x="450" y="437" class="t t-xs" text-anchor="middle"></text>
+<text x="450" y="466" class="t t-s t-m" text-anchor="middle">El asistente lee las tres franjas de arriba y casi siempre las sigue; la de abajo es la que no se salta.</text>
+</svg></div><figcaption><b>Tres capas de instrucciones y una de comprobación.</b> De arriba abajo, cuatro franjas. Arriba, el archivo de instrucciones de la app (<code>AGENTS.md</code>), lo que vale siempre, con sus partes como etiquetas: qué es, plataforma, arquitectura, contrato de la API, pantallas, accesibilidad, seguridad, tiendas, comandos y terminado; la etiqueta «plataforma» resaltada, porque es la única que cambia de un proyecto a otro. En el medio, los prompts por pieza, uno al lado del otro: esqueleto, pantalla, datos, seguridad, calidad y tienda. Debajo, el pedido del día: «la pantalla Mis pedidos». Abajo, separada por una línea gruesa, la comprobación: las pruebas, el modo avión, la letra al 200 %, el lector de pantalla y la lista de criterios, con la nota «el asistente lee las tres de arriba y casi siempre las sigue; la de abajo es la que no se salta».</figcaption></figure><div class="prose"><p>El archivo es <b>contexto, no un candado</b>: el modelo lo lee y casi siempre lo sigue, y por eso lo que no puede fallar (los estados, el sin conexión, los tokens) tiene además una prueba o una revisión que lo vigila. Y es <b>corto y concreto</b>: «objetivos táctiles de al menos 44 × 44 pt en iOS y 48 × 48 dp en Android» rinde mucho más que «haz la app accesible».</p></div></section>
+<section><h2>Prompt para el esqueleto: módulos por funcionalidad, navegación, inyección de dependencias y configuración por entorno</h2><div class="prose"><p>Con el archivo en su lugar, el primer prompt pide la estructura, sin pantallas terminadas. Todos los prompts del capítulo están en <code>cap11_prompts_movil_produccion/prompts/</code>, cada uno en su archivo de texto.</p></div><div class="prompt"><div class="prompt-title"><span class="tag">Prompt para la IA</span><h3>Prompt para el esqueleto de la app</h3></div><div class="code-copia"><pre><code>Contexto: app de Tienda Ejemplo para sus clientes (identificador com.ejemplo.tienda). Lee AGENTS.md antes de empezar y síguelo; la plataforma está en su sección «Plataforma».
+
+Objetivo: el esqueleto de la app, sin pantallas terminadas.
+1. Módulos por funcionalidad: catalogo, carrito, pedidos y cuenta. Cada uno con su pantalla, su ViewModel (o el equivalente de la plataforma), su repositorio y sus pruebas. Un módulo no importa archivos internos de otro: lo común va en compartido/.
+2. Navegación: pestañas Catálogo, Carrito, Mis pedidos y Cuenta. Enlaces profundos: https://www.tienda.ejemplo.com/pedidos/{pedidoId} (enlace universal o de app) y tiendaejemplo://pedidos/{pedidoId} abren el detalle de ese pedido, también con la app cerrada.
+3. Inyección de dependencias: el cliente de la API, la base local y el almacén seguro se crean en un solo lugar y se pasan por constructor; nada de objetos globales que las pruebas no puedan reemplazar.
+4. Configuración por entorno: desarrollo, pruebas y producción. En desarrollo la API es http://10.0.2.2:8000 en el emulador de Android y http://localhost:8000 en el simulador de iOS; HTTP sin cifrar solo en desarrollo. En producción, https://www.tienda.ejemplo.com. Ninguna URL ni clave escrita en el código de las pantallas.
+5. Versiones: en Android, targetSdk 36 (lo exige Google Play desde el 31 de agosto de 2026).
+
+Restricciones: no agregues dependencias que no estén en AGENTS.md; si crees que hace falta una, dilo y espera.
+Terminado: la app compila y abre con las cuatro pestañas vacías; una prueba abre tiendaejemplo://pedidos/59521 y llega a la pantalla del detalle; los comandos de AGENTS.md pasan.
+Antes de escribir código, dame un plan corto con el árbol de carpetas y espera mi visto bueno.</code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="prose"><p>Cada punto evita un problema que aparece meses después. Los <b>módulos por funcionalidad</b> impiden el archivo <code>utils</code> que crece sin dueño. Los <b>enlaces profundos</b> (capítulo 6) se piden desde el esqueleto porque cambian la navegación entera: la notificación «Tu pedido 59521 salió» tiene que abrir ese pedido aunque la app esté cerrada, y eso no se agrega fácil al final. La <b>inyección de dependencias</b> (capítulo 8) es lo que permite que una prueba cambie la API real por una falsa.</p><p>La <b>configuración por entorno</b> trae dos detalles que un asistente no supone. El emulador de Android no ve la computadora en <code>localhost</code>: según la documentación de Android, <code>10.0.2.2</code> es el alias especial de la interfaz de bucle local de la máquina de desarrollo. Y desde Android 9 (API 28) el tráfico HTTP sin cifrar está desactivado por omisión, así que la excepción para <code>10.0.2.2</code> tiene que existir solo en la configuración de desarrollo. Si el prompt no lo dice, el asistente suele resolver el error de conexión activando HTTP sin cifrar para toda la app, también en producción.</p><p>El <b><code>targetSdk</code> 36</b> es un dato con fecha: según la documentación de Android, desde el 31 de agosto de 2026 Google Play solo acepta apps nuevas y actualizaciones que apunten a Android 16 (API 36) o más nuevo, como contó el capítulo 3. Un asistente entrenado antes de esa fecha propondrá un número viejo si no se lo das.</p><p>La última línea, el plan antes del código, es la del método general: un árbol de carpetas se corrige en un minuto, y un esqueleto entero mal armado, en una tarde.</p></div></section>
+<section><h2>Prompt para una pantalla completa: estados vacío, cargando, error y sin conexión, accesibilidad y textos traducibles</h2><div class="prompt"><div class="prompt-title"><span class="tag">Prompt para la IA</span><h3>Prompt para la pantalla «Mis pedidos»</h3></div><div class="code-copia"><pre><code>Contexto: sigue AGENTS.md. Módulo pedidos, ya creado por el esqueleto. La usuaria de prueba es renata.ortiz (clienta 1042).
+
+Objetivo: la pantalla «Mis pedidos».
+- Pide GET /api/v1/pedidos?clienteId=1042&amp;limite=20 a través del repositorio de pedidos (nunca desde la pantalla).
+- Cinco estados, cada uno con su texto (todos en el archivo de textos, nada escrito en la pantalla):
+  cargando: «Cargando tus pedidos…», anunciado por el lector de pantalla;
+  lista: una fila por pedido con el número, el estado, la fecha y el total, y el botón «Ver detalle» (nombre accesible «Ver detalle del pedido 59521»);
+  vacío: «Todavía no tienes pedidos.» y el botón «Ir al catálogo»;
+  error: «No pudimos cargar tus pedidos.», el código para soporte (el traceId) y «Reintentar»;
+  sin conexión: la última copia guardada con «Sin conexión. Datos guardados el …»; si no hay copia, «Sin conexión. Cuando vuelva la señal verás tus pedidos aquí.»
+- Al volver la red, actualiza sola, sin que la persona tenga que tocar nada.
+- Accesibilidad: respeta el tamaño de letra del sistema hasta el 200 % sin cortar texto (nada de alturas fijas); cada control con su nombre para VoiceOver y TalkBack; cada fila se lee como una sola frase; objetivos táctiles de al menos 44 × 44 pt en iOS y 48 × 48 dp en Android; contraste de 4,5:1, también en modo oscuro.
+- Fechas y dinero con el formato de la persona (es-EC: «14 oct 2026», «$173,70»), a partir de los campos de la API, sin sumar montos en el teléfono.
+
+Restricciones: la pantalla solo dibuja el estado que le da su ViewModel; nada de fetch ni de base de datos en la vista.
+Terminado: pruebas del ViewModel para los cinco estados (incluidos un 503 y la falta de red), una prueba de interfaz que cuenta las filas con la API simulada del curso, y una captura de la pantalla con la letra al 200 %.</code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="prose"><p>El corazón del prompt son los <b>cinco estados</b>. La web tiene cuatro (cargando, con datos, vacío y error); el teléfono suma uno, <b>sin conexión</b>, que no es un error más sino un estado normal: el ascensor, el metro, el modo avión. El prompt no dice «maneja los estados»: dice qué texto lleva cada uno, porque «maneja los errores» produce un <code>catch</code> que escribe en la consola, y «muestra “No pudimos cargar tus pedidos.” con el código para soporte» produce una pantalla. El código para soporte es el <code>traceId</code> de la API, el que Renata le dicta al equipo de atención y que lleva a Diego Paz a la línea exacta del registro del servidor.</p></div><figure class="fig fig-flujo" id="11-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 505" style="min-width:760px" role="img" aria-label="Los cinco estados de Mis pedidos y qué los mueve. Abrir la pantalla o volver la red lleva a cargando, que muestra «Cargando tus pedidos…». De cargando: 200 con pedidos lleva a lista; 200 con data vacío lleva a vacío; 429 o 503 llevan a la pregunta «¿menos de 2 reintentos?», que si dice sí vuelve a cargando después de 1 s o 2 s y si dice no lleva a error; un 4xx lleva directo a error, con mensaje, código para soporte y Reintentar; sin red lleva a sin conexión, que muestra la última copia con su fecha. Reintentar vuelve a cargando; el aviso del sistema de que volvió la red también. Debajo de cada estado, la prueba que lo vigila.">
+<defs><marker id="f11d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<rect x="20" y="210" width="130" height="50" rx="8" class="caja"/>
+<text x="85" y="231" class="t t-xs" text-anchor="middle">abrir la pantalla</text>
+<text x="85" y="246" class="t t-xs" text-anchor="middle">o volver la red</text>
+<path d="M150 235H188" class="ln" marker-end="url(#f11d3-a)"/>
+<rect x="190" y="195" width="150" height="80" rx="8" class="c-red"/>
+<text x="265" y="222" class="t t-b k-red" text-anchor="middle">cargando</text>
+<text x="265" y="242" class="t t-xs" text-anchor="middle">«Cargando tus</text>
+<text x="265" y="257" class="t t-xs" text-anchor="middle">pedidos…»</text>
+<path d="M340 235H380M380 55V410" class="ln"/>
+<rect x="650" y="15" width="220" height="80" rx="8" class="c-enl"/>
+<text x="760" y="37" class="t t-b k-enl" text-anchor="middle">lista</text>
+<text x="760" y="55" class="t t-xs" text-anchor="middle">los pedidos con fecha y precio</text>
+<text x="760" y="86" class="t t-xs t-m t-mono" text-anchor="middle">prueba: con datos</text>
+<rect x="650" y="110" width="220" height="80" rx="8" class="c-enl"/>
+<text x="760" y="132" class="t t-b k-enl" text-anchor="middle">vacío</text>
+<text x="760" y="150" class="t t-xs" text-anchor="middle">«Todavía no tienes pedidos.»</text>
+<text x="760" y="165" class="t t-xs" text-anchor="middle">+ «Ir al catálogo»</text>
+<text x="760" y="181" class="t t-xs t-m t-mono" text-anchor="middle">prueba: vacío</text>
+<rect x="650" y="240" width="220" height="100" rx="8" class="c-fis"/>
+<text x="760" y="262" class="t t-b k-fis" text-anchor="middle">error</text>
+<text x="760" y="280" class="t t-xs" text-anchor="middle">«No pudimos cargar tus pedidos.»</text>
+<text x="760" y="295" class="t t-xs" text-anchor="middle">código para soporte</text>
+<text x="760" y="310" class="t t-xs" text-anchor="middle">+ «Reintentar»</text>
+<text x="760" y="331" class="t t-xs t-m t-mono" text-anchor="middle">prueba: 503 dos veces</text>
+<rect x="650" y="370" width="220" height="80" rx="8" class="c-tra"/>
+<text x="760" y="392" class="t t-b k-tra" text-anchor="middle">sin conexión</text>
+<text x="760" y="410" class="t t-xs" text-anchor="middle">última copia con</text>
+<text x="760" y="425" class="t t-xs" text-anchor="middle">«Datos guardados el …»</text>
+<text x="760" y="441" class="t t-xs t-m t-mono" text-anchor="middle">prueba: modo avión</text>
+<path d="M380 55H648" class="ln" marker-end="url(#f11d3-a)"/>
+<text x="515" y="47" class="t t-xs t-m" text-anchor="middle">200 con pedidos</text>
+<path d="M380 150H648" class="ln" marker-end="url(#f11d3-a)"/>
+<text x="515" y="142" class="t t-xs t-m t-mono" text-anchor="middle">200 con data: []</text>
+<path d="M380 410H648" class="ln" marker-end="url(#f11d3-a)"/>
+<text x="515" y="402" class="t t-xs t-m" text-anchor="middle">sin red</text>
+<path d="M380 280H458" class="ln" marker-end="url(#f11d3-a)"/>
+<text x="420" y="272" class="t t-xs t-m" text-anchor="middle">429 o 503</text>
+<path d="M520 250L580 280L520 310L460 280Z" class="c-fis"/>
+<text x="520" y="277" class="t t-xs" text-anchor="middle">¿menos de</text>
+<text x="520" y="290" class="t t-xs" text-anchor="middle">2 reintentos?</text>
+<path d="M580 280H648" class="ln" marker-end="url(#f11d3-a)"/>
+<text x="614" y="272" class="t t-xs t-m" text-anchor="middle">no</text>
+<path d="M520 250V172H290V193" class="ln ln-d s-warm" marker-end="url(#f11d3-a)"/>
+<text x="528" y="222" class="t t-xs k-warm t-b" text-anchor="start">sí: esperar</text>
+<text x="528" y="236" class="t t-xs k-warm" text-anchor="start">1 s o 2 s</text>
+<path d="M380 324H648" class="ln" marker-end="url(#f11d3-a)"/>
+<text x="420" y="340" class="t t-xs t-m" text-anchor="middle">4xx</text>
+<path d="M870 290H888V490H230V277" class="ln ln-d" marker-end="url(#f11d3-a)"/>
+<text x="560" y="484" class="t t-xs t-m" text-anchor="middle">«Reintentar» vuelve a cargando</text>
+<path d="M700 450V464H300V277" class="ln ln-d" marker-end="url(#f11d3-a)"/>
+<text x="520" y="458" class="t t-xs t-m" text-anchor="middle">el sistema avisa que volvió la red</text>
+</svg></div><figcaption><b>Los cinco estados de «Mis pedidos» y qué los mueve.</b> A la izquierda, «abrir la pantalla o volver la red» lleva a cargando («Cargando tus pedidos…», anunciado por el lector). De cargando salen cuatro flechas: 200 con pedidos lleva a lista; 200 con <code>data: []</code> lleva a vacío; 429 o 503 llevan primero a un rombo «¿menos de 2 reintentos?», que vuelve a cargando después de 1 s o 2 s, y cuando dice que no, y siempre con un 4xx, la flecha va a error (mensaje, código para soporte y «Reintentar»); sin red, la flecha va a sin conexión, que muestra la última copia guardada con su fecha. Desde error, «Reintentar» vuelve a cargando; desde sin conexión, el aviso del sistema de que volvió la red vuelve a cargando solo. Debajo de cada estado, la prueba que lo vigila.</figcaption></figure><div class="prose"><p>La <b>accesibilidad</b> del prompt son números que se pueden comprobar. Los objetivos táctiles salen de las guías de cada plataforma: la de interfaz de Apple da 44 × 44 pt como tamaño de un control en iOS (y 28 × 28 pt como mínimo), y la de Android recomienda al menos 48 × 48 dp. «Cada fila se lee como una sola frase» evita que el lector de pantalla anuncie «59521», «entregado» y «173,70» como tres elementos sueltos que hay que recorrer uno por uno. Y «nada de alturas fijas» es la forma concreta de pedir que la pantalla aguante la letra al 200 %: la fila de 48 px de la demo es justo lo que corta el texto.</p><p>Los <b>textos traducibles</b> van en un archivo aparte, y las fechas y el dinero, con el formato de la persona: es el <code>Intl</code> de la web, el <code>formatted()</code> de Swift o el <code>NumberFormat</code> de Android. La demo pega un signo de dólar delante del texto de la API y deja el punto decimal; la versión de producción usa <code>Intl.NumberFormat</code> con <code>es-EC</code> y muestra <code>$173,70</code>.</p><p>Al revisar la respuesta, busca tres trampas. Un estado sin conexión que en realidad es el de error con otro texto: sin copia guardada, no sirve de nada. Un indicador de carga que gira para siempre cuando la red se corta a la mitad. Y un botón que solo tiene un ícono, que el lector anuncia como «botón», sin más.</p></div></section>
+<section><h2>Prompt para los datos: caché local, sincronización, reintentos y conflictos</h2><div class="prose"><p>La pantalla depende de una pieza que nadie ve: el repositorio. El capítulo 7 lo armó a mano; este prompt lo pide.</p></div><div class="prompt"><div class="prompt-title"><span class="tag">Prompt para la IA</span><h3>Prompt para el repositorio de pedidos</h3></div><div class="code-copia"><pre><code>Contexto: sigue AGENTS.md. El contrato es el de la API de pedidos (lineamientos de referencia): éxito en {"data": ...}, listas con {"meta": {"limite", "siguienteCursor"}}, errores con {"error": {"codigo", "mensaje", "detalles"?}, "traceId"}.
+
+Objetivo: el repositorio de pedidos con la base local como fuente de verdad.
+1. La pantalla lee siempre de la base local (SQLite, Room, Core Data o IndexedDB según la plataforma) y se actualiza cuando la base cambia. La red solo llena la base.
+2. Cada copia guardada lleva la fecha en que se guardó, para mostrar «Datos guardados el …».
+3. Reintentos: solo 429 y 503, como mucho dos, esperando lo que diga Retry-After o 1 s y 2 s. Sin red no se insiste en bucle: se muestra la copia guardada y se vuelve a pedir cuando el sistema avisa que volvió la red. Un 4xx no se reintenta nunca.
+4. Los envíos (crear el pedido 60234 con canal "app", cancelar) van a una cola de cambios pendientes que se vacía al volver la red, en orden, cada uno con su Idempotency-Key, la misma en cada reintento. Un pedido no se crea dos veces aunque la respuesta se pierda.
+5. Conflictos: si el servidor responde 409 al vaciar la cola, el servidor gana y la persona ve un aviso con el motivo; nunca se descarta un cambio en silencio.
+6. Si la plataforma es la PWA: un Service Worker que guarda la app con «primero la caché» para que abra sin red.
+
+Restricciones: el error que ve la persona sale del campo codigo del error, nunca del texto del mensaje del servidor.
+Terminado: pruebas del repositorio con la red cortada, con un 503 seguido de un 200, con una respuesta perdida (la misma clave dos veces da un solo pedido) y con un 409 al sincronizar.</code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="prose"><p>El punto 3 tiene una regla propia del teléfono. Un asistente que aprendió los reintentos en la web los aplica también a la falta de red, y el resultado es una pantalla que se queda «cargando» varios segundos en el metro antes de mostrar lo que ya tenía guardado, mientras gasta batería en intentos inútiles. Sin red, la app muestra la copia y espera el aviso del sistema de que la red volvió. Los reintentos quedan para lo que sí puede mejorar en un segundo: un 503 o un 429.</p><p>El punto 4 es la idempotencia de <a href="https://aaramirez.github.io/backend/16-idempotencia.html" target="_blank" rel="noopener">«Backend y APIs», capítulo 16</a>, vista desde un teléfono que pierde respuestas. Renata crea el pedido 60234 en el ascensor, la petición llega al servidor y la respuesta se pierde. Al volver la señal, la cola reenvía con <b>la misma</b> clave, y la API devuelve la respuesta guardada en lugar de crear otro pedido. Si el asistente genera una clave nueva en cada intento, Renata termina con dos cafeteras.</p><p>El punto 5 es el de los conflictos del capítulo 7. La regla que elige el prompt (gana el servidor y se avisa) es una de las tres que vio ese capítulo; lo importante es que el prompt elija una, porque sin ella el asistente suele escribir la que descarta el cambio sin decir nada.</p></div><figure class="fig fig-esquema" id="11-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:740px" role="img" aria-label="La pantalla lee de la base; la red solo la llena. De izquierda a derecha: la pantalla Mis pedidos, el ViewModel y el repositorio; a la derecha, la base local del teléfono arriba y la API de pedidos abajo. Lectura: la pantalla observa al ViewModel, que observa la base. Escritura: el repositorio pide a la API y guarda en la base con la fecha. Debajo del repositorio, la cola de cambios pendientes con el pedido 60234 y su Idempotency-Key, que se vacía hacia la API al volver la red. Debajo de la API, en naranja: 429 o 503, hasta 2 reintentos; sin red, esperar el aviso del sistema; 409, gana el servidor y se avisa.">
+<defs><marker id="f11d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<rect x="20" y="140" width="140" height="80" rx="8" class="c-apl"/>
+<text x="90" y="172" class="t t-b k-apl" text-anchor="middle">Pantalla</text>
+<text x="90" y="192" class="t t-xs" text-anchor="middle">Mis pedidos</text>
+<rect x="225" y="140" width="140" height="80" rx="8" class="c-tra"/>
+<text x="295" y="172" class="t t-b k-tra" text-anchor="middle">ViewModel</text>
+<text x="295" y="192" class="t t-xs" text-anchor="middle">estado de la</text>
+<rect x="430" y="140" width="140" height="80" rx="8" class="c-red"/>
+<text x="500" y="172" class="t t-b k-red" text-anchor="middle">Repositorio</text>
+<text x="500" y="192" class="t t-xs" text-anchor="middle">decide de dónde</text>
+<text x="295" y="207" class="t t-xs" text-anchor="middle">pantalla</text>
+<text x="500" y="207" class="t t-xs" text-anchor="middle">salen los datos</text>
+<rect x="660" y="40" width="220" height="90" rx="8" class="d-casa"/>
+<text x="770" y="70" class="t t-b k-casa" text-anchor="middle">Base local</text>
+<text x="770" y="90" class="t t-xs" text-anchor="middle">en el teléfono</text>
+<text x="770" y="108" class="t t-xs" text-anchor="middle">pedidos + fecha de la copia</text>
+<rect x="660" y="230" width="220" height="90" rx="8" class="d-sis"/>
+<text x="770" y="260" class="t t-b k-sis" text-anchor="middle">API de pedidos</text>
+<text x="770" y="280" class="t t-xs t-mono" text-anchor="middle">/api/v1/pedidos</text>
+<text x="770" y="298" class="t t-xs" text-anchor="middle">en el servidor</text>
+<path d="M223 180H162" class="ln" marker-end="url(#f11d4-a)"/>
+<path d="M660 70H295V138" class="ln" marker-end="url(#f11d4-a)"/>
+<text x="470" y="62" class="t t-xs t-m" text-anchor="middle">LECTURA: el ViewModel observa la base</text>
+<text x="192" y="172" class="t t-xs t-m" text-anchor="middle">observa</text>
+<path d="M570 200L658 260" class="ln" marker-end="url(#f11d4-a)"/>
+<text x="600" y="250" class="t t-xs t-m" text-anchor="middle">pide</text>
+<path d="M570 160L658 115" class="ln" marker-end="url(#f11d4-a)"/>
+<text x="618" y="160" class="t t-xs t-m" text-anchor="start">guarda con fecha</text>
+<text x="770" y="342" class="t t-xs k-warm t-b" text-anchor="middle">429 o 503: hasta 2 reintentos</text>
+<text x="770" y="358" class="t t-xs k-warm t-b" text-anchor="middle">sin red: esperar el aviso del sistema</text>
+<text x="770" y="374" class="t t-xs k-warm t-b" text-anchor="middle">409: gana el servidor y se avisa</text>
+<rect x="375" y="300" width="250" height="90" rx="8" class="c-fis"/>
+<text x="500" y="326" class="t t-s t-b k-fis" text-anchor="middle">Cola de cambios pendientes</text>
+<text x="500" y="348" class="t t-xs t-mono" text-anchor="middle">pedido 60234</text>
+<text x="500" y="366" class="t t-xs t-mono" text-anchor="middle">Idempotency-Key: 7c1e…</text>
+<path d="M500 220V298" class="ln ln-d" marker-end="url(#f11d4-a)"/>
+<path d="M625 345L658 310" class="ln ln-d" marker-end="url(#f11d4-a)"/>
+<text x="590" y="292" class="t t-xs t-m" text-anchor="middle">al volver la red</text>
+<text x="450" y="418" class="t t-xs t-m" text-anchor="middle">La pantalla nunca espera a la red: lee la base. La red solo la llena, y lo que no pudo salir espera en la cola.</text>
+</svg></div><figcaption><b>La pantalla lee de la base; la red solo la llena.</b> De izquierda a derecha: la pantalla «Mis pedidos», el ViewModel, el repositorio y, a su derecha, dos cajas: la base local del teléfono (arriba) y la API de pedidos (abajo). Flechas de lectura: la pantalla observa al ViewModel, que observa la base. Flechas de escritura: el repositorio pide a la API y guarda en la base con la fecha. Debajo del repositorio, la cola de cambios pendientes con el pedido 60234 y su <code>Idempotency-Key</code>, que se vacía hacia la API al volver la red. Debajo de la API, en naranja: «429 o 503: hasta 2 reintentos; sin red: esperar el aviso del sistema; 409: gana el servidor y se avisa».</figcaption></figure></section>
+<section><h2>Prompt para la seguridad: almacenamiento seguro, OAuth con PKCE y ningún secreto dentro del paquete</h2><div class="prompt"><div class="prompt-title"><span class="tag">Prompt para la IA</span><h3>Prompt para la seguridad de la app</h3></div><div class="code-copia"><pre><code>Contexto: sigue AGENTS.md. El proveedor de identidad de la tienda acepta OAuth 2.0 con código de autorización y PKCE (RFC 7636) para clientes públicos.
+
+Objetivo: el inicio de sesión y el manejo de credenciales de la app.
+1. Iniciar sesión con OAuth y PKCE en el navegador del sistema (ASWebAuthenticationSession en iOS, Custom Tabs en Android), nunca en un WebView propio y nunca pidiendo la clave en un formulario de la app. code_challenge_method S256 y un parámetro state que se comprueba a la vuelta.
+2. El token de acceso y el de refresco se guardan en el almacenamiento seguro del sistema (Keychain en iOS, Keystore en Android); nunca en UserDefaults, SharedPreferences, localStorage ni en registros.
+3. Ningún secreto dentro del paquete: ni claves de API privadas, ni el secreto de un cliente, ni contraseñas de prueba. Lo que la app necesita conocer se configura por entorno; lo que debe ser secreto vive en el servidor.
+4. Cerrar sesión borra los tokens y la copia local de los pedidos.
+5. Desbloqueo con biometría opcional: solo protege el acceso al token guardado; el servidor no se entera de la huella ni de la cara.
+
+Restricciones: nada de desactivar la validación de certificados, ni siquiera en desarrollo; si hace falta, usa la configuración de red de depuración de la plataforma.
+Terminado: una prueba que comprueba el code_verifier y el code_challenge con el ejemplo del apéndice B del RFC 7636; una búsqueda en el paquete armado que no encuentra «secreto», «password» ni «api_key»; y una lista de lo que revisaste contra MASVS-STORAGE y MASVS-AUTH.</code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="prose"><p>Cada punto es una sección del capítulo 9 convertida en una orden, y cada uno corrige lo que un asistente hace por costumbre. Por costumbre, un inicio de sesión es un formulario con usuario y clave, que la app manda a la API: el prompt pide en cambio <b>PKCE</b> (<i>Proof Key for Code Exchange</i>, prueba de clave para el intercambio de código), que deja a la app sin ver nunca la clave de Renata. Por costumbre, el token se guarda donde es más fácil, en las preferencias. Y por costumbre, una clave de API va en una constante del código, donde cualquiera que abra el paquete la encuentra, como mostró el laboratorio del capítulo 9. OAuth y JWT a fondo están en <a href="https://aaramirez.github.io/backend/11-autenticacion.html" target="_blank" rel="noopener">«Backend y APIs», capítulo 11</a>.</p><p>El criterio de terminado pide comprobaciones que no dependen de la palabra del asistente. El <b>apéndice B del <a href="https://www.rfc-editor.org/rfc/rfc7636" target="_blank" rel="noopener">RFC 7636</a></b> trae un ejemplo con su <code>code_verifier</code> y el <code>code_challenge</code> que debe salir de él: una prueba que los compara demuestra que el cálculo está bien sin necesitar un servidor. La búsqueda en el paquete armado encuentra el secreto que el código fuente esconde en un archivo de configuración. Y la lista contra <b>MASVS</b> (<i>Mobile Application Security Verification Standard</i>, estándar de verificación de seguridad de aplicaciones móviles de OWASP) nombra dos de sus ocho grupos: el almacenamiento (STORAGE) y la autenticación (AUTH).</p><p>La restricción también tiene su historia. Cuando la conexión con el servidor de desarrollo falla por el certificado, la salida rápida que aparece en muchas respuestas es aceptar cualquier certificado. Si esa línea se cuela en la versión que va a la tienda, deja la app abierta a un intermediario.</p></div></section>
+<section><h2>Prompt para calidad y publicación: pruebas, reportes de fallos, analítica, permisos justificados y ficha de la tienda</h2><div class="prompt"><div class="prompt-title"><span class="tag">Prompt para la IA</span><h3>Prompt para calidad y tienda</h3></div><div class="code-copia"><pre><code>Contexto: sigue AGENTS.md. La app va a App Store y a Google Play.
+
+Objetivo: dejar la app lista para la revisión de las tiendas.
+1. Pruebas: unitarias de los ViewModel y repositorios (estados, sin red, errores), de interfaz para el flujo «abrir mis pedidos y ver el 59521», y de accesibilidad automáticas donde la plataforma las tenga.
+2. Reportes de fallos y analítica: un servicio de reportes de fallos y eventos mínimos (pantalla vista, pedido creado), sin datos personales en los eventos, con el consentimiento que pida la ley y declarados en la información de privacidad de cada tienda.
+3. Permisos: la app de la tienda solo pide notificaciones. Se piden en contexto (después del primer pedido, no al abrir), con un texto que explica para qué («Te avisamos cuando tu pedido salga»), y la app funciona igual si la persona dice que no.
+4. Cuenta: si la app permite crear una cuenta, también permite borrarla desde la app (y Google Play pide además un enlace web para pedirlo).
+5. Revisión: una cuenta de demostración con pedidos, el servidor de pruebas encendido y notas para quien revisa.
+6. La ficha: descripción honesta, capturas de la app en uso (no del logo ni de la pantalla de inicio de sesión) y la información de privacidad (la de App Store y la sección Seguridad de los datos de Google Play) que coincide con lo que la app hace.
+
+Terminado: una tabla con cada punto, dónde se cumple y cómo lo comprobaste. No digas que la app «pasará la revisión»: eso lo decide la tienda.</code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="prose"><p>Este prompt es el que más depende de reglas escritas por otros, y por eso cada punto tiene una fuente. Las reglas de revisión de App Store piden que la app esté completa, sin contenido de relleno ni fallos evidentes, y que traiga una cuenta de demostración con el servidor encendido si tiene inicio de sesión (regla 2.1). Piden que la ficha refleje la app tal como es, con capturas de la app en uso y no del logo ni de la pantalla de inicio de sesión (2.3 y 2.3.3). Piden textos de propósito que expliquen con claridad para qué se usa cada dato (5.1.1). Y piden que, si la app permite crear una cuenta, permita también borrarla desde la app (5.1.1(v)). Google Play pide lo mismo sobre la cuenta y además un enlace web para pedir el borrado, según su política de datos del usuario, más la sección Seguridad de los datos de la ficha. El capítulo 10 recorre estas reglas con el viaje de la app a la tienda.</p><p>El punto 3 es el «pedir en contexto» del capítulo 6. Un asistente suele pedir todos los permisos al abrir la app, porque así lo hacen muchos ejemplos. El momento correcto para pedir las notificaciones es justo después del primer pedido, cuando «Te avisamos cuando tu pedido salga» tiene sentido para Renata.</p><p>La última línea repite la del capítulo 13 de «Frontend»: un asistente no puede saber si la app pasará la revisión, y el prompt le prohíbe por escrito decir que sí.</p></div></section>
+<section><h2>Revisar lo generado en el simulador: la lista de criterios antes de subir a la tienda</h2><div class="prose"><p>Con los prompts, el asistente devuelve algo parecido a <code>ejemplos/produccion/</code>: parecido, no igual, y alguna respuesta olvidará un criterio aunque el prompt lo pida. El trabajo termina cuando cada criterio tiene una comprobación y esa comprobación pasa. La lista está en <code>cap11_prompts_movil_produccion/criterios.mjs</code>: diecinueve criterios, cada uno con qué se pide, cómo se comprueba en el simulador o en el emulador, qué prompt lo pide y, si falta, qué motivo de rechazo de las tiendas queda.</p><div class="tbl"><table><thead><tr><th>Grupo</th><th>Criterios</th><th>Cómo se comprueba</th></tr></thead><tbody><tr><td>Estructura</td><td><code>estructura</code>, <code>api-objetivo</code></td><td>el árbol de carpetas; el <code>targetSdk</code> en Gradle</td></tr><tr><td>Pantalla</td><td><code>estados</code>, <code>letra</code>, <code>lector</code>, <code>toque</code>, <code>textos</code></td><td>la API lenta, vacía y en 503; la letra al máximo; VoiceOver o TalkBack; el inspector de accesibilidad</td></tr><tr><td>Datos</td><td><code>sin-conexion</code>, <code>reintentos</code>, <code>cola</code></td><td>modo avión y volver a abrir; la API con <code>FALLAR=30</code>; un pedido creado sin red llega una sola vez</td></tr><tr><td>Seguridad</td><td><code>token-seguro</code>, <code>pkce</code>, <code>sin-secretos</code></td><td>el almacenamiento de la app en el emulador; el inicio de sesión en el navegador del sistema; una búsqueda en el paquete</td></tr><tr><td>Tienda</td><td><code>permisos</code>, <code>borrar-cuenta</code>, <code>revision</code>, <code>ficha</code></td><td>negar el permiso y seguir; borrar una cuenta de prueba; entrar con la cuenta de demostración desde una instalación limpia</td></tr><tr><td>Calidad</td><td><code>fallos</code>, <code>pruebas</code></td><td>un fallo provocado en una versión de prueba; romper un estado y ver una prueba en rojo</td></tr></tbody></table></div><p><code>criterios.mjs</code> busca además, en el código de una pantalla web, una señal de cada criterio que se puede ver en el texto: que haya regiones con <code>role="status"</code> y <code>role="alert"</code>, que no haya alturas ni letras fijas en píxeles, que los textos estén en un objeto aparte. Es una revisión gruesa, a propósito: sirve para que ningún criterio se olvide, no para aprobar un cambio. Once de los diecinueve no tienen señal en el código de una pantalla, y se revisan a mano.</p></div><div class="lab" id="11-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Criterios de la tienda: marca lo que generó cada prompt y mira los motivos de rechazo que quedan</h3></div><p class="hint">Elige qué prompts usaste (el corto, el archivo de instrucciones y los cinco por pieza) y la tabla marca los criterios que cada uno pide. Después desmarca los que el asistente olvidó aunque el prompt los pidiera, como pasa en la revisión de verdad. A la derecha, la revisión simulada de App Store y Google Play muestra los motivos de rechazo que quedan, con el número de su regla, y debajo, los problemas que ninguna tienda rechaza pero que tus usuarios sí notarían.</p><style>
+[id="11-lab-2"] .c11b-prompts{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 10px}
+[id="11-lab-2"] .c11b-prompts label{font:500 .86rem var(--f-body);display:flex;gap:5px;align-items:center}
+[id="11-lab-2"] .c11b-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;align-items:start}
+[id="11-lab-2"] .c11b-tabla{width:100%;border-collapse:collapse;font:500 .8rem/1.35 var(--f-body)}
+[id="11-lab-2"] .c11b-tabla th,[id="11-lab-2"] .c11b-tabla td{border-bottom:1px solid var(--line);padding:4px 4px;text-align:left;vertical-align:top}
+[id="11-lab-2"] .c11b-tabla th{font:700 .72rem var(--f-display);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+[id="11-lab-2"] .c11b-tabla td.id code{font-family:var(--f-mono);font-size:.76rem;white-space:nowrap;background:none;padding:0}
+[id="11-lab-2"] .c11b-tabla td.id .hint{display:block;font-family:var(--f-body);margin:0}
+[id="11-lab-2"] .c11b-tabla td.pide{color:var(--muted);font-size:.74rem;white-space:nowrap}
+[id="11-lab-2"] .c11b-tabla tr.nop td{opacity:.55}
+[id="11-lab-2"] .c11b-tabla tr.tienda td.id code::after{content:" ★";color:var(--warm)}
+[id="11-lab-2"] .c11b-rev{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;margin-bottom:10px}
+[id="11-lab-2"] .c11b-rev h4{margin:0 0 4px;font:700 .9rem var(--f-display)}
+[id="11-lab-2"] .c11b-rev.ok{border-color:var(--good);background:var(--good-soft)}
+[id="11-lab-2"] .c11b-rev.mal{border-color:var(--warm);background:var(--warm-soft)}
+[id="11-lab-2"] .c11b-rev ul{margin:4px 0 0;padding-left:18px;font:500 .8rem/1.45 var(--f-body)}
+[id="11-lab-2"] .readout.texto{display:block;line-height:1.55}
+</style>
+<p class="hint" style="margin:0 0 4px">Prompts que usaste:</p>
+<div class="c11b-prompts" id="c11b-prompts"></div>
+<div class="btns" role="group" aria-label="Acciones">
+  <button type="button" id="c11b-todos">Todos los prompts del capítulo</button>
+  <button type="button" id="c11b-corto">Solo el prompt corto</button>
+  <button type="button" id="c11b-olvido">El asistente olvida uno</button>
+</div>
+<div class="c11b-cols">
+  <div style="overflow-x:auto">
+    <table class="c11b-tabla">
+      <caption class="hint" style="text-align:left;caption-side:top;padding-bottom:4px">★ = si falta, es motivo de rechazo de una tienda</caption>
+      <thead><tr><th scope="col">Criterio</th><th scope="col">Lo pide</th><th scope="col">Lo generó</th></tr></thead>
+      <tbody id="c11b-filas"></tbody>
+    </table>
+  </div>
+  <div>
+    <div class="c11b-rev" id="c11b-apple"></div>
+    <div class="c11b-rev" id="c11b-google"></div>
+    <div class="c11b-rev" id="c11b-usuarios"></div>
+  </div>
+</div>
+<div class="readout texto" id="c11b-out" aria-live="polite"></div></div><div class="prose"><p>Fíjate en lo que muestra el laboratorio cuando todos los motivos de rechazo desaparecen: pueden quedar la pantalla sin conexión, la letra que no crece y el lector que no entiende las filas. <b>Las tiendas revisan reglas, no la experiencia.</b> Una app puede entrar a la tienda y quedarse en blanco en el metro. Por eso la lista tiene criterios que ninguna tienda pide.</p></div><figure class="fig fig-flujo" id="11-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:740px" role="img" aria-label="El ciclo de pedir, generar y revisar una pantalla: cinco pasos en el sentido del reloj. Uno, pedir: el prompt de la pieza, con AGENTS.md detrás. Dos, generar: el asistente devuelve la pantalla y dice «listo». Tres, revisar con la lista: criterios.mjs marca lo que falta. Cuatro, comprobar en el simulador: la API caída, el modo avión, la letra al 200 %, el lector de pantalla y las pruebas; en naranja, la tienda revisa reglas, no la experiencia. Cinco, volver a pedir lo que falta, citando el criterio y lo que se vio. Cuando todo pasa y se leyó el código, una flecha verde sale hacia la tienda. En el centro: el asistente no supone los criterios: se piden por escrito y se comprueban.">
+<defs><marker id="f11d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f11d5-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker></defs>
+<path d="M634 97Q688 99 707 132" class="ln" marker-end="url(#f11d5-a)"/>
+<path d="M777 274Q792 308 750 330" class="ln" marker-end="url(#f11d5-a)"/>
+<path d="M565 417Q520 437 475 417" class="ln" marker-end="url(#f11d5-a)"/>
+<path d="M290 330Q248 308 263 274" class="ln" marker-end="url(#f11d5-a)"/>
+<path d="M333 132Q352 99 406 97" class="ln" marker-end="url(#f11d5-a)"/>
+<rect x="420.0" y="42.0" width="200" height="76" rx="8" class="c-red"/>
+<text x="520.0" y="66.0" class="t t-s t-b k-red" text-anchor="middle">1 · Pedir</text>
+<text x="520.0" y="86.0" class="t t-xs" text-anchor="middle">el prompt de la pieza,</text>
+<text x="520.0" y="102.0" class="t t-xs" text-anchor="middle">con AGENTS.md detrás</text>
+<rect x="667.27469423674" y="159.46711095625895" width="200" height="76" rx="8" class="c-tra"/>
+<text x="767.27469423674" y="183.46711095625895" class="t t-s t-b k-tra" text-anchor="middle">2 · Generar</text>
+<text x="767.27469423674" y="203.46711095625895" class="t t-xs" text-anchor="middle">el asistente devuelve</text>
+<text x="767.27469423674" y="219.46711095625895" class="t t-xs" text-anchor="middle">la pantalla y dice «listo»</text>
+<rect x="572.824165596043" y="349.5328890437411" width="200" height="76" rx="8" class="c-apl"/>
+<text x="672.824165596043" y="373.5328890437411" class="t t-s t-b k-apl" text-anchor="middle">3 · Revisar con la lista</text>
+<text x="672.824165596043" y="393.5328890437411" class="t t-xs" text-anchor="middle">criterios.mjs marca</text>
+<text x="672.824165596043" y="409.5328890437411" class="t t-xs" text-anchor="middle">lo que falta</text>
+<rect x="267.175834403957" y="349.5328890437411" width="200" height="76" rx="8" class="c-fis"/>
+<text x="367.175834403957" y="373.5328890437411" class="t t-s t-b k-fis" text-anchor="middle">4 · Comprobar</text>
+<text x="367.175834403957" y="393.5328890437411" class="t t-xs" text-anchor="middle">API caída, modo avión,</text>
+<text x="367.175834403957" y="409.5328890437411" class="t t-xs" text-anchor="middle">letra al 200 %, lector, pruebas</text>
+<rect x="172.72530576326005" y="159.46711095625898" width="200" height="76" rx="8" class="c-red"/>
+<text x="272.72530576326005" y="183.46711095625898" class="t t-s t-b k-red" text-anchor="middle">5 · Volver a pedir</text>
+<text x="272.72530576326005" y="203.46711095625898" class="t t-xs" text-anchor="middle">lo que falta, citando el</text>
+<text x="272.72530576326005" y="219.46711095625898" class="t t-xs" text-anchor="middle">criterio y lo que se vio</text>
+<text x="520" y="242" class="t t-s t-b" text-anchor="middle">el asistente no supone</text>
+<text x="520" y="260" class="t t-s" text-anchor="middle">los criterios: se piden por</text>
+<text x="520" y="278" class="t t-s" text-anchor="middle">escrito y se comprueban</text>
+<text x="367.175834403957" y="441.5328890437411" class="t t-xs k-warm t-b" text-anchor="middle">la tienda revisa reglas,</text>
+<text x="367.175834403957" y="455.5328890437411" class="t t-xs k-warm t-b" text-anchor="middle">no la experiencia</text>
+<path d="M267 388H234" class="ln s-enl" style="stroke-width:2.5" marker-end="url(#f11d5-v)"/>
+<rect x="40" y="347.5328890437411" width="190" height="80" rx="8" class="c-enl"/>
+<text x="135" y="373.5328890437411" class="t t-s t-b k-enl" text-anchor="middle">a la tienda</text>
+<text x="135" y="393.5328890437411" class="t t-xs" text-anchor="middle">todo pasa y</text>
+<text x="135" y="409.5328890437411" class="t t-xs" text-anchor="middle">se leyó el código</text>
+</svg></div><figcaption><b>El ciclo de pedir, generar y revisar una pantalla.</b> Un círculo de cinco pasos en el sentido del reloj. ① Pedir: el prompt de la pieza, con <code>AGENTS.md</code> detrás. ② Generar: el asistente devuelve la pantalla y dice «listo». ③ Revisar con la lista: <code>criterios.mjs</code> marca lo que falta. ④ Comprobar en el simulador: la API caída, el modo avión, la letra al 200 %, el lector de pantalla y las pruebas; en naranja, «la tienda revisa reglas, no la experiencia». ⑤ Volver a pedir lo que falta, citando el criterio y lo que se vio. Del paso ④ sale una flecha verde hacia afuera: «todo pasa y se leyó el código: a la tienda». En el centro: «el asistente no supone los criterios: se piden por escrito y se comprueban».</figcaption></figure><div class="prose"><p>El asistente mismo puede ayudar a revisar, con un prompt que le pida contrastar lo que escribió con la lista <b>sin cambiar nada</b> (<code>prompts/06-revisar.txt</code>). La respuesta no se cree a ciegas, pero ordena la revisión. Y la última comprobación es la de siempre: rompe el código a propósito y mira si algo se pone rojo. Si quitas el estado sin conexión y ninguna prueba falla, ese criterio no tiene quien lo vigile.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Pide «Mis pedidos» a un asistente y córrela sin red</h3></div><p>Vas a pedirle a un asistente de IA (el que uses; si no usas ninguno, escríbela tú) la pantalla «Mis pedidos», y a correrla sin red. Hay dos caminos: la PWA en Chrome, que solo necesita el proyecto, o la app de tu plataforma en el emulador, si tienes Android Studio. Primero, mira las dos versiones del capítulo. Desde la carpeta <code>tienda-movil</code>, en dos terminales:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run servir -- cap11_prompts_movil_produccion</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>http://localhost:5173/ejemplos/demo/</code> y <code>http://localhost:5173/ejemplos/produccion/</code> con la barra de dispositivos (<i>Device Toolbar</i>) de las DevTools. En cada una, elige «Sin conexión» en la pestaña Red (<i>Network</i>) y recarga; vuelve a «Sin limitación».</span></li><li><span>Copia en el asistente el contenido de <code>cap11_prompts_movil_produccion/prompts/07-practica-pwa.txt</code> (si es un chat que no ve tus archivos, pega antes <code>AGENTS.ejemplo.md</code> y <code>comun/api.js</code>). Pon lo que te devuelva en <code>cap11_prompts_movil_produccion/practica/</code>: <code>index.html</code>, <code>mis-pedidos.js</code> y <code>sw.js</code>.</span></li><li><span>Abre <code>http://localhost:5173/practica/</code>, deja que cargue una vez con red y repite el paso 1: «Sin conexión» y recarga.</span></li><li><span>Detén la API (Ctrl+C), arráncala con todas sus respuestas en 503 y recarga la práctica:</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>$env:FALLAR="100"; npm run api</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>FALLAR=100 npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps" start="5" style="counter-reset:st 4"><li><span>Corre la revisión de tu carpeta y compárala con la de las dos versiones:</span></li></ol><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>node cap11_prompts_movil_produccion/criterios.mjs practica</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap11_prompts_movil_produccion/criterios.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps" start="6" style="counter-reset:st 5"><li><span>Si tienes Android Studio, haz lo mismo con el prompt <code>02-pantalla-mis-pedidos.txt</code> y tu plataforma: la API de tu computadora está en <code>http://10.0.2.2:8000</code> desde el emulador, y el modo avión se activa en los ajustes rápidos del teléfono virtual.</span></li></ol><p><b>Qué observar:</b> sin red, la demo muestra la página de Chrome «Sin conexión a Internet» (no tiene Service Worker), y la versión de producción abre igual, con «Sin conexión. Datos guardados el …» y la última lista, empezando por el 59521 (Entregado, 14 oct 2026, $173,70). Con la API en 503, la demo se queda con la barra y el botón ⟳, sin decir nada, y producción muestra «No pudimos cargar tus pedidos.» con el código para soporte después de dos reintentos. El segundo comando del paso 5 imprime <code>cumple 1 de 8</code> para la demo y <code>cumple 8 de 8</code> para producción. Con tu pantalla, anota <b>qué estados mostró la primera respuesta sin que se los pidieras de nuevo y cuáles tuviste que pedir</b>: los que más se escapan suelen ser el sin conexión con copia guardada, la actualización sola al volver la red y el nombre accesible de cada botón. El resultado depende del asistente y del día; lo que decide es lo que ves en el teléfono simulado. En PowerShell, cierra la terminal de la API o corre <code>Remove-Item Env:FALLAR</code> antes de volver a la API normal.</p></div><div class="ml"><b>En la práctica</b><p>En un equipo que ya trabaja así, el archivo de instrucciones vive en el repositorio de la app y se revisa como cualquier código, y los prompts por pieza se guardan juntos y se mejoran cada vez que un asistente olvida algo. La integración continua corre en cada cambio, lo haya escrito una persona o un asistente, las pruebas de los estados y del sin conexión, y una búsqueda de secretos en el paquete armado. Antes de cada envío a la tienda, alguien recorre la lista de criterios en un teléfono real o en el emulador: modo avión, letra al máximo, lector de pantalla y la cuenta de demostración desde una instalación limpia. Y la versión nueva sale por etapas, como en el capítulo 10, con el reporte de fallos a la vista.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Una pantalla no está terminada hasta que funciona sin red, con letra grande y ante un error del servidor.</b> Un prompt corto da una demo que se ve bien en el simulador con buena señal y se rompe, calla o deja fuera a alguien en cuanto algo cambia. Cada pieza se pide por escrito. El archivo de instrucciones dice lo que vale siempre, con la plataforma como única sección que cambia. El prompt del esqueleto fija módulos, enlaces profundos, inyección de dependencias, entornos y el <code>targetSdk</code>. El de la pantalla nombra los cinco estados con su texto y la accesibilidad con números. El de los datos pone la base local como fuente de verdad, separa los reintentos de la falta de red y exige la misma clave de idempotencia en cada reintento. El de seguridad pide PKCE en el navegador del sistema, tokens en Keychain o Keystore y ningún secreto en el paquete. El de calidad y tienda cita las reglas de revisión con su número. Al final, diecinueve criterios con su comprobación, y la lección que deja el laboratorio: las tiendas revisan reglas, no la experiencia. Ese es el cierre del curso: la app de la tienda, que empezó como una decisión entre cuatro enfoques, termina como algo que se puede describir, pedir, construir y comprobar por escrito.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué la demo queda en blanco con un 503 si con datos funcionaba?</summary><p>Porque no mira si la respuesta fue un error: lee <code>json.data</code> de un cuerpo de error, recibe <code>undefined</code> y el <code>map</code> rompe. El prompt corto nunca habló de errores.</p></details><details><summary>¿Qué estado tiene una pantalla del teléfono que no tiene una de la web?</summary><p>Sin conexión: mostrar la última copia guardada con su fecha, o decir que todavía no hay copia, y actualizarse sola al volver la red.</p></details><details><summary>¿Por qué el prompt de datos no reintenta cuando no hay red?</summary><p>Porque sin red un reintento no sirve y gasta batería, y deja la pantalla cargando en lugar de mostrar la copia. Se espera el aviso del sistema de que volvió la red; los reintentos quedan para 429 y 503.</p></details><details><summary>¿Por qué el esqueleto pide <code>10.0.2.2</code> en el emulador de Android?</summary><p>Porque es el alias que el emulador usa para la interfaz de bucle local de la computadora; <code>localhost</code> dentro del emulador es el propio teléfono virtual.</p></details><details><summary>¿Qué comprueba la prueba que pide el prompt de seguridad con el apéndice B del <a href="https://www.rfc-editor.org/rfc/rfc7636" target="_blank" rel="noopener">RFC 7636</a>?</summary><p>Que el <code>code_challenge</code> calculado a partir del <code>code_verifier</code> de ejemplo coincide con el del RFC: el cálculo de PKCE está bien sin necesitar un servidor.</p></details><details><summary>Si una app pasa la revisión de App Store y de Google Play, ¿ya está lista?</summary><p>No necesariamente: las tiendas revisan reglas (cuenta de demostración, borrado de la cuenta, permisos, ficha), no si la pantalla funciona sin red o con la letra grande.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es un manifiesto de privacidad de Apple y qué relación tiene con las bibliotecas de terceros que agrega un asistente?<small>Pista: busca «privacy manifest files» en developer.apple.com.</small></li><li>¿Cómo prueba Android la accesibilidad de forma automática, y qué revisa el Accessibility Scanner que una prueba no ve?<small>Pista: busca «Accessibility Test Framework for Android».</small></li><li>¿Qué es Dynamic Type en iOS y cuántos tamaños de letra ofrece, incluidos los de accesibilidad?</li><li>¿Cómo funcionan los servicios de reportes de fallos en el teléfono, y qué es un archivo de símbolos (dSYM o mapping) para leer una traza ofuscada?<small>Pista: busca «symbolicate crash reports» y «ProGuard mapping file».</small></li><li>¿Qué es el <i>Model Context Protocol</i> y cómo podría un agente manejar un emulador para comprobar la app por su cuenta?<small>Pista: busca «Model Context Protocol mobile emulator».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://agents.md/" target="_blank" rel="noopener">AGENTS.md <small>el sitio del formato abierto de archivos de instrucciones para agentes de código, en inglés</small></a><a class="vid" href="https://developer.apple.com/app-store/review/guidelines/" target="_blank" rel="noopener">App Store Review Guidelines <small>las reglas de revisión de Apple que cita el prompt de calidad y tienda, en inglés</small></a><a class="vid" href="https://developer.android.com/google/play/requirements/target-sdk" target="_blank" rel="noopener">Requisito de nivel de API objetivo <small>la página de Android con el <code>targetSdk</code> que exige Google Play y sus fechas, en inglés</small></a><a class="vid" href="https://developer.android.com/guide/topics/ui/accessibility/apps" target="_blank" rel="noopener">Make apps more accessible <small>la guía de Android con los objetivos de 48 × 48 dp y el contraste, en inglés</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc7636" target="_blank" rel="noopener">RFC 7636: Proof Key for Code Exchange <small>el estándar de PKCE, con el ejemplo del apéndice B, en inglés</small></a><a class="vid" href="https://mas.owasp.org/MASVS/" target="_blank" rel="noopener">OWASP MASVS <small>el estándar de verificación de seguridad de apps móviles y sus ocho grupos, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="11-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  // Los tres primeros pedidos de Renata (clienta 1042) que devuelve la API del proyecto.
+  const PEDIDOS=[
+    {id:59521,estado:'entregado',Est:'Entregado',fecha:'14 oct 2026',monto:'173.70',bonito:'$173,70',prod:'Reloj de pared modelo C, Parlante modelo D'},
+    {id:59540,estado:'cancelado',Est:'Cancelado',fecha:'14 oct 2026',monto:'119.60',bonito:'$119,60',prod:'Reloj de pared modelo C, Bloques modelo B, Agenda modelo A'},
+    {id:59537,estado:'devuelto',Est:'Devuelto',fecha:'13 oct 2026',monto:'13.90',bonito:'$13,90',prod:'Reloj de pared modelo C'}
+  ];
+  const TRACE='9daa37e51b591d75';
+  const GUARDADO='4 dic 2026, 10:30'; // reloj simulado
+  let fase='inicio'; // inicio | cargando | listo
+  let reintento=0, copia=false, temps=[];
+  const api=()=>$('#c11a-api').value, avion=()=>$('#c11a-avion').checked, lector=()=>$('#c11a-lector').checked;
+  const letra=()=>Number($('#c11a-letra').value);
+  function limpiar(){temps.forEach(clearTimeout);temps=[];}
+  function sb(){return '<div class="c11a-sb"><span>10:30</span><span>'+(avion()?'✈ modo avión':'4G ▮▮▮')+'</span><span>▮ 80 %</span></div>';}
+  // Resultado de pedir: 'lista' | 'vacia' | 'error' | 'sinred'
+  function resultado(){ if(avion()) return 'sinred'; const a=api(); return a==='vacia'?'vacia':a==='caida'?'error':'lista'; }
+
+  function demo(){
+    const voz=[];
+    let h=sb()+'<div class="c11a-bar" style="font-size:15px"><span>Mis pedidos</span><span style="font-size:15px">⟳</span></div><div class="c11a-cuerpo">';
+    voz.push(['«Mis pedidos»','']); voz.push(['«botón» (el ⟳ no tiene nombre)','mal']);
+    if(fase==='inicio') h+='<p class="c11a-gris" style="font-size:12px">Pulsa «Abrir mis pedidos».</p>';
+    else if(fase==='cargando') h+='';
+    else {
+      const r=resultado();
+      if(r==='sinred'){ h=sb()+'<div class="c11a-nav">Sin conexión a Internet<br><br>(la página de error del navegador: la demo no guarda nada para abrir sin red)</div>'; voz.length=0; voz.push(['«Sin conexión a Internet» (del navegador, no de la app)','mal']); }
+      else if(r==='error'){ h+='<div class="c11a-cons">TypeError: Cannot read properties of undefined (reading \'map\')</div>'; voz.push(['(nada más: la lista quedó vacía)','mal']); }
+      else if(r==='vacia'){ voz.push(['(nada: no dice que no hay pedidos)','mal']); }
+      else PEDIDOS.forEach(p=>{
+        h+='<div class="c11a-fd">#'+p.id+' <span class="g">'+p.estado+'</span><br>$'+p.monto+' · '+p.prod+'</div>';
+        voz.push(['«#'+p.id+'» · «'+p.estado+'» · «$'+p.monto+' · '+p.prod.split(',')[0]+'…» (tres paradas, sin decir que se puede tocar)','mal']);
+      });
+    }
+    $('#c11a-p0').innerHTML=h+(h.includes('c11a-nav')?'':'</div>');
+    pintarVoz('#c11a-v0',voz);
+  }
+  function prod(){
+    const voz=[]; const esc=letra()/100;
+    let h=sb()+'<div style="font-size:'+(0.8*esc)+'rem"><div class="c11a-bar"><span>Mis pedidos</span></div><div class="c11a-cuerpo">';
+    voz.push(['«Mis pedidos, encabezado»','']);
+    const lista=(pp)=>pp.map(p=>{
+      voz.push(['«Pedido '+p.id+', '+p.Est+', '+p.fecha+', '+p.bonito+'»','']);
+      voz.push(['«Ver detalle del pedido '+p.id+', botón»','']);
+      return '<div class="c11a-fp"><p><b>Pedido '+p.id+'</b> · '+p.Est+'<br>'+p.fecha+' · '+p.bonito+'</p><span class="c11a-btn">Ver detalle</span></div>';
+    }).join('');
+    if(fase==='inicio') h+='<p class="c11a-gris">Pulsa «Abrir mis pedidos».</p>';
+    else if(fase==='cargando'){
+      const t=reintento?'Reintentando ('+reintento+' de 2)…':'Cargando tus pedidos…';
+      h+='<p class="c11a-gris">'+t+'</p>'; voz.push(['«'+t+'» (región viva)','']);
+    } else {
+      const r=resultado();
+      if(r==='sinred'){
+        const t=copia?'Sin conexión. Datos guardados el '+GUARDADO:'Sin conexión. Cuando vuelva la señal verás tus pedidos aquí.';
+        h+='<div class="c11a-aviso">'+t+'</div>'; voz.push(['«'+t+'» (región viva)','']);
+        if(copia) h+=lista(PEDIDOS);
+      } else if(r==='error'){
+        h+='<div class="c11a-alerta">No pudimos cargar tus pedidos.<br><span style="font-family:var(--f-mono);font-size:.85em;overflow-wrap:anywhere">Código para soporte: '+TRACE+'</span></div><span class="c11a-btn">Reintentar</span>';
+        voz.push(['«No pudimos cargar tus pedidos. Código para soporte: '+TRACE+'» (alerta)','']); voz.push(['«Reintentar, botón»','']);
+      } else if(r==='vacia'){
+        h+='<p>Todavía no tienes pedidos.</p><span class="c11a-btn">Ir al catálogo</span>';
+        voz.push(['«Todavía no tienes pedidos.»','']); voz.push(['«Ir al catálogo, botón»','']);
+      } else h+=lista(PEDIDOS);
+    }
+    $('#c11a-p1').innerHTML=h+'</div></div>';
+    pintarVoz('#c11a-v1',voz);
+  }
+  function pintarVoz(sel,voz){
+    $(sel).innerHTML=lector()?voz.map(([t,c])=>'<li class="'+c+'">'+t+'</li>').join(''):'<li class="c11a-gris">(activa el lector de pantalla para oír cada parada)</li>';
+  }
+  function lectura(){
+    const r=resultado(); const p0=[], p1=[];
+    if(fase!=='listo'){
+      if(fase==='cargando'){ p0.push('mientras carga, la pantalla queda en blanco: no dice nada'); }
+    } else {
+      if(r==='sinred'){ p0.push('sin red no abre: no guardó nada y no tiene Service Worker'); if(!copia) p1.push('sin red y sin copia: lo dice y espera la señal (ábrela una vez con red)'); }
+      if(r==='error') p0.push('con el 503 se rompe en silencio; producción reintentó dos veces y muestra el código para soporte');
+      if(r==='vacia') p0.push('sin pedidos no dice nada');
+      if(r==='lista') p0.push('el dinero sale como $'+PEDIDOS[0].monto+', sin formato local');
+    }
+    if(letra()>100) p0.push('la letra no crece: todo está en px (producción usa rem y las filas crecen)');
+    if(lector()) p0.push('el lector anuncia «botón» sin nombre y lee cada fila en tres pedazos');
+    let h='<b>Demo:</b> '+(p0.length?p0.join('; ')+'.':'con datos y buena señal, se ve bien.')+'<br><b>Producción:</b> '+(p1.length?p1.join('; ')+'.':'responde a cada situación con su estado y su texto.');
+    if(fase==='inicio') h='Elige la situación y pulsa «Abrir mis pedidos». La red, el sistema y el lector son simulados.';
+    $('#c11a-out').innerHTML=h;
+  }
+  function pintar(){ demo(); prod(); lectura(); }
+  function abrir(){
+    limpiar(); fase='cargando'; reintento=0; pintar();
+    const r=resultado();
+    const espera=api()==='lenta'&&r!=='sinred'?1500:300;
+    if(r==='error'){
+      // Producción reintenta dos veces (1 s y 2 s); la demo se rompe con la primera respuesta.
+      temps.push(setTimeout(()=>{reintento=1;pintar();},espera));
+      temps.push(setTimeout(()=>{reintento=2;pintar();},espera+1000));
+      temps.push(setTimeout(()=>{fase='listo';reintento=0;pintar();},espera+3000));
+    } else {
+      temps.push(setTimeout(()=>{fase='listo'; if(r==='lista') copia=true; pintar();},espera));
+    }
+  }
+  $('#c11a-abrir').addEventListener('click',abrir);
+  $('#c11a-api').addEventListener('change',()=>{ if(fase!=='inicio') abrir(); else pintar(); });
+  $('#c11a-avion').addEventListener('change',()=>{
+    // Cambiar la red equivale a volver a abrir la pantalla (producción, además, se actualiza sola al volver la red).
+    if(fase!=='inicio') abrir(); else pintar();
+  });
+  $('#c11a-lector').addEventListener('change',pintar);
+  $('#c11a-letra').addEventListener('input',()=>{ $('#c11a-letra-v').textContent=letra()+' %'; pintar(); });
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="11-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const PROMPTS=[['00','corto'],['AG','instrucciones (AGENTS.md)'],['01','esqueleto'],['02','pantalla'],['03','datos'],['04','seguridad'],['05','calidad y tienda']];
+  // La misma lista de cap11_prompts_movil_produccion/criterios.mjs. pide: qué prompts lo piden.
+  // apple / google: el motivo de rechazo si falta (null si esa tienda no lo rechaza).
+  const C=[
+    ['estructura','módulos, dependencias inyectadas, entornos',['AG','01'],null,null],
+    ['estados','cinco estados con su texto',['AG','02'],'2.1: la app se cuelga o queda en blanco ante un error del servidor',null],
+    ['sin-conexion','abre sin red con la última copia',['AG','03'],null,null],
+    ['reintentos','solo 429 y 503, como mucho dos',['AG','03'],null,null],
+    ['cola','envíos sin red en cola, con Idempotency-Key',['AG','03'],null,null],
+    ['letra','letra del sistema hasta el 200 %',['AG','02'],null,null],
+    ['lector','controles con nombre, filas con sentido',['AG','02'],null,null],
+    ['toque','objetivos de 44 pt y 48 dp',['AG','02'],null,null],
+    ['textos','textos traducibles, fechas y dinero locales',['AG','02'],null,null],
+    ['token-seguro','tokens en Keychain o Keystore',['AG','04'],null,null],
+    ['pkce','OAuth con PKCE en el navegador del sistema',['AG','04'],null,null],
+    ['sin-secretos','ningún secreto en el paquete',['AG','04'],null,null],
+    ['permisos','permisos en contexto, con su propósito',['AG','05'],'5.1.1: los textos de propósito no explican para qué se usa el dato','política de permisos: pide permisos que la app no justifica'],
+    ['borrar-cuenta','borrar la cuenta desde la app',['AG','05'],'5.1.1(v): la app crea cuentas pero no permite borrarlas','datos del usuario: falta borrar la cuenta en la app y el enlace web'],
+    ['revision','cuenta de demostración y servidor encendido',['05'],'2.1: la revisión no puede entrar sin una cuenta de demostración',null],
+    ['ficha','capturas reales y privacidad declarada',['AG','05'],'2.3 y 2.3.3: la ficha no refleja la app o las capturas no la muestran en uso','Seguridad de los datos: lo declarado no coincide con lo que la app hace'],
+    ['api-objetivo','targetSdk 36 en Android',['AG','01'],null,'nivel de API: desde el 31-08-2026 no acepta apps nuevas ni actualizaciones con targetSdk menor que 36'],
+    ['fallos','reportes de fallos sin datos personales',['05'],null,null],
+    ['pruebas','pruebas de estados, sin red y accesibilidad',['05'],null,null]
+  ];
+  const OLVIDOS=['sin-conexion','borrar-cuenta','lector','revision','letra']; // en este orden, con «El asistente olvida uno»
+  let usados=new Set(['00']), generado=new Set();
+  $('#c11b-prompts').innerHTML=PROMPTS.map(([k,n])=>'<label><input type="checkbox" data-p="'+k+'"'+(k==='00'?' checked':'')+'> '+(k==='AG'?'':k+' ')+n+'</label>').join('');
+  $('#c11b-filas').innerHTML=C.map(([id,que,,ap,go],i)=>'<tr data-i="'+i+'" class="'+(ap||go?'tienda':'')+'"><td class="id"><code>'+id+'</code><span class="hint">'+que+'</span></td><td class="pide"></td><td><input type="checkbox" data-c="'+id+'" aria-label="El asistente generó '+id+'"></td></tr>').join('');
+  const pedido=(c)=>c[2].some(p=>usados.has(p));
+  function recalcular(){
+    // Lo que piden los prompts elegidos se marca como generado; lo demás, no.
+    generado=new Set(C.filter(pedido).map(c=>c[0])); pintar();
+  }
+  function pintar(){
+    C.forEach((c,i)=>{
+      const tr=$('#c11b-filas').children[i];
+      tr.classList.toggle('nop',!pedido(c));
+      tr.querySelector('.pide').textContent=c[2].map(p=>p==='AG'?'AGENTS':p).join(' · ');
+      tr.querySelector('input').checked=generado.has(c[0]);
+    });
+    const faltan=C.filter(c=>!generado.has(c[0]));
+    const apple=faltan.filter(c=>c[3]), google=faltan.filter(c=>c[4]), usuarios=faltan.filter(c=>!c[3]&&!c[4]);
+    const caja=(sel,titulo,lista,idx,okTxt)=>{
+      const el=$(sel); el.className='c11b-rev '+(lista.length?'mal':'ok');
+      el.innerHTML='<h4>'+titulo+': '+(lista.length?'rechazada ('+lista.length+')':okTxt)+'</h4>'+(lista.length?'<ul>'+lista.map(c=>'<li>'+c[idx]+'</li>').join('')+'</ul>':'');
+    };
+    caja('#c11b-apple','App Store (simulado)',apple,3,'sin motivos de rechazo de esta lista');
+    caja('#c11b-google','Google Play (simulado)',google,4,'sin motivos de rechazo de esta lista');
+    const u=$('#c11b-usuarios'); u.className='c11b-rev '+(usuarios.length?'mal':'ok');
+    u.innerHTML='<h4>Lo que ninguna tienda rechaza, pero tus usuarios notan: '+(usuarios.length||'nada')+'</h4>'+(usuarios.length?'<ul>'+usuarios.map(c=>'<li><b>'+c[0]+'</b>: '+c[1]+'</li>').join('')+'</ul>':'');
+    const n=generado.size;
+    let h='Cumple '+n+' de '+C.length+' criterios. ';
+    if(!apple.length&&!google.length&&usuarios.length) h+='<b>Las dos tiendas la dejarían entrar, y todavía le faltan '+usuarios.length+' criterios que viven tus usuarios</b>: la tienda revisa reglas, no la experiencia.';
+    else if(!apple.length&&!google.length) h+='Nada que rechazar y nada que falte en esta lista. Igual hay que comprobarlo en el simulador: la revisión es simulada.';
+    else h+='Quedan '+(apple.length+google.length)+' motivos de rechazo entre las dos tiendas. Cada uno tiene su prompt: '+[...new Set(apple.concat(google).flatMap(c=>c[2].filter(p=>p!=='AG')))].map(p=>'prompts/'+p).join(', ')+'.';
+    $('#c11b-out').innerHTML=h;
+  }
+  $('#c11b-prompts').addEventListener('change',e=>{
+    const k=e.target.dataset.p; if(!k) return;
+    if(e.target.checked) usados.add(k); else usados.delete(k);
+    recalcular();
+  });
+  $('#c11b-filas').addEventListener('change',e=>{
+    const id=e.target.dataset.c; if(!id) return;
+    if(e.target.checked) generado.add(id); else generado.delete(id);
+    pintar();
+  });
+  function elegir(lista){ usados=new Set(lista); raiz.querySelectorAll('[data-p]').forEach(i=>{i.checked=usados.has(i.dataset.p);}); recalcular(); }
+  $('#c11b-todos').addEventListener('click',()=>elegir(['AG','01','02','03','04','05']));
+  $('#c11b-corto').addEventListener('click',()=>elegir(['00']));
+  $('#c11b-olvido').addEventListener('click',()=>{
+    const pendientes=OLVIDOS.filter(id=>generado.has(id));
+    if(!pendientes.length){ $('#c11b-out').innerHTML='El asistente ya no tiene nada de la lista de olvidos que pueda olvidar: elige más prompts.'; return; }
+    generado.delete(pendientes[0]); pintar();
+  });
+  recalcular();
+})();
+</script>
+</body>
+</html>

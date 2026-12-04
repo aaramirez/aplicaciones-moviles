@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Patrones móviles · Aplicaciones móviles · Aplicaciones móviles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se construye una app para el teléfono: nativa, multiplataforma, híbrida o PWA, con su ciclo de vida, sus datos sin conexión, sus patrones de arquitectura, su seguridad y el camino hasta la tienda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="patrones-moviles">
+<header class="topbar"><a class="brand" href="index.html">Aplicaciones <b>móviles</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 08 DE 11</span><h1>Patrones de arquitectura móvil</h1><p class="lede">La pantalla del carrito de la app de Tienda Ejemplo empezó con un botón y un total, y en tres meses ya pide a la API, guarda en la base local, valida cantidades, formatea precios y decide a qué pantalla ir. Todo en un solo archivo que nadie se atreve a tocar. Este capítulo sigue un mismo flujo, agregar al carrito la cafetera y la olla de Renata hasta 90,80 USD, a través de los patrones que las apps fueron adoptando para no ahogarse: el controlador masivo de MVC, la vista pasiva de MVP, el estado observable de MVVM, el estado único de MVI con un depurador que retrocede en el tiempo, y los eventos y estados de BLoC. Termina con las capas de la arquitectura limpia, el repositorio, los coordinadores de navegación y la inyección de dependencias que lo une todo.</p></header>
+<section><h2>El controlador masivo: por qué el MVC de las primeras apps no alcanzó</h2><div class="prose"><p>En el <a href="07-datos-sin-conexion.html">capítulo 7</a>, Esteban Arango construyó un repositorio que guarda el carrito de Renata Ortiz en la base local y lo sincroniza cuando hay red. Ahora tiene que conectarlo con la pantalla, y la pregunta es dónde va cada cosa: quién recibe el toque en «Agregar», quién pide el producto, quién calcula el total, quién formatea «90.80 USD» y quién decide que después de agregar se abre el carrito. La respuesta de cada patrón de este capítulo es distinta, y para compararlas el capítulo usa siempre el mismo flujo: agregar la Cafetera modelo A (22,90) y la Olla modelo E (67,90).</p></div><div class="analogia"><b>Imagínalo así</b><p>Un restaurante pequeño empieza con una sola persona que toma el pedido, cocina, cobra y lava los platos. Funciona con tres mesas. Con treinta, esa persona es un cuello de botella: si se enferma, el restaurante cierra, y si alguien quiere aprender a cocinar tiene que aprender también a cobrar. Los restaurantes que crecen separan el salón, la cocina y la caja, y se pasan las órdenes por una ventanilla con reglas claras.</p></div><div class="prose"><p><b>MVC</b> (<i>Model-View-Controller</i>, modelo, vista y controlador) nació a fines de los años setenta con Trygve Reenskaug, en el Xerox PARC, para las interfaces de Smalltalk; su historia en la web está en <a href="https://aaramirez.github.io/aplicaciones-web/10-mvc-en-el-cliente.html" target="_blank" rel="noopener">Aplicaciones web</a>. El modelo guarda los datos y las reglas, la vista los dibuja y el controlador traduce lo que hace la persona. El kit de interfaz de las primeras apps de iPhone, UIKit, lo adoptó con una pieza central, el <code>UIViewController</code>: un controlador por pantalla, unido a su vista por referencias (<i>outlets</i>) y por acciones.</p><p>En la práctica, el controlador quedó en el medio de todo. La vista de UIKit es del sistema, el modelo suele ser una estructura sin comportamiento, y todo lo demás cae en el controlador: pedir a la red, aplicar las reglas del negocio, formatear, guardar y navegar. La comunidad de iOS le puso un nombre en broma a ese resultado, el <b>controlador masivo</b> (<i>Massive View Controller</i>), que juega con la misma sigla. En Android pasó lo mismo con las <code>Activity</code> y los <code>Fragment</code>. El proyecto trae uno, escrito así a propósito, en <code>cap08_patrones_moviles/mvc/ControladorCarrito.mjs</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">async alTocarAgregar(productoId) {</span>
+<span class="ln">  this.vista.boton.habilitado = false;              // vista</span>
+<span class="ln">  const res = await fetch(URL_API);                 // red, con la URL fija</span>
+<span class="ln">  const p = (await res.json()).data.find((x) =&gt; x.productoId === productoId);</span>
+<span class="ln">  if (linea &amp;&amp; linea.cantidad &gt;= 20) throw …;       // regla del negocio</span>
+<span class="ln">  this.vista.etiquetaTotal.texto =                  // formato</span>
+<span class="ln">    `Total: ${(totalCent / 100).toFixed(2)} USD`;</span>
+<span class="ln">  localStorage.setItem("carrito", JSON.stringify(this.lineas));  // persistencia</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-esquema" id="08-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:760px" role="img" aria-label="El controlador masivo y lo que se lleva por delante. En el centro, ControladorCarrito con cinco franjas: manejar la vista, pedir a la red, reglas del carrito, formato del dinero y guardar. A la izquierda, la vista con sus outlets: botón, total e insignia, unida por muchas flechas. A la derecha, lo que el controlador toca directamente: fetch a una URL fija, localStorage y la pantalla siguiente. Abajo, lo que cuesta: para probar que el total suma 90,80 hay que reemplazar fetch y armar todos los outlets; la regla de las 20 unidades no se reutiliza; un cambio de formato obliga a tocar el archivo de la red.">
+<defs><marker id="f08d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f08d1-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f08d1-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f08d1-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f08d1-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>
+<rect x="20" y="70" width="170" height="200" rx="8" class="c-apl"/>
+<text x="105" y="96" class="t t-s t-b k-apl" text-anchor="middle">Vista (outlets)</text>
+<rect x="40" y="112" width="130" height="28" rx="5" class="caja"/>
+<text x="105" y="131" class="t t-xs t-mono" text-anchor="middle">botón Agregar</text>
+<rect x="40" y="150" width="130" height="28" rx="5" class="caja"/>
+<text x="105" y="169" class="t t-xs t-mono" text-anchor="middle">etiqueta total</text>
+<rect x="40" y="188" width="130" height="28" rx="5" class="caja"/>
+<text x="105" y="207" class="t t-xs t-mono" text-anchor="middle">insignia</text>
+<rect x="40" y="226" width="130" height="28" rx="5" class="caja"/>
+<text x="105" y="245" class="t t-xs t-mono" text-anchor="middle">aviso</text>
+<rect x="270" y="40" width="340" height="260" rx="10" class="caja" style="stroke-width:2.5"/>
+<text x="440" y="66" class="t t-b t-mono" text-anchor="middle">ControladorCarrito</text>
+<rect x="290" y="82" width="300" height="34" rx="5" class="c-apl"/>
+<text x="440" y="104" class="t t-s k-apl" text-anchor="middle">manejar la vista</text>
+<rect x="290" y="124" width="300" height="34" rx="5" class="c-tra"/>
+<text x="440" y="146" class="t t-s k-tra" text-anchor="middle">pedir a la red</text>
+<rect x="290" y="166" width="300" height="34" rx="5" class="c-red"/>
+<text x="440" y="188" class="t t-s k-red" text-anchor="middle">reglas del carrito (máx. 20)</text>
+<rect x="290" y="208" width="300" height="34" rx="5" class="c-enl"/>
+<text x="440" y="230" class="t t-s k-enl" text-anchor="middle">formato del dinero</text>
+<rect x="290" y="250" width="300" height="34" rx="5" class="c-fis"/>
+<text x="440" y="272" class="t t-s k-fis" text-anchor="middle">guardar</text>
+<path d="M172 126L286 100" class="ln" marker-end="url(#f08d1-a)"/>
+<path d="M286 106L174 132" class="ln ln-d"/>
+<path d="M172 164L286 102" class="ln" marker-end="url(#f08d1-a)"/>
+<path d="M286 112L174 170" class="ln ln-d"/>
+<path d="M172 202L286 104" class="ln" marker-end="url(#f08d1-a)"/>
+<path d="M286 118L174 208" class="ln ln-d"/>
+<path d="M172 240L286 106" class="ln" marker-end="url(#f08d1-a)"/>
+<path d="M286 124L174 246" class="ln ln-d"/>
+<rect x="700" y="118" width="180" height="36" rx="6" class="d-sis"/>
+<text x="790" y="141" class="t t-xs t-mono" text-anchor="middle">fetch(URL fija)</text>
+<rect x="700" y="244" width="180" height="36" rx="6" class="caja"/>
+<text x="790" y="267" class="t t-xs t-mono" text-anchor="middle">localStorage</text>
+<rect x="700" y="78" width="180" height="36" rx="6" class="caja"/>
+<text x="790" y="101" class="t t-xs t-mono" text-anchor="middle">pantalla siguiente</text>
+<path d="M592 140L698 140" class="ln" marker-end="url(#f08d1-a)"/>
+<path d="M592 266L698 266" class="ln" marker-end="url(#f08d1-a)"/>
+<path d="M592 100L698 100" class="ln" marker-end="url(#f08d1-a)"/>
+<rect x="20" y="320" width="860" height="94" rx="8" class="" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="36" y="346" class="t t-s t-b" style="fill:var(--warm)">Lo que cuesta</text>
+<text x="36" y="370" class="t t-xs">· Para probar que el total suma 90,80 hay que reemplazar fetch para todo el proceso y armar todos los outlets.</text>
+<text x="36" y="388" class="t t-xs">· La regla de las 20 unidades no se puede usar en la tableta ni en otra pantalla.</text>
+<text x="36" y="406" class="t t-xs">· Un cambio en el formato del dinero se hace en el mismo archivo que la red y la persistencia.</text>
+</svg></div><figcaption><b>El controlador masivo y lo que se lleva por delante.</b> En el centro, una caja grande, «ControladorCarrito», con cinco franjas apiladas: manejar la vista, pedir a la red, reglas del carrito, formato del dinero, guardar. A la izquierda, la vista con sus <i>outlets</i> (botón, total, insignia), unida por muchas flechas. A la derecha, tres cosas que el controlador toca directamente: <code>fetch</code> a una URL fija, <code>localStorage</code> y la pantalla siguiente. Abajo, en naranja, lo que eso cuesta: para probar que el total suma 90,80 hay que reemplazar <code>fetch</code> para todo el proceso y armar todos los <i>outlets</i>; la regla de las 20 unidades no se puede reutilizar en la tableta; y un cambio de formato obliga a tocar el mismo archivo que la red.</figcaption></figure><div class="prose"><p>El problema no es estético. Para probar que el total suma bien hay que reemplazar <code>fetch</code> para todo el proceso y armar todos los <i>outlets</i>, aunque solo interese una suma. La regla de «máximo 20 unidades» no se puede usar en otra pantalla. Y el controlador no deja inyectar un repositorio falso, porque no recibe ninguno: la prueba <code>ControladorCarrito.rojo.mjs</code> se lo pide y queda en rojo. Todos los patrones que siguen hacen lo mismo con ese controlador: sacarle responsabilidades y dejar a cada una en un objeto que se pueda probar sin pantalla.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Las pruebas de cada patrón y la prueba roja</h3></div><p>Vas a correr las pruebas del capítulo, que prueban el mismo «agregar al carrito» con cada patrón, y la prueba que falla a propósito. Necesitas Node 22.18 o más nuevo y el proyecto <code>tienda-movil</code> (cómo descargarlo está en la primera práctica del capítulo 7). Desde la carpeta <code>tienda-movil</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>node --test "cap08_patrones_moviles/**/*.test.mjs"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test cap08_patrones_moviles/mvc/ControladorCarrito.rojo.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En la primera salida, busca qué pruebas necesitaron una vista falsa y cuáles no necesitaron ninguna vista.</span></li><li><span>Mira cuánto tardó la prueba del contenedor que usa la API real frente a las demás.</span></li><li><span>En la segunda, lee el error y el comentario del archivo <code>.rojo.mjs</code>.</span></li></ol><p><b>Qué observar:</b> la primera termina con <code>ℹ tests 17</code> y <code>ℹ pass 17</code>. La del controlador masivo tuvo que reemplazar <code>globalThis.fetch</code>; la del presentador usa una vista falsa que anota llamadas; las del ViewModel, la tienda de MVI y el BLoC no usan ninguna vista, solo miran el estado. La del contenedor tarda unos cientos de milisegundos porque arranca la API en un puerto libre; las demás, unos pocos. La prueba roja termina con <code>ℹ fail 1</code> y <code>AssertionError</code>: esperaba <code>'Total: 1.00 USD'</code> con el repositorio falso y obtuvo <code>''</code>, porque el controlador ignoró el repositorio y llamó a la red por su cuenta. Si tienes la API corriendo en el puerto 8000, el total que obtiene es el de los precios reales, y la prueba falla igual.</p></div></section>
+<section><h2>MVP: la vista pasiva</h2><div class="prose"><p>El primer paso es sacar la lógica de la vista. <b>MVP</b> (<i>Model-View-Presenter</i>, modelo, vista y presentador) viene de Taligent, una empresa conjunta de Apple, IBM y HP de los años noventa, y en Android tuvo su época antes de que llegaran los componentes de arquitectura. Su variante más estricta es la <b>vista pasiva</b> (<i>Passive View</i>), como la describió Martin Fowler en 2006: la vista no decide nada. Solo sabe mostrar lo que le dicen y avisar que la tocaron.</p><p>El <b>presentador</b> (<i>presenter</i>) recibe ese aviso, le pide al repositorio lo que haga falta y le dice a la vista qué mostrar, a través de una interfaz que el presentador conoce y la vista implementa:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// La interfaz de la vista: mostrarCargando(siOno), mostrarCarrito(resumen), mostrarError(mensaje)</span>
+<span class="ln">async alTocarAgregar(productoId) {</span>
+<span class="ln">  this.vista.mostrarCargando(true);</span>
+<span class="ln">  try {</span>
+<span class="ln">    const { lineas } = await this.repositorio.agregar(productoId);</span>
+<span class="ln">    this.vista.mostrarCarrito(resumen(lineas));   // { lineas, total: "22.90", unidades: 1 }</span>
+<span class="ln">  } catch (e) {</span>
+<span class="ln">    this.vista.mostrarError("No pudimos agregar el producto.");</span>
+<span class="ln">  } finally {</span>
+<span class="ln">    this.vista.mostrarCargando(false);</span>
+<span class="ln">  }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El presentador no importa nada de la plataforma: ni UIKit, ni Android, ni el DOM. Se prueba con una vista falsa que anota cada llamada, y la prueba comprueba el orden exacto: <code>["cargando", true]</code>, <code>["carrito", "22.90", 1]</code>, <code>["cargando", false]</code>. El repositorio también llega de afuera, así que la prueba le pasa uno falso que puede fallar a voluntad.</p><p>MVP tiene un costo que se nota en pantallas grandes: la interfaz de la vista crece con cada cosa que se muestra (<code>mostrarTotal</code>, <code>mostrarInsignia</code>, <code>ocultarBoton</code>…), y el presentador tiene que acordarse de llamarlas a todas, en el orden correcto, en cada caso. Además, el presentador guarda una referencia a la vista, y en Android eso obliga a soltarla cuando la <code>Activity</code> se destruye al girar el teléfono, como vio el <a href="06-ciclo-de-vida.html">capítulo 6</a>, para no retener una pantalla que ya no existe.</p></div></section>
+<section><h2>MVVM: estado observable y la vista que se enlaza</h2><div class="prose"><p><b>MVVM</b> (<i>Model-View-ViewModel</i>, modelo, vista y modelo de la vista) da la vuelta a esa relación. John Gossman lo presentó en 2005 para WPF, en Microsoft, y su historia en la web también está en <a href="https://aaramirez.github.io/aplicaciones-web/10-mvc-en-el-cliente.html" target="_blank" rel="noopener">Aplicaciones web</a>. En lugar de que el presentador le diga a la vista qué hacer, el <b>ViewModel</b> expone un <b>estado observable</b> (<i>observable state</i>), lo que la pantalla debe mostrar, y la vista se <b>enlaza</b> (<i>binds</i>) a él: cada vez que el estado cambia, la vista se vuelve a dibujar sola. El ViewModel no conoce la vista. Ni siquiera sabe si hay una.</p></div><div class="analogia"><b>Imagínalo así</b><p>El presentador de MVP es un director de orquesta que le dice a cada músico qué tocar y cuándo. El ViewModel es una partitura en un atril: cambia la partitura y cada músico que la está mirando toca lo nuevo, sin que nadie le hable. Si un músico se va, la partitura sigue ahí para el que llegue.</p></div><div class="prose"><p>Esta forma calza con las interfaces declarativas de los capítulos 2 y 3, donde la interfaz es una función del estado. En Android, el <code>ViewModel</code> de Jetpack expone un <code>StateFlow</code> que la función composable lee con <code>collectAsStateWithLifecycle()</code>, y además sobrevive a girar la pantalla. En iOS, una clase con la macro <code>@Observable</code> (iOS 17 o más nuevo) avisa a SwiftUI qué propiedades leyó cada vista. En Flutter, la guía oficial de arquitectura recomienda MVVM: vistas, <i>view models</i> y repositorios. El proyecto trae la versión en Kotlin para leer en <code>fragmentos/CarritoViewModel.kt</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">class CarritoViewModel(private val repositorio: RepositorioCarrito) : ViewModel() {</span>
+<span class="ln">    private val _estado = MutableStateFlow(CarritoUiState())</span>
+<span class="ln">    val estado: StateFlow&lt;CarritoUiState&gt; = _estado.asStateFlow()   // la vista solo lee</span>
+<span class="ln"></span>
+<span class="ln">    fun agregar(productoId: Int) {</span>
+<span class="ln">        viewModelScope.launch {</span>
+<span class="ln">            _estado.update { it.copy(cargando = true, error = null) }</span>
+<span class="ln">            val lineas = repositorio.agregar(productoId)</span>
+<span class="ln">            _estado.update { it.copy(cargando = false, lineas = lineas) }</span>
+<span class="ln">        }</span>
+<span class="ln">    }</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">@Composable</span>
+<span class="ln">fun PantallaCarrito(vm: CarritoViewModel) {</span>
+<span class="ln">    val estado by vm.estado.collectAsStateWithLifecycle()</span>
+<span class="ln">    Text("Total: %d.%02d USD".format(estado.totalCent / 100, estado.totalCent % 100))</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La versión en JavaScript, <code>mvvm/CarritoViewModel.mjs</code>, usa un observable mínimo de quince líneas y hace lo mismo. Su prueba se suscribe al estado y anota lo que ve: <code>"listo 22.90"</code>, <code>"cargando 22.90"</code>, <code>"listo 90.80"</code>. No hay vista falsa: basta con mirar el estado. Y el estado es inmutable (<code>Object.freeze</code>), así que la vista no puede cambiarlo por su cuenta; para cambiar algo, llama a una función del ViewModel.</p><p>MVVM deja una pregunta abierta: si el ViewModel tiene varias propiedades que cambian en distintos momentos (<code>cargando</code>, <code>lineas</code>, <code>error</code>), ¿pueden quedar en una combinación imposible, como «cargando» y «error» a la vez? Con cuidado, no; sin cuidado, sí. Los dos patrones que siguen responden con un estado único y reglas más estrictas sobre quién lo cambia.</p></div></section>
+<section><h2>MVI: intenciones, un solo estado y flujo unidireccional</h2><div class="prose"><p><b>MVI</b> (<i>Model-View-Intent</i>, modelo, vista e intención) viene de Cycle.js, una biblioteca de JavaScript de André Staltz, y de la misma familia que Flux y Redux, que el <a href="https://aaramirez.github.io/frontend/12-patrones.html" target="_blank" rel="noopener">capítulo 12 de Frontend</a> explica para la web. Sus reglas son tres:</p><ol class="steps"><li><span><b>La vista solo emite intenciones</b> (<i>intents</i>): «quiere agregar el producto 40», «quiere cerrar el error». No llama a funciones con efectos.</span></li><li><span><b>Hay un solo estado</b> para toda la pantalla, inmutable, que describe todo lo que se ve.</span></li><li><span><b>El estado nuevo lo calcula una función pura</b>, el <b>reductor</b> (<i>reducer</i>): recibe el estado actual y un resultado («empezó la carga», «el carrito cambió», «falló») y devuelve el estado siguiente, sin efectos.</span></li></ol><p>El flujo va en un solo sentido, el <b>flujo unidireccional de datos</b> (<i>unidirectional data flow</i>, UDF), que la guía de arquitectura de Android recomienda para la capa de interfaz: intención, efecto con el repositorio, resultado, reductor, estado y vista, y de nuevo una intención.</p></div><figure class="fig fig-esquema" id="08-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:760px" role="img" aria-label="El ciclo de MVI y su historial. Cinco cajas en un solo sentido: la vista emite la intención agregar 40; la tienda la pasa al efecto, que llama a repositorio.agregar 40; el efecto produce los resultados carga-empezada y carrito-cambiado; el reductor puro calcula el estado nuevo con cargando false y total 22.90; la vista lo dibuja. Debajo, la cinta con los siete estados del historial, del 0 al 6: 0,00, 0,00, 22,90, 22,90, 90,80, 90,80 y 67,90, y una flecha que vuelve del 6 al 4: el depurador dibuja el estado 4 sin cambiar el presente. Regla: el reductor no llama a la red ni a la base; por eso se puede repetir.">
+<defs><marker id="f08d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f08d2-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f08d2-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f08d2-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f08d2-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>
+<rect x="10" y="40" width="160" height="80" rx="8" class="c-apl"/>
+<text x="90" y="66" class="t t-s t-b k-apl" text-anchor="middle">Vista</text>
+<text x="90" y="88" class="t t-xs t-mono" text-anchor="middle">dibuja el estado</text>
+<rect x="188" y="40" width="160" height="80" rx="8" class="c-tra"/>
+<text x="268" y="66" class="t t-s t-b k-tra" text-anchor="middle">Intención</text>
+<text x="268" y="88" class="t t-xs t-mono" text-anchor="middle">agregar(40)</text>
+<rect x="366" y="40" width="160" height="80" rx="8" class="d-sis"/>
+<text x="446" y="66" class="t t-s t-b k-sis" text-anchor="middle">Efecto</text>
+<text x="446" y="88" class="t t-xs t-mono" text-anchor="middle">repositorio</text>
+<text x="446" y="104" class="t t-xs t-mono" text-anchor="middle">.agregar(40)</text>
+<rect x="544" y="40" width="160" height="80" rx="8" class="c-enl"/>
+<text x="624" y="66" class="t t-s t-b k-enl" text-anchor="middle">Resultados</text>
+<text x="624" y="88" class="t t-xs t-mono" text-anchor="middle">carga-empezada</text>
+<text x="624" y="104" class="t t-xs t-mono" text-anchor="middle">carrito-cambiado</text>
+<rect x="722" y="40" width="160" height="80" rx="8" class="c-red"/>
+<text x="802" y="66" class="t t-s t-b k-red" text-anchor="middle">Reductor puro</text>
+<text x="802" y="88" class="t t-xs t-mono" text-anchor="middle">(estado, resultado)</text>
+<text x="802" y="104" class="t t-xs t-mono" text-anchor="middle">→ estado</text>
+<path d="M170 80L186 80" class="ln" marker-end="url(#f08d2-a)"/>
+<path d="M348 80L364 80" class="ln" marker-end="url(#f08d2-a)"/>
+<path d="M526 80L542 80" class="ln" marker-end="url(#f08d2-a)"/>
+<path d="M704 80L720 80" class="ln" marker-end="url(#f08d2-a)"/>
+<path d="M802 120V160H90V122" class="ln" style="fill:none" marker-end="url(#f08d2-a)"/>
+<text x="450" y="152" class="t t-xs t-mono" text-anchor="middle">estado nuevo: { cargando: false, total: "22.90" }</text>
+<text x="30" y="210" class="t t-xs t-m">HISTORIAL (cada estado se guarda)</text>
+<rect x="30" y="224" width="108" height="64" rx="6" class="caja"/>
+<text x="84" y="246" class="t t-xs t-m" text-anchor="middle">paso 0</text>
+<text x="84" y="266" class="t t-s t-b t-mono" text-anchor="middle">0,00</text>
+<text x="84" y="282" class="t t-xs" text-anchor="middle">inicio</text>
+<rect x="152" y="224" width="108" height="64" rx="6" class="caja"/>
+<text x="206" y="246" class="t t-xs t-m" text-anchor="middle">paso 1</text>
+<text x="206" y="266" class="t t-s t-b t-mono" text-anchor="middle">0,00</text>
+<text x="206" y="282" class="t t-xs" text-anchor="middle">carga</text>
+<rect x="274" y="224" width="108" height="64" rx="6" class="caja"/>
+<text x="328" y="246" class="t t-xs t-m" text-anchor="middle">paso 2</text>
+<text x="328" y="266" class="t t-s t-b t-mono" text-anchor="middle">22,90</text>
+<text x="328" y="282" class="t t-xs" text-anchor="middle">cambiado</text>
+<rect x="396" y="224" width="108" height="64" rx="6" class="caja"/>
+<text x="450" y="246" class="t t-xs t-m" text-anchor="middle">paso 3</text>
+<text x="450" y="266" class="t t-s t-b t-mono" text-anchor="middle">22,90</text>
+<text x="450" y="282" class="t t-xs" text-anchor="middle">carga</text>
+<rect x="518" y="224" width="108" height="64" rx="6" class="c-apl"/>
+<text x="572" y="246" class="t t-xs t-m" text-anchor="middle">paso 4</text>
+<text x="572" y="266" class="t t-s t-b t-mono" text-anchor="middle">90,80</text>
+<text x="572" y="282" class="t t-xs" text-anchor="middle">cambiado</text>
+<rect x="640" y="224" width="108" height="64" rx="6" class="caja"/>
+<text x="694" y="246" class="t t-xs t-m" text-anchor="middle">paso 5</text>
+<text x="694" y="266" class="t t-s t-b t-mono" text-anchor="middle">90,80</text>
+<text x="694" y="282" class="t t-xs" text-anchor="middle">carga</text>
+<rect x="762" y="224" width="108" height="64" rx="6" class="caja" style="stroke-width:2.5"/>
+<text x="816" y="246" class="t t-xs t-m" text-anchor="middle">paso 6</text>
+<text x="816" y="266" class="t t-s t-b t-mono" text-anchor="middle">67,90</text>
+<text x="816" y="282" class="t t-xs" text-anchor="middle">cambiado</text>
+<path d="M800 290C780 340 590 340 560 292" class="ln" style="stroke:var(--accent);fill:none" marker-end="url(#f08d2-b)"/>
+<text x="680" y="352" class="t t-xs" text-anchor="middle" style="fill:var(--accent)">irA(4): la pantalla dibuja 90,80</text>
+<text x="806" y="310" class="t t-xs t-b">presente</text>
+<rect x="30" y="376" width="840" height="46" rx="8" class="caja" style="opacity:.8"/>
+<text x="46" y="404" class="t t-xs t-m">El reductor no llama a la red ni a la base: con los mismos resultados en el mismo orden, da los mismos estados. Por eso se puede volver atrás.</text>
+</svg></div><figcaption><b>El ciclo de MVI y su historial.</b> Un ciclo de cinco cajas unidas por flechas en un solo sentido: la vista emite la intención <code>agregar(40)</code>; la tienda la pasa al efecto, que llama a <code>repositorio.agregar(40)</code>; el efecto produce los resultados <code>carga-empezada</code> y <code>carrito-cambiado</code>; el reductor puro calcula el estado nuevo <code>{ cargando: false, total: "22.90" }</code>; la vista lo dibuja. Debajo, una cinta con los siete estados del historial numerados del 0 al 6 (0,00, 0,00, 22,90, 22,90, 90,80, 90,80, 67,90) y una flecha curva que vuelve del 6 al 4: «el depurador dibuja el estado 4 sin cambiar el presente». A la derecha, la regla: el reductor no llama a la red ni a la base; por eso se puede repetir.</figcaption></figure><div class="prose"><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function reductor(estado, resultado) {</span>
+<span class="ln">  switch (resultado.tipo) {</span>
+<span class="ln">    case "carga-empezada":   return { ...estado, cargando: true, error: null };</span>
+<span class="ln">    case "carrito-cambiado": return { ...estado, cargando: false, ...resumen(resultado.lineas) };</span>
+<span class="ln">    case "fallo":            return { ...estado, cargando: false, error: resultado.mensaje };</span>
+<span class="ln">    default:                 return estado;</span>
+<span class="ln">  }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Que el reductor sea puro tiene una consecuencia que parece magia: si se guardan los resultados en orden, cualquier estado del pasado se puede volver a calcular, y cualquier estado guardado se puede volver a dibujar. Es el <b>depurador que retrocede en el tiempo</b> (<i>time-travel debugging</i>), que Dan Abramov mostró al presentar Redux en 2015 y que hoy trae la extensión Redux DevTools. La tienda de MVI del proyecto guarda el historial y <code>mvi/depurador.mjs</code> deja ir a cualquier paso: agregar la cafetera y la olla y quitar la cafetera deja siete estados, y <code>irA(4)</code> devuelve el de 90,80 mientras el presente sigue en 67,90. La prueba también comprueba que repetir los resultados desde el estado inicial da exactamente el mismo estado final.</p></div><div class="lab" id="08-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un depurador de MVI: retrocede en el tiempo por los estados de la pantalla</h3></div><p class="hint">En el teléfono simulado, toca los botones de la pantalla del carrito (agregar la cafetera, agregar la olla, quitar, y una agregada que falla por falta de red) y mira cómo cada intención produce resultados y estados en el historial. Mueve el deslizador del depurador para volver a cualquier estado: el teléfono dibuja ese estado y el presente no cambia. Si emites una intención mientras miras el pasado, mira qué pasa con los estados que venían después.</p><style>
+[id="08-lab-2"] .c8b-zona{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+[id="08-lab-2"] .c8b-marco{flex:0 0 auto;width:min(100%,250px);display:flex;justify-content:center}
+[id="08-lab-2"] .c8b-tel{width:min(100%,240px);min-height:420px;border:10px solid var(--ink);border-radius:30px;background:var(--paper);box-sizing:border-box;padding:10px;font:400 .78rem/1.35 var(--f-body);color:var(--ink);position:relative}
+[id="08-lab-2"] .c8b-tel.pasado{border-color:var(--accent)}
+[id="08-lab-2"] .c8b-barra{display:flex;justify-content:space-between;font:600 .7rem var(--f-mono);color:var(--muted);margin-bottom:6px}
+[id="08-lab-2"] .c8b-aviso{background:var(--accent-soft);border:1px solid var(--accent);border-radius:6px;padding:3px 6px;font:600 .7rem var(--f-body);margin-bottom:6px}
+[id="08-lab-2"] .c8b-l{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid var(--line);padding:3px 0}
+[id="08-lab-2"] .c8b-carga{color:var(--muted);font-style:italic;margin:4px 0}
+[id="08-lab-2"] .c8b-err{background:var(--warm-soft);border:1px solid var(--warm);border-radius:6px;padding:4px 6px;margin:6px 0;font-weight:600}
+[id="08-lab-2"] .c8b-acc{display:grid;gap:5px;margin-top:10px}
+[id="08-lab-2"] .c8b-acc button{font:600 .72rem var(--f-body);padding:4px 6px;border-radius:6px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--ink);cursor:pointer;text-align:left}
+[id="08-lab-2"] .c8b-lado{flex:1 1 280px;min-width:0}
+[id="08-lab-2"] .c8b-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 6px}
+[id="08-lab-2"] .c8b-hist{display:flex;flex-wrap:wrap;gap:5px}
+[id="08-lab-2"] .c8b-hist button{font:500 .7rem var(--f-mono);border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left;line-height:1.3}
+[id="08-lab-2"] .c8b-hist button[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+[id="08-lab-2"] .c8b-hist button.futuro{opacity:.5}
+[id="08-lab-2"] .ctl{margin-top:6px}
+[id="08-lab-2"] .c8b-json{font:500 .74rem var(--f-mono);background:var(--paper);border-radius:6px;padding:6px 8px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+[id="08-lab-2"] .readout.texto{display:block;line-height:1.55;font-family:var(--f-body)}
+</style>
+<p class="hint">Cada intención produce dos resultados (empieza la carga; el carrito cambia o falla) y cada resultado, un estado guardado. Simulado, con el reductor de <code>mvi/tienda.mjs</code>.</p>
+<div class="c8b-zona">
+  <div class="c8b-marco"><div class="c8b-tel" id="c8b-tel" aria-live="polite"></div></div>
+  <div class="c8b-lado">
+    <label class="ctl"><span>Depurador: paso que dibuja la pantalla</span><output id="c8b-n">0</output><input type="range" id="c8b-rango" min="0" max="0" step="1" value="0" aria-label="Paso del historial"></label>
+    <div class="btns" style="margin-top:6px">
+      <button type="button" id="c8b-presente">Al presente</button>
+      <button type="button" id="c8b-reiniciar">Empezar de nuevo</button>
+    </div>
+    <span class="c8b-rot">Historial</span>
+    <div class="c8b-hist" id="c8b-hist"></div>
+    <span class="c8b-rot">Estado del paso elegido</span>
+    <pre class="c8b-json" id="c8b-json"></pre>
+  </div>
+</div>
+<div class="readout texto" id="c8b-out" aria-live="polite"></div></div><div class="prose"><p>En Android, MVI se escribe con un <code>ViewModel</code> que expone un solo <code>StateFlow</code> y recibe intenciones por una función; bibliotecas como Orbit lo formalizan. En iOS, The Composable Architecture (TCA), de Point-Free, aplica la misma idea con reductores y acciones. El reductor en Kotlin puro del proyecto se puede correr sin Android.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>El reductor de MVI en Kotlin Playground</h3></div><p>Vas a correr el reductor en Kotlin en el navegador, sin instalar nada y sin cuenta. Abre <code>cap08_patrones_moviles/fragmentos/ReductorCarrito.kt</code> del proyecto en un editor de texto y copia todo su contenido.</p><ol class="steps"><li><span>Abre https://play.kotlinlang.org y reemplaza el código de ejemplo por el que copiaste.</span></li><li><span>Toca «Run» y lee la salida.</span></li><li><span>Cambia el segundo <code>Resultado.CarritoCambiado</code> para que la olla tenga <code>cantidad</code> 2 y vuelve a correrlo.</span></li><li><span>Agrega al final de la lista de resultados un <code>Resultado.Fallo("Sin conexión.")</code> y mira el último estado.</span></li></ol><p><b>Qué observar:</b> la salida muestra cinco estados, del <code>paso 0</code> con <code>total=0.00</code> al <code>paso 4</code> con <code>total=90.80</code>, y la línea <code>volver al paso 2: total=22.90</code>: el historial de <code>runningFold</code> es el depurador. Con dos ollas, el último total es <code>158.70</code>. Con el fallo, aparece un <code>paso 5</code> con <code>cargando=false</code> y el mismo total del paso 4: el reductor solo agrega el error y no toca las líneas. Es la misma salida que da <code>kotlinc</code> en la terminal, como dice el README del capítulo. La interfaz sellada (<code>sealed interface</code>) hace que el <code>when</code> del reductor no compile si falta un caso.</p></div></section>
+<section><h2>BLoC en Flutter: eventos que entran y estados que salen</h2><div class="prose"><p>En Flutter, el patrón con nombre propio es <b>BLoC</b> (<i>Business Logic Component</i>, componente de lógica de negocio). Lo concibieron en Google Cong Hui, Paolo Soares y Wenfan Huang, y Soares lo presentó en la DartConf de enero de 2018 como una forma de compartir la lógica entre las apps de Flutter y las web de AngularDart. La idea es una caja con una entrada y una salida: <b>entran eventos</b> (lo que pasó en la pantalla) y <b>salen estados</b> (lo que se dibuja), por flujos (<i>streams</i>) de Dart. La lógica de adentro no sabe nada de la interfaz.</p><p>El paquete <code>bloc</code>, de Felix Angelov, es la forma más usada de escribirlo. Cada evento se registra con <code>on&lt;Evento&gt;((evento, emit) …)</code>, y el manejador emite uno o más estados. En la pantalla, el widget <code>BlocBuilder</code> del paquete <code>flutter_bloc</code> se reconstruye con cada estado nuevo. Este es el fragmento del proyecto, <code>fragmentos/carrito_bloc.dart</code>, que corre con el SDK de Dart y el paquete <code>bloc</code> 9.2.2:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">class CarritoBloc extends Bloc&lt;EventoCarrito, EstadoCarrito&gt; {</span>
+<span class="ln">  CarritoBloc(this._repositorio) : super(const CarritoInicial()) {</span>
+<span class="ln">    on&lt;ProductoAgregado&gt;((evento, emit) async {</span>
+<span class="ln">      emit(CarritoCargando(state.lineas));</span>
+<span class="ln">      try {</span>
+<span class="ln">        emit(CarritoListo(await _repositorio.agregar(evento.productoId)));</span>
+<span class="ln">      } catch (_) {</span>
+<span class="ln">        emit(CarritoConError(state.lineas, 'No pudimos agregar el producto.'));</span>
+<span class="ln">      }</span>
+<span class="ln">    });</span>
+<span class="ln">  }</span>
+<span class="ln">  final RepositorioCarrito _repositorio;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Al mandarle <code>ProductoAgregado(40)</code> y después <code>ProductoAgregado(61)</code>, imprime <code>CarritoCargando 0.00</code>, <code>CarritoListo 22.90</code>, <code>CarritoCargando 22.90</code> y <code>CarritoListo 90.80</code>. Las pruebas con el paquete <code>bloc_test</code> tienen esa misma forma: se arma el BLoC, se le mandan eventos y se compara la lista de estados emitidos. La versión en JavaScript, <code>bloc/CarritoBloc.mjs</code>, imita la forma del paquete y su prueba compara la misma lista.</p></div><figure class="fig fig-flujo" id="08-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="El evento ProductoAgregado 40 atraviesa el BLoC. Cuatro participantes: el botón de la pantalla, el CarritoBloc, el repositorio y el BlocBuilder. Uno, el botón llama a bloc.add ProductoAgregado 40. Dos, el manejador on ProductoAgregado emite CarritoCargando y el BlocBuilder se reconstruye con el botón desactivado. Tres, el BLoC llama a repositorio.agregar 40. Cuatro, el repositorio devuelve las líneas. Cinco, el BLoC emite CarritoListo con 22,90 y el BlocBuilder dibuja el total. Entran eventos, solo con add; salen estados, solo por el flujo. Abajo, el camino del error: CarritoConError con las líneas anteriores.">
+<defs><marker id="f08d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f08d3-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f08d3-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f08d3-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f08d3-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>
+<rect x="240" y="60" width="190" height="290" rx="8" class="" style="fill:var(--good-soft);stroke:var(--good);stroke-dasharray:5 4"/>
+<rect x="20" y="14" width="190" height="40" rx="8" class="c-apl"/>
+<text x="115" y="39" class="t t-s t-b k-apl" text-anchor="middle">botón de la pantalla</text>
+<path d="M115 54V350" class="vida"/>
+<rect x="240" y="14" width="190" height="40" rx="8" class="c-red"/>
+<text x="335" y="39" class="t t-s t-b k-red" text-anchor="middle">CarritoBloc</text>
+<path d="M335 54V350" class="vida"/>
+<rect x="460" y="14" width="190" height="40" rx="8" class="d-sis"/>
+<text x="555" y="39" class="t t-s t-b k-sis" text-anchor="middle">repositorio</text>
+<path d="M555 54V350" class="vida"/>
+<rect x="680" y="14" width="190" height="40" rx="8" class="c-apl"/>
+<text x="775" y="39" class="t t-s t-b k-apl" text-anchor="middle">BlocBuilder</text>
+<path d="M775 54V350" class="vida"/>
+<text x="121" y="86" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">①</tspan> add(ProductoAgregado(40))</text>
+<path d="M115 98L331 98" class="ln" style="stroke:var(--accent)" marker-end="url(#f08d3-b)"/>
+<text x="343" y="130" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">②</tspan> emit(CarritoCargando)</text>
+<path d="M335 142L771 142" class="ln" marker-end="url(#f08d3-a)"/>
+<text x="781" y="162" class="t t-xs t-m">botón desactivado</text>
+<text x="343" y="196" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">③</tspan> repositorio.agregar(40)</text>
+<path d="M335 208L551 208" class="ln" marker-end="url(#f08d3-a)"/>
+<text x="355" y="246" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">④</tspan> las líneas</text>
+<path d="M555 236L339 236" class="ln ln-d" marker-end="url(#f08d3-a)"/>
+<text x="343" y="282" class="t t-xs t-mono" style="fill:var(--good)"><tspan style="font-family:var(--f-display)">⑤</tspan> emit(CarritoListo · 22,90)</text>
+<path d="M335 294L771 294" class="ln" style="stroke:var(--good)" marker-end="url(#f08d3-g)"/>
+<text x="781" y="314" class="t t-xs t-mono" style="fill:var(--good)">Total: 22.90 USD</text>
+<text x="335" y="340" class="t t-xs t-m" text-anchor="middle">entran eventos · salen estados</text>
+<rect x="20" y="366" width="860" height="40" rx="8" class="caja" style="opacity:.75"/>
+<text x="36" y="391" class="t t-s t-m">Si el repositorio falla: emit(CarritoConError) con las líneas anteriores, y el BlocBuilder muestra el mensaje.</text>
+</svg></div><figcaption><b>El evento <code>ProductoAgregado(40)</code> atraviesa el BLoC.</b> Cuatro participantes: el botón de la pantalla, el <code>CarritoBloc</code>, el repositorio y el <code>BlocBuilder</code>. ① El botón llama a <code>bloc.add(ProductoAgregado(40))</code>. ② El manejador <code>on&lt;ProductoAgregado&gt;</code> emite <code>CarritoCargando</code> y el <code>BlocBuilder</code> se reconstruye con el botón desactivado. ③ El BLoC llama a <code>repositorio.agregar(40)</code>. ④ El repositorio devuelve las líneas. ⑤ El BLoC emite <code>CarritoListo</code> con 22,90 y el <code>BlocBuilder</code> dibuja el total. A la derecha, dos franjas: «entran eventos» (solo <code>add</code>) y «salen estados» (solo el flujo). Abajo, en gris, el camino del error: <code>CarritoConError</code> con las líneas anteriores.</figcaption></figure><div class="prose"><p>BLoC y MVI se parecen mucho: estado único, flujo en un sentido, la vista que solo avisa. La diferencia es de forma. MVI separa el reductor puro de los efectos; en BLoC, el manejador de cada evento hace las dos cosas y emite directamente. Y un detalle práctico: por omisión, el paquete <code>bloc</code> atiende a la vez los eventos de un mismo tipo, y el paquete <code>bloc_concurrency</code> ofrece transformadores como <code>sequential()</code> para atenderlos de a uno; el BLoC en JavaScript del proyecto los atiende siempre en orden. Flutter tiene otras opciones para el estado, como Provider y Riverpod, y su guía oficial usa MVVM; BLoC sigue siendo común en apps grandes porque obliga a que todo cambio entre por un evento con nombre.</p></div><figure class="fig fig-comparacion" id="08-diagrama-4"><div class="lienzo"><svg viewBox="0 0 1000 470" style="min-width:840px" role="img" aria-label="Cinco patrones lado a lado: MVC, MVP, MVVM, MVI y BLoC, con el mismo flujo agregar al carrito. En MVC, vista y controlador se tocan en los dos sentidos y el controlador habla con la red. En MVP, la vista avisa al presentador y el presentador llama a la interfaz de la vista. En MVVM, la vista llama a una función y observa el estado. En MVI, la vista emite una intención, el reductor calcula y el estado único vuelve. En BLoC, entra un evento y sale un estado. Quién conoce a la vista: el controlador, el presentador, nadie, nadie, nadie. Cuántos estados: muchos sueltos, los que diga la interfaz, varias propiedades, uno, uno por emisión. Cómo se prueba: con fetch reemplazado, con una vista falsa, mirando el estado, con el reductor solo, comparando la lista de estados.">
+<defs><marker id="f08d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f08d4-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f08d4-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f08d4-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f08d4-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>
+<text x="102" y="28" class="t t-b" text-anchor="middle">MVC</text>
+<rect x="32" y="44" width="140" height="36" rx="6" class="c-apl"/>
+<text x="102" y="67" class="t t-s k-apl" text-anchor="middle">Vista</text>
+<rect x="32" y="130" width="140" height="36" rx="6" class="c-red"/>
+<text x="102" y="153" class="t t-s k-red" text-anchor="middle">Controlador</text>
+<rect x="32" y="214" width="140" height="32" rx="6" class="d-sis"/>
+<text x="102" y="235" class="t t-xs t-mono" text-anchor="middle">fetch (red)</text>
+<path d="M80 82L80 128" class="ln" style="stroke:var(--accent)" marker-end="url(#f08d4-b)"/>
+<path d="M124 128L124 82" class="ln" marker-end="url(#f08d4-a)"/>
+<path d="M102 166L102 212" class="ln" marker-end="url(#f08d4-a)"/>
+<text x="76" y="104" class="t t-xs t-mono" text-anchor="end">acción</text>
+<text x="128" y="116" class="t t-xs t-mono">outlets</text>
+<text x="300" y="28" class="t t-b" text-anchor="middle">MVP</text>
+<rect x="230" y="44" width="140" height="36" rx="6" class="c-apl"/>
+<text x="300" y="67" class="t t-s k-apl" text-anchor="middle">Vista</text>
+<rect x="230" y="130" width="140" height="36" rx="6" class="c-red"/>
+<text x="300" y="153" class="t t-s k-red" text-anchor="middle">Presentador</text>
+<rect x="230" y="214" width="140" height="32" rx="6" class="d-sis"/>
+<text x="300" y="235" class="t t-xs t-mono" text-anchor="middle">repositorio</text>
+<path d="M278 82L278 128" class="ln" style="stroke:var(--accent)" marker-end="url(#f08d4-b)"/>
+<path d="M322 128L322 82" class="ln" marker-end="url(#f08d4-a)"/>
+<path d="M300 166L300 212" class="ln" marker-end="url(#f08d4-a)"/>
+<text x="274" y="104" class="t t-xs t-mono" text-anchor="end">avisa</text>
+<text x="326" y="116" class="t t-xs t-mono">mostrar…()</text>
+<text x="498" y="28" class="t t-b" text-anchor="middle">MVVM</text>
+<rect x="428" y="44" width="140" height="36" rx="6" class="c-apl"/>
+<text x="498" y="67" class="t t-s k-apl" text-anchor="middle">Vista</text>
+<rect x="428" y="130" width="140" height="36" rx="6" class="c-red"/>
+<text x="498" y="153" class="t t-s k-red" text-anchor="middle">ViewModel</text>
+<rect x="428" y="214" width="140" height="32" rx="6" class="d-sis"/>
+<text x="498" y="235" class="t t-xs t-mono" text-anchor="middle">repositorio</text>
+<path d="M476 82L476 128" class="ln" style="stroke:var(--accent)" marker-end="url(#f08d4-b)"/>
+<path d="M520 128L520 82" class="ln ln-d" style="stroke:var(--good)" marker-end="url(#f08d4-g)"/>
+<path d="M498 166L498 212" class="ln" marker-end="url(#f08d4-a)"/>
+<text x="472" y="104" class="t t-xs t-mono" text-anchor="end">agregar()</text>
+<text x="524" y="116" class="t t-xs t-mono">observa</text>
+<text x="696" y="28" class="t t-b" text-anchor="middle">MVI</text>
+<rect x="626" y="44" width="140" height="36" rx="6" class="c-apl"/>
+<text x="696" y="67" class="t t-s k-apl" text-anchor="middle">Vista</text>
+<rect x="626" y="130" width="140" height="36" rx="6" class="c-red"/>
+<text x="696" y="153" class="t t-s k-red" text-anchor="middle">Reductor</text>
+<rect x="626" y="214" width="140" height="32" rx="6" class="d-sis"/>
+<text x="696" y="235" class="t t-xs t-mono" text-anchor="middle">repositorio</text>
+<path d="M674 82L674 128" class="ln" style="stroke:var(--accent)" marker-end="url(#f08d4-b)"/>
+<path d="M718 128L718 82" class="ln" style="stroke:var(--good)" marker-end="url(#f08d4-g)"/>
+<path d="M696 166L696 212" class="ln" marker-end="url(#f08d4-a)"/>
+<text x="670" y="104" class="t t-xs t-mono" text-anchor="end">intención</text>
+<text x="722" y="116" class="t t-xs t-mono">estado</text>
+<text x="894" y="28" class="t t-b" text-anchor="middle">BLoC</text>
+<rect x="824" y="44" width="140" height="36" rx="6" class="c-apl"/>
+<text x="894" y="67" class="t t-s k-apl" text-anchor="middle">Vista</text>
+<rect x="824" y="130" width="140" height="36" rx="6" class="c-red"/>
+<text x="894" y="153" class="t t-s k-red" text-anchor="middle">Bloc</text>
+<rect x="824" y="214" width="140" height="32" rx="6" class="d-sis"/>
+<text x="894" y="235" class="t t-xs t-mono" text-anchor="middle">repositorio</text>
+<path d="M872 82L872 128" class="ln" style="stroke:var(--accent)" marker-end="url(#f08d4-b)"/>
+<path d="M916 128L916 82" class="ln" style="stroke:var(--good)" marker-end="url(#f08d4-g)"/>
+<path d="M894 166L894 212" class="ln" marker-end="url(#f08d4-a)"/>
+<text x="868" y="104" class="t t-xs t-mono" text-anchor="end">add()</text>
+<text x="920" y="116" class="t t-xs t-mono">estados</text>
+<text x="10" y="280" class="t t-xs t-m">¿Quién conoce a la vista?</text>
+<rect x="22" y="288" width="160" height="34" rx="5" class="caja" style="opacity:.8"/>
+<text x="102" y="310" class="t t-xs" text-anchor="middle">el controlador</text>
+<rect x="220" y="288" width="160" height="34" rx="5" class="caja" style="opacity:.8"/>
+<text x="300" y="310" class="t t-xs" text-anchor="middle">el presentador</text>
+<rect x="418" y="288" width="160" height="34" rx="5" class="c-apl"/>
+<text x="498" y="310" class="t t-xs" text-anchor="middle">nadie</text>
+<rect x="616" y="288" width="160" height="34" rx="5" class="c-apl"/>
+<text x="696" y="310" class="t t-xs" text-anchor="middle">nadie</text>
+<rect x="814" y="288" width="160" height="34" rx="5" class="c-apl"/>
+<text x="894" y="310" class="t t-xs" text-anchor="middle">nadie</text>
+<text x="10" y="342" class="t t-xs t-m">¿Cuántos estados?</text>
+<rect x="22" y="350" width="160" height="34" rx="5" class="caja" style="opacity:.8"/>
+<text x="102" y="372" class="t t-xs" text-anchor="middle">sueltos, muchos</text>
+<rect x="220" y="350" width="160" height="34" rx="5" class="caja" style="opacity:.8"/>
+<text x="300" y="372" class="t t-xs" text-anchor="middle">los de la interfaz</text>
+<rect x="418" y="350" width="160" height="34" rx="5" class="c-apl"/>
+<text x="498" y="372" class="t t-xs" text-anchor="middle">varias propiedades</text>
+<rect x="616" y="350" width="160" height="34" rx="5" class="c-apl"/>
+<text x="696" y="372" class="t t-xs" text-anchor="middle">uno solo</text>
+<rect x="814" y="350" width="160" height="34" rx="5" class="c-apl"/>
+<text x="894" y="372" class="t t-xs" text-anchor="middle">uno por emisión</text>
+<text x="10" y="404" class="t t-xs t-m">¿Cómo se prueba?</text>
+<rect x="22" y="412" width="160" height="34" rx="5" class="caja" style="opacity:.8"/>
+<text x="102" y="434" class="t t-xs" text-anchor="middle">fetch reemplazado</text>
+<rect x="220" y="412" width="160" height="34" rx="5" class="caja" style="opacity:.8"/>
+<text x="300" y="434" class="t t-xs" text-anchor="middle">vista falsa</text>
+<rect x="418" y="412" width="160" height="34" rx="5" class="c-apl"/>
+<text x="498" y="434" class="t t-xs" text-anchor="middle">mirando el estado</text>
+<rect x="616" y="412" width="160" height="34" rx="5" class="c-apl"/>
+<text x="696" y="434" class="t t-xs" text-anchor="middle">el reductor solo</text>
+<rect x="814" y="412" width="160" height="34" rx="5" class="c-apl"/>
+<text x="894" y="434" class="t t-xs" text-anchor="middle">lista de estados</text>
+<text x="500" y="462" class="t t-xs t-m" text-anchor="middle">De izquierda a derecha: la vista sabe cada vez menos y el estado se vuelve uno solo, en un solo sentido.</text>
+</svg></div><figcaption><b>Cinco patrones lado a lado.</b> Cinco columnas: MVC, MVP, MVVM, MVI y BLoC. En cada una, el mismo flujo «agregar al carrito» con sus cajas y flechas: en MVC, la vista y el controlador se tocan en los dos sentidos y el controlador habla con la red; en MVP, la vista avisa al presentador y el presentador llama a la interfaz de la vista; en MVVM, la vista llama a una función y observa el estado (flecha punteada); en MVI, la vista emite una intención, el reductor calcula y el estado único vuelve; en BLoC, entra un evento y sale un estado. Debajo de cada columna, tres filas: quién conoce a la vista (el controlador, el presentador, nadie, nadie, nadie), cuántos estados (muchos sueltos, los que diga la interfaz, varias propiedades, uno, uno por emisión) y cómo se prueba (con <code>fetch</code> reemplazado, con una vista falsa, mirando el estado, con el reductor solo, comparando la lista de estados).</figcaption></figure><div class="lab" id="08-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El mismo flujo de «agregar al carrito» en MVVM y en BLoC: sigue el evento hasta la pantalla</h3></div><p class="hint">Dos teléfonos simulados lado a lado: el de la izquierda con MVVM y el de la derecha con BLoC. Toca «Agregar» en uno de los dos o en ambos y avanza paso a paso: mira qué pieza se activa en cada momento (la vista, el ViewModel o el BLoC, el repositorio y el estado), qué mensaje viaja y qué dibuja la pantalla. Haz que el repositorio falle para ver el camino del error, y compara cuántos pasos y cuántos estados necesitó cada patrón.</p><style>
+[id="08-lab-1"] .c8a-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin-top:10px}
+[id="08-lab-1"] .c8a-col{min-width:0}
+[id="08-lab-1"] .c8a-tit{font:700 .9rem var(--f-display);margin:0 0 6px}
+[id="08-lab-1"] .c8a-fila{display:flex;gap:10px;align-items:flex-start}
+[id="08-lab-1"] .c8a-tel{flex:0 0 118px;height:200px;border:7px solid var(--ink);border-radius:18px;background:var(--paper);padding:8px;box-sizing:border-box;font:400 .72rem/1.3 var(--f-body);color:var(--ink)}
+[id="08-lab-1"] .c8a-tel .c8a-total{font:700 .9rem var(--f-mono);margin:6px 0}
+[id="08-lab-1"] .c8a-tel .c8a-btn{display:block;text-align:center;border:1px solid var(--accent);background:var(--accent-soft);border-radius:6px;padding:3px;margin-top:6px;font-weight:600}
+[id="08-lab-1"] .c8a-tel .c8a-btn.off{opacity:.4}
+[id="08-lab-1"] .c8a-tel .c8a-err{color:var(--warm);font-weight:600;margin-top:6px}
+[id="08-lab-1"] .c8a-piezas{flex:1;min-width:0;display:grid;gap:5px}
+[id="08-lab-1"] .c8a-pieza{border:1.5px solid var(--line);border-radius:7px;padding:4px 7px;font:600 .76rem var(--f-mono);background:var(--card);overflow-wrap:anywhere}
+[id="08-lab-1"] .c8a-pieza.on{border-color:var(--accent);background:var(--accent-soft)}
+[id="08-lab-1"] .c8a-pieza.err{border-color:var(--warm);background:var(--warm-soft)}
+[id="08-lab-1"] .c8a-paso{margin-top:8px;min-height:3.4em;font:500 .8rem var(--f-body);border-left:3px solid var(--accent);padding:4px 8px;overflow-wrap:anywhere}
+[id="08-lab-1"] .c8a-paso code{font-size:.76rem}
+[id="08-lab-1"] .c8a-estado{margin-top:6px;font:500 .74rem var(--f-mono);background:var(--paper);border-radius:6px;padding:5px 7px;overflow-wrap:anywhere}
+[id="08-lab-1"] .c8a-chk{display:flex;gap:8px;align-items:center;font:500 .86rem var(--f-body);margin-top:8px}
+[id="08-lab-1"] .readout.texto{display:block;line-height:1.55;font-family:var(--f-body)}
+</style>
+<p class="hint">Los dos teléfonos usan el mismo repositorio inyectado. Simulado, con la lógica de <code>mvvm/CarritoViewModel.mjs</code> y <code>bloc/CarritoBloc.mjs</code>.</p>
+<div class="btns" role="group" aria-label="Qué agregar">
+  <button type="button" data-prod="40" aria-pressed="true">Agregar Cafetera modelo A</button>
+  <button type="button" data-prod="61" aria-pressed="false">Agregar Olla modelo E</button>
+</div>
+<label class="c8a-chk"><input type="checkbox" id="c8a-falla"> El repositorio falla (sin conexión)</label>
+<div class="btns" style="margin-top:8px">
+  <button type="button" id="c8a-paso">Paso siguiente</button>
+  <button type="button" id="c8a-todo">Hasta el final</button>
+  <button type="button" id="c8a-vaciar">Vaciar el carrito</button>
+</div>
+<div class="c8a-cols">
+  <div class="c8a-col" id="c8a-mvvm"></div>
+  <div class="c8a-col" id="c8a-bloc"></div>
+</div>
+<div class="readout texto" id="c8a-out" aria-live="polite"></div></div></section>
+<section><h2>Arquitectura limpia en móvil y el repositorio</h2><div class="prose"><p>MVP, MVVM, MVI y BLoC ordenan la <b>capa de presentación</b>: cómo llega un toque al estado y el estado a la pantalla. Falta ordenar lo que está detrás. La respuesta más citada es la <b>arquitectura limpia</b> (<i>Clean Architecture</i>), que Robert C. Martin describió en su blog en 2012: el código se separa en capas concéntricas, y <b>las dependencias apuntan solo hacia adentro</b>. Las reglas del negocio no conocen la base de datos, ni la red, ni la interfaz; son la base y la interfaz las que conocen a las reglas. Esa arquitectura y sus parientes del lado del servidor, como la hexagonal, están en <a href="https://aaramirez.github.io/backend/05-centradas-en-el-dominio.html" target="_blank" rel="noopener">Backend y APIs</a>; cuándo vale la pena una arquitectura así, en <a href="https://aaramirez.github.io/desarrollo-de-aplicaciones/09-arquitectura-como-decision.html" target="_blank" rel="noopener">Ingeniería de software</a>.</p><p>En una app, la versión práctica tiene tres capas, y la guía de arquitectura de Android las nombra casi igual:</p><ul><li><b>Presentación</b> (<i>UI layer</i>): las pantallas y sus ViewModel, presentadores o BLoC.</li><li><b>Dominio</b> (<i>domain layer</i>), opcional: las reglas puras (el total en centavos, el máximo de 20 unidades) y los <b>casos de uso</b> (<i>use cases</i>), funciones como «agregar al carrito» que combinan varios repositorios. En el proyecto, <code>dominio.mjs</code>.</li><li><b>Datos</b> (<i>data layer</i>): los <b>repositorios</b> y, detrás de ellos, las fuentes de datos (la base local y la API).</li></ul></div><figure class="fig fig-arquitectura" id="08-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 450" style="min-width:760px" role="img" aria-label="Las capas de la app y la raíz de composición. Arriba, presentación: la pantalla del carrito y su CarritoViewModel o CarritoBloc. En el medio, dominio: dominio.mjs con agregar línea, total en centavos y máximo 20. Abajo, datos: la interfaz RepositorioCarrito con leer, agregar y quitar, y dos implementaciones: el repositorio falso en memoria y el real, que usa la base local y la cola del capítulo 7 y el catálogo de la API. Las dependencias apuntan hacia el dominio y hacia la interfaz, nunca hacia la base ni la red. A un costado, contenedor.mjs, la raíz de composición: en pruebas conecta el repositorio falso; en la app, el real. El ViewModel no sabe cuál le tocó.">
+<defs><marker id="f08d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f08d5-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f08d5-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f08d5-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f08d5-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>
+<rect x="10" y="20" width="650" height="100" rx="10" class="c-apl"/>
+<text x="26" y="42" class="t t-xs k-apl">PRESENTACIÓN</text>
+<rect x="40" y="54" width="220" height="50" rx="6" class="caja"/>
+<text x="150" y="84" class="t t-s" text-anchor="middle">Pantalla del carrito</text>
+<rect x="330" y="54" width="290" height="50" rx="6" class="caja"/>
+<text x="475" y="84" class="t t-s t-mono" text-anchor="middle">CarritoViewModel · CarritoBloc</text>
+<path d="M260 79L328 79" class="ln" marker-end="url(#f08d5-a)"/>
+<rect x="10" y="150" width="650" height="90" rx="10" class="c-red"/>
+<text x="26" y="172" class="t t-xs k-red">DOMINIO</text>
+<rect x="150" y="182" width="370" height="44" rx="6" class="caja"/>
+<text x="335" y="209" class="t t-xs t-mono" text-anchor="middle">dominio.mjs: agregar línea · total en centavos · máx. 20</text>
+<rect x="10" y="270" width="650" height="160" rx="10" class="c-tra"/>
+<text x="26" y="292" class="t t-xs k-tra">DATOS</text>
+<rect x="180" y="300" width="310" height="44" rx="6" class="caja" style="stroke-width:2"/>
+<text x="335" y="320" class="t t-s t-b" text-anchor="middle">RepositorioCarrito (interfaz)</text>
+<text x="335" y="336" class="t t-xs t-mono" text-anchor="middle">leer · agregar · quitar</text>
+<rect x="40" y="368" width="260" height="50" rx="6" class="caja"/>
+<text x="170" y="390" class="t t-s" text-anchor="middle">Falso, en memoria</text>
+<text x="170" y="408" class="t t-xs t-m" text-anchor="middle">falla a voluntad</text>
+<rect x="370" y="368" width="270" height="50" rx="6" class="caja"/>
+<text x="505" y="390" class="t t-xs" text-anchor="middle">Real: base local + cola (cap. 7)</text>
+<text x="505" y="408" class="t t-xs t-m" text-anchor="middle">y catálogo de la API</text>
+<path d="M170 366L250 346" class="ln ln-d" marker-end="url(#f08d5-a)"/>
+<path d="M505 366L420 346" class="ln ln-d" marker-end="url(#f08d5-a)"/>
+<path d="M475 104L400 180" class="ln" style="stroke:var(--accent)" marker-end="url(#f08d5-b)"/>
+<path d="M475 104L560 298" class="ln" style="stroke:var(--accent)" marker-end="url(#f08d5-b)"/>
+<text x="570" y="250" class="t t-xs" style="fill:var(--accent)">depende de</text>
+<rect x="700" y="150" width="190" height="150" rx="10" class="caja" style="stroke-width:2"/>
+<text x="795" y="176" class="t t-s t-b t-mono" text-anchor="middle">contenedor.mjs</text>
+<text x="795" y="196" class="t t-xs t-m" text-anchor="middle">raíz de composición</text>
+<text x="716" y="228" class="t t-xs t-mono">pruebas → falso</text>
+<text x="716" y="252" class="t t-xs t-mono">app → real</text>
+<text x="716" y="280" class="t t-xs t-m">una instancia para todos</text>
+<path d="M700 230C670 300 330 330 300 370" class="ln ln-d" style="fill:none" marker-end="url(#f08d5-a)"/>
+<path d="M700 250C690 300 650 330 640 370" class="ln ln-d" style="fill:none" marker-end="url(#f08d5-a)"/>
+<path d="M790 150C790 100 700 80 622 79" class="ln ln-d" style="fill:none" marker-end="url(#f08d5-a)"/>
+<text x="700" y="440" class="t t-s t-b" text-anchor="middle">El ViewModel no sabe cuál le tocó.</text>
+</svg></div><figcaption><b>Las capas de la app y la raíz de composición.</b> Tres franjas horizontales. Arriba, presentación: la pantalla del carrito y su <code>CarritoViewModel</code> (o <code>CarritoBloc</code>). En el medio, dominio: <code>dominio.mjs</code> con «agregar línea», «total en centavos» y «máximo 20». Abajo, datos: la interfaz <code>RepositorioCarrito</code> (leer, agregar, quitar) con dos implementaciones, el repositorio falso en memoria y el real, que usa la base local y la cola del capítulo 7 y el catálogo de la API. Las flechas de dependencia apuntan hacia el dominio y hacia la interfaz, nunca hacia la base ni hacia la red. A un costado, una caja «contenedor.mjs» (la raíz de composición) con dos cables: en pruebas conecta el repositorio falso, en la app el real. Al pie: el ViewModel no sabe cuál le tocó.</figcaption></figure><div class="prose"><p>El <b>repositorio</b> es la bisagra. Para la presentación, es una interfaz con tres funciones (<code>leer</code>, <code>agregar</code> y <code>quitar</code>) que devuelven el carrito. Detrás puede haber cualquier cosa. El proyecto tiene dos implementaciones con la misma forma: <code>crearRepositorioFalso</code>, en memoria, que puede fallar a voluntad para las pruebas, y <code>crearRepositorioReal</code>, que toma el catálogo de la API de pedidos y guarda el carrito en el repositorio <i>offline-first</i> del capítulo 7, con su base local y su cola. El ViewModel, el BLoC y la tienda de MVI no saben cuál les tocó, y la prueba del contenedor lo comprueba: el mismo ViewModel suma 90.80 con los precios de la API real.</p><p>Conviene no exagerar. Una app pequeña con tres pantallas no necesita casos de uso para cada botón: un caso de uso que solo llama a un repositorio agrega un archivo sin agregar nada más. La guía de Android marca la capa de dominio como opcional por eso. Lo que sí conviene desde el primer día es que la presentación hable con repositorios, y no con la red.</p></div></section>
+<section><h2>Coordinadores de navegación</h2><div class="prose"><p>El controlador masivo también decidía a dónde ir: después de agregar, <code>push</code> de la pantalla del carrito; después de comprar, <code>push</code> del detalle del pedido. Eso ata cada pantalla a las que vienen después, y la pantalla del producto no se puede reutilizar en otro flujo, por ejemplo en la búsqueda o en una promoción, sin arrastrar su navegación.</p><p>El <b>coordinador</b> (<i>coordinator</i>), que Soroush Khanlou propuso en 2015 para iOS, saca la navegación de las pantallas. Cada pantalla avisa lo que pasó («agregué un producto», «se creó el pedido 60234») y el coordinador decide qué pantalla mostrar. Las pantallas no se conocen entre sí. En el proyecto, <code>coordinador.mjs</code> recibe el navegador de la plataforma, con dos operaciones, <code>apilar</code> y <code>reemplazar</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">productoAgregado: () =&gt; navegador.apilar("carrito"),</span>
+<span class="ln">// después de comprar, «atrás» no debe volver al carrito vacío</span>
+<span class="ln">pedidoCreado: (pedidoId) =&gt; navegador.reemplazar(["catalogo", "mis-pedidos", `pedido/${pedidoId}`]),</span>
+<span class="ln">abrirEnlace(url) { /* tiendaejemplo://pedidos/59521 → la misma pila */ },</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-flujo" id="08-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:760px" role="img" aria-label="El coordinador entre las pantallas. Cinco participantes: la pantalla del producto, la del carrito, el coordinador, el navegador de la plataforma y el sistema, que entrega un enlace profundo. Uno, el producto avisa productoAgregado al coordinador. Dos, el coordinador apila carrito: la pila es catálogo, producto/40, carrito. Tres, el carrito avisa pedidoCreado 60234. Cuatro, el coordinador reemplaza la pila por catálogo, mis-pedidos, pedido/60234, para que atrás no vuelva al carrito vacío. Cinco, el sistema entrega tiendaejemplo://pedidos/59521 y el coordinador arma la misma pila con el 59521. Ninguna pantalla importa a otra.">
+<defs><marker id="f08d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="f08d6-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f08d6-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f08d6-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f08d6-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>
+<rect x="10" y="14" width="160" height="40" rx="8" class="c-apl"/>
+<text x="90" y="39" class="t t-s t-b k-apl" text-anchor="middle">producto</text>
+<path d="M90 54V370" class="vida"/>
+<rect x="190" y="14" width="160" height="40" rx="8" class="c-apl"/>
+<text x="270" y="39" class="t t-s t-b k-apl" text-anchor="middle">carrito</text>
+<path d="M270 54V370" class="vida"/>
+<rect x="370" y="14" width="160" height="40" rx="8" class="c-red"/>
+<text x="450" y="39" class="t t-s t-b k-red" text-anchor="middle">coordinador</text>
+<path d="M450 54V370" class="vida"/>
+<rect x="550" y="14" width="160" height="40" rx="8" class="caja"/>
+<text x="630" y="39" class="t t-s t-b" text-anchor="middle">navegador</text>
+<path d="M630 54V370" class="vida"/>
+<rect x="730" y="14" width="160" height="40" rx="8" class="d-sis"/>
+<text x="810" y="39" class="t t-s t-b k-sis" text-anchor="middle">sistema (enlace)</text>
+<path d="M810 54V370" class="vida"/>
+<text x="96" y="84" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">①</tspan> productoAgregado()</text>
+<path d="M90 96L446 96" class="ln" marker-end="url(#f08d6-a)"/>
+<text x="456" y="126" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">②</tspan> apilar("carrito")</text>
+<path d="M450 138L626 138" class="ln" marker-end="url(#f08d6-a)"/>
+<text x="636" y="158" class="t t-xs t-mono">catálogo › producto/40 › carrito</text>
+<text x="276" y="192" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">③</tspan> pedidoCreado(60234)</text>
+<path d="M270 204L446 204" class="ln" marker-end="url(#f08d6-a)"/>
+<text x="456" y="234" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">④</tspan> reemplazar([…])</text>
+<path d="M450 246L626 246" class="ln" marker-end="url(#f08d6-a)"/>
+<text x="636" y="266" class="t t-xs t-mono" style="fill:var(--good)">catálogo › mis-pedidos › pedido/60234</text>
+<text x="660" y="300" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">⑤</tspan> tiendaejemplo://pedidos/59521</text>
+<path d="M810 312L454 312" class="ln" marker-end="url(#f08d6-a)"/>
+<path d="M450 334L626 334" class="ln" marker-end="url(#f08d6-a)"/>
+<text x="636" y="354" class="t t-xs t-mono">catálogo › mis-pedidos › pedido/59521</text>
+<rect x="10" y="384" width="880" height="36" rx="8" class="caja" style="opacity:.75"/>
+<text x="26" y="407" class="t t-s t-m">Las pantallas solo avisan lo que pasó; ninguna importa a otra. El coordinador decide a dónde ir.</text>
+</svg></div><figcaption><b>El coordinador entre las pantallas.</b> Cinco participantes: la pantalla del producto, la del carrito, el coordinador, el navegador de la plataforma y el sistema (que entrega un enlace profundo). ① El producto avisa <code>productoAgregado()</code> al coordinador. ② El coordinador apila «carrito»: la pila es catálogo, producto/40, carrito. ③ El carrito avisa <code>pedidoCreado(60234)</code>. ④ El coordinador reemplaza la pila por catálogo, mis-pedidos, pedido/60234, para que «atrás» no vuelva al carrito vacío. ⑤ El sistema entrega <code>tiendaejemplo://pedidos/59521</code> y el coordinador arma la misma pila con el 59521. Abajo, la regla: ninguna pantalla importa a otra.</figcaption></figure><div class="prose"><p>Los <b>enlaces profundos</b> (<i>deep links</i>) del capítulo 6 entran por el mismo lugar: <code>https://www.tienda.ejemplo.com/pedidos/59521</code> y <code>tiendaejemplo://pedidos/59521</code> llegan al coordinador, que arma la pila completa (catálogo, «Mis pedidos», el detalle) para que el botón de volver tenga sentido. Las herramientas actuales adoptaron la idea de una navegación descrita como datos: la biblioteca Navigation de Jetpack, <code>NavigationStack</code> con una ruta en SwiftUI y el paquete go_router en Flutter. Con ellas, el coordinador es a menudo un objeto pequeño que traduce eventos del negocio a rutas.</p></div></section>
+<section><h2>Inyección de dependencias en móvil (los patrones GoF están en Ingeniería de software)</h2><div class="prose"><p>Todos los patrones del capítulo comparten un gesto: el ViewModel, el presentador o el BLoC <b>reciben</b> su repositorio en el constructor, en lugar de crearlo. Es la <b>inyección de dependencias</b> (<i>dependency injection</i>, DI), y es lo que hizo posible probar cada patrón con un repositorio falso. La idea general, con el principio de inversión de dependencias y los patrones clásicos que la acompañan (Factory, Strategy, Observer), está en <a href="https://aaramirez.github.io/desarrollo-de-aplicaciones/05-patrones-gof.html" target="_blank" rel="noopener">Ingeniería de software</a> y en su capítulo de <a href="https://aaramirez.github.io/desarrollo-de-aplicaciones/06-patrones-de-comportamiento.html" target="_blank" rel="noopener">patrones de comportamiento</a>. Aquí importa dónde se hace en una app.</p><p>Alguien tiene que crear las piezas y unirlas, y conviene que sea <b>un solo lugar</b>: la <b>raíz de composición</b> (<i>composition root</i>). En el proyecto es <code>contenedor.mjs</code>: según el entorno, crea el repositorio falso o el real, una sola vez para toda la app (así todas las pantallas ven el mismo carrito), y ofrece fábricas para cada pantalla.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function crearContenedor({ entorno = "app", base = "" } = {}) {</span>
+<span class="ln">  const repositorio = entorno === "pruebas"</span>
+<span class="ln">    ? crearRepositorioFalso()</span>
+<span class="ln">    : crearRepositorioReal({ cliente: crearCliente({ base }) });</span>
+<span class="ln">  return {</span>
+<span class="ln">    carritoViewModel: () =&gt; new CarritoViewModel(repositorio),</span>
+<span class="ln">    carritoBloc: () =&gt; new CarritoBloc(repositorio),</span>
+<span class="ln">  };</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cada plataforma tiene su manera de hacerlo a escala:</p><ul><li><b>Android</b> recomienda <b>Hilt</b>, construido sobre Dagger, que genera el código de inyección al compilar a partir de anotaciones como <code>@HiltViewModel</code> e <code>@Inject</code>. Koin es la alternativa que resuelve las dependencias en tiempo de ejecución, sin generar código.</li><li><b>iOS</b> no trae un contenedor oficial. Lo habitual es la inyección por el inicializador, como en el fragmento de Swift (<code>init(repositorio:)</code>), y el entorno de SwiftUI (<code>@Environment</code>) para lo que necesitan muchas vistas.</li><li><b>Flutter</b> usa get_it como localizador de servicios, o Riverpod y Provider, que también inyectan.</li></ul></div><div class="ml"><b>En la práctica</b><p>Las guías oficiales ya eligieron por el equipo buena parte de este capítulo. La guía de arquitectura de Android recomienda una capa de interfaz con ViewModel y flujo unidireccional, una capa de datos con repositorios y una capa de dominio opcional, con Hilt para unirlo todo. La guía de arquitectura de Flutter recomienda MVVM con vistas, <i>view models</i>, repositorios y servicios. Apple no publica una arquitectura oficial, y en proyectos de SwiftUI conviven MVVM con <code>@Observable</code> y TCA. En equipos que mantienen la misma app en las dos plataformas, es común nombrar igual las piezas (el mismo <code>CarritoViewModel</code> y el mismo <code>RepositorioCarrito</code> en Kotlin y en Swift) para que una persona pueda revisar el código de la otra plataforma sin perderse.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>MVVM, MVI y BLoC: estado único, flujo unidireccional y repositorio.</b> El controlador masivo mezcla la vista, la red, las reglas, el formato y la navegación, y por eso no se puede probar ni reutilizar. MVP saca la lógica a un presentador que le habla a una vista pasiva por una interfaz. MVVM invierte la relación: el ViewModel expone un estado observable y la vista se enlaza a él, sin que el ViewModel la conozca. MVI exige un solo estado inmutable, intenciones que entran y un reductor puro que calcula el estado siguiente, lo que permite retroceder en el tiempo. BLoC, en Flutter, es una caja donde entran eventos y salen estados. Detrás de la presentación, la arquitectura limpia separa dominio y datos con dependencias que apuntan hacia adentro, y el repositorio es la bisagra entre la pantalla y la base local o la API. Los coordinadores sacan la navegación de las pantallas y reciben también los enlaces profundos. Y la inyección de dependencias, en una sola raíz de composición, es lo que deja probar cada pieza con un repositorio falso. El capítulo siguiente se ocupa de los datos que no deben guardarse como el carrito: los secretos y la sesión de Renata.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué tiene de malo que el controlador llame a <code>fetch</code> con una URL fija?</summary><p>Que no se le puede pasar un repositorio falso: para probarlo hay que reemplazar <code>fetch</code> para todo el proceso, y la lógica queda atada a esa pantalla y a esa red.</p></details><details><summary>¿Cuál es la diferencia principal entre el presentador de MVP y el ViewModel de MVVM?</summary><p>El presentador conoce a la vista y le dice qué mostrar por una interfaz; el ViewModel no conoce a la vista: expone un estado observable y la vista se enlaza a él.</p></details><details><summary>¿Por qué el reductor de MVI debe ser una función pura?</summary><p>Porque así el mismo estado y el mismo resultado dan siempre el mismo estado nuevo: se puede probar sin red ni pantalla y se pueden repetir o revisar los estados del historial.</p></details><details><summary>En BLoC, ¿qué entra y qué sale?</summary><p>Entran eventos (lo que pasó en la pantalla, con <code>add</code>) y salen estados (lo que se dibuja, por un flujo que la vista escucha con <code>BlocBuilder</code>).</p></details><details><summary>¿Por qué el coordinador reemplaza la pila después de crear el pedido 60234, en lugar de apilar el detalle?</summary><p>Para que el botón de volver no lleve al carrito vacío: la pila queda catálogo, «Mis pedidos» y el detalle del pedido.</p></details><details><summary>¿Qué es la raíz de composición y por qué conviene que sea una sola?</summary><p>Es el único lugar que crea las piezas y las une; si es uno solo, cambiar el repositorio falso por el real (o compartir una sola instancia) se hace en un lugar y ninguna pantalla se entera.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es el patrón VIPER y por qué se popularizó en apps de iOS grandes?<small>Pista: busca «VIPER architecture iOS».</small></li><li>¿Qué es <code>SavedStateHandle</code> y qué problema resuelve que el <code>ViewModel</code> de Android no resuelve solo?<small>Pista: busca «SavedStateHandle process death».</small></li><li>¿Cómo funciona por dentro la macro <code>@Observable</code> de Swift y qué la diferencia de <code>ObservableObject</code> con <code>@Published</code>?<small>Pista: busca «Observation framework Swift macro withObservationTracking».</small></li><li>¿Qué son los transformadores de eventos <code>droppable()</code> y <code>restartable()</code> de <code>bloc_concurrency</code> y en qué pantalla usarías cada uno?<small>Pista: busca «bloc_concurrency restartable droppable».</small></li><li>¿Qué diferencia hay entre un localizador de servicios (<i>service locator</i>) y la inyección de dependencias, y por qué algunos consideran al primero un antipatrón?<small>Pista: busca «Service Locator is an anti-pattern».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://developer.android.com/topic/architecture" target="_blank" rel="noopener">Guide to app architecture <small>la guía de Android: capas de interfaz, dominio y datos, flujo unidireccional y repositorios, en inglés</small></a><a class="vid" href="https://docs.flutter.dev/app-architecture/guide" target="_blank" rel="noopener">Guide to app architecture (Flutter) <small>la guía de Flutter con MVVM, <i>view models</i>, repositorios y servicios, en inglés</small></a><a class="vid" href="https://bloclibrary.dev/" target="_blank" rel="noopener">Bloc library <small>la documentación de <code>bloc</code>, <code>flutter_bloc</code> y <code>bloc_test</code>, en inglés</small></a><a class="vid" href="https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html" target="_blank" rel="noopener">The Clean Architecture <small>el artículo de 2012 de Robert C. Martin, en inglés</small></a><a class="vid" href="https://khanlou.com/2015/01/the-coordinator/" target="_blank" rel="noopener">The Coordinator <small>el artículo de 2015 de Soroush Khanlou que propuso los coordinadores, en inglés</small></a><a class="vid" href="https://martinfowler.com/eaaDev/PassiveScreen.html" target="_blank" rel="noopener">Passive View <small>la vista pasiva descrita por Martin Fowler, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="08-lab-2"]');
+  if(!raiz) return;
+  const $=s=>raiz.querySelector(s);
+  const PROD={40:{nom:'Cafetera modelo A',p:2290},61:{nom:'Olla modelo E',p:6790}};
+  const INICIAL=Object.freeze({cargando:false,lineas:[],total:'0.00',unidades:0,error:null});
+  const dinero=c=>(c/100).toFixed(2);
+  function resumen(lineas){ return {lineas,total:dinero(lineas.reduce((s,l)=>s+PROD[l.id].p*l.n,0)),unidades:lineas.reduce((s,l)=>s+l.n,0)}; }
+  // El mismo reductor puro que mvi/tienda.mjs.
+  function reductor(e,r){
+    switch(r.tipo){
+      case 'carga-empezada': return Object.assign({},e,{cargando:true,error:null});
+      case 'carrito-cambiado': return Object.assign({},e,{cargando:false},resumen(r.lineas));
+      case 'fallo': return Object.assign({},e,{cargando:false,error:r.mensaje});
+      case 'error-visto': return Object.assign({},e,{error:null});
+      default: return e;
+    }
+  }
+  let hist, ver, descartados=0;
+  function inicial(){ hist=[{r:{tipo:'inicio'},i:'',e:INICIAL}]; ver=0; descartados=0; }
+  const enPresente=()=>ver===hist.length-1;
+  function aplicar(r,i){ const e=Object.freeze(reductor(hist[hist.length-1].e,r)); hist.push({r,i,e}); }
+  function intencion(tipo,id){
+    // Si se emite una intención mirando el pasado, la historia sigue desde ahí: el futuro se descarta.
+    if(!enPresente()){ descartados=hist.length-1-ver; hist=hist.slice(0,ver+1); } else descartados=0;
+    const actual=hist[hist.length-1].e;
+    if(tipo==='cerrar'){ aplicar({tipo:'error-visto'},'cerrar-error'); ver=hist.length-1; return; }
+    const nom=tipo==='agregar'?'agregar('+id+')':tipo==='quitar'?'quitar('+id+')':'agregar('+id+') sin red';
+    aplicar({tipo:'carga-empezada'},nom);
+    if(tipo==='sinred'){ aplicar({tipo:'fallo',mensaje:'No pudimos actualizar el carrito.'},nom); ver=hist.length-1; return; }
+    // El repositorio falso: parte de las líneas del estado actual.
+    let lineas=actual.lineas.map(l=>Object.assign({},l));
+    if(tipo==='agregar'){ const l=lineas.find(x=>x.id===id); if(l) l.n++; else lineas.push({id,n:1}); }
+    if(tipo==='quitar') lineas=lineas.filter(l=>l.id!==id);
+    aplicar({tipo:'carrito-cambiado',lineas},nom);
+    ver=hist.length-1;
+  }
+  function pintar(){
+    const e=hist[ver].e, pasado=!enPresente();
+    let h='<div class="c8b-barra"><span>Tienda Ejemplo</span><span>MVI</span></div>';
+    if(pasado) h+='<div class="c8b-aviso">Mirando el paso '+ver+' de '+(hist.length-1)+' (pasado)</div>';
+    h+='<b>Carrito</b>';
+    if(!e.lineas.length) h+='<div class="c8b-l"><span>vacío</span></div>';
+    e.lineas.forEach(l=>{ h+='<div class="c8b-l"><span>'+l.n+' × '+PROD[l.id].nom+'</span><span>'+dinero(PROD[l.id].p*l.n)+'</span></div>'; });
+    h+='<div class="c8b-l"><b>Total</b><b>'+e.total+' USD</b></div>';
+    if(e.cargando) h+='<div class="c8b-carga">Actualizando…</div>';
+    if(e.error) h+='<div class="c8b-err">'+e.error+'</div>';
+    h+='<div class="c8b-acc" role="group" aria-label="Intenciones de la pantalla">';
+    h+='<button type="button" data-i="agregar" data-p="40">Agregar Cafetera modelo A</button>';
+    h+='<button type="button" data-i="agregar" data-p="61">Agregar Olla modelo E</button>';
+    h+='<button type="button" data-i="quitar" data-p="40">Quitar la cafetera</button>';
+    h+='<button type="button" data-i="sinred" data-p="61">Agregar la olla sin red (falla)</button>';
+    h+='<button type="button" data-i="cerrar">Cerrar el error</button>';
+    h+='</div>';
+    const tel=$('#c8b-tel'); tel.innerHTML=h; tel.classList.toggle('pasado',pasado);
+    const rango=$('#c8b-rango'); rango.max=String(hist.length-1); rango.value=String(ver); $('#c8b-n').textContent=ver+' de '+(hist.length-1);
+    $('#c8b-hist').innerHTML=hist.map((p,k)=>'<button type="button" data-k="'+k+'" aria-current="'+(k===ver)+'" class="'+(k>ver?'futuro':'')+'">'+k+' · '+p.r.tipo+'<br>'+p.e.total+(p.e.error?' · error':'')+'</button>').join('');
+    const vista=Object.assign({},e,{lineas:e.lineas.map(l=>({productoId:l.id,cantidad:l.n}))});
+    $('#c8b-json').textContent=JSON.stringify(vista,null,1).replace(/\n\s*/g,' ').replace(/^\{ /,'{ ');
+    let t;
+    if(hist.length===1) t='Toca una intención en el teléfono: cada una agrega dos estados al historial.';
+    else if(pasado) t='<b>Viaje en el tiempo:</b> la pantalla dibuja el estado '+ver+' (total '+e.total+') y el presente sigue en el paso '+(hist.length-1)+' (total '+hist[hist.length-1].e.total+'). Nada se volvió a pedir al repositorio: el estado estaba guardado. Si emites una intención ahora, la historia sigue desde aquí y se descartan los '+(hist.length-1-ver)+' estados de adelante.';
+    else t='<b>Presente: paso '+ver+'.</b> El último resultado fue «'+hist[ver].r.tipo+'» de la intención «'+hist[ver].i+'». '+(descartados?'<span class="warn">Se descartaron '+descartados+' estados del futuro anterior: la historia tomó otra rama.</span> ':'')+'Repetir los '+(hist.length-1)+' resultados desde el estado inicial con el reductor da exactamente este estado.';
+    $('#c8b-out').innerHTML=t;
+  }
+  raiz.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.i){ intencion(b.dataset.i,Number(b.dataset.p)); pintar(); return; }
+    if(b.dataset.k!==undefined){ ver=Number(b.dataset.k); pintar(); return; }
+    if(b.id==='c8b-presente'){ ver=hist.length-1; pintar(); return; }
+    if(b.id==='c8b-reiniciar'){ inicial(); pintar(); }
+  });
+  $('#c8b-rango').addEventListener('input',e=>{ ver=Number(e.target.value); pintar(); });
+  inicial(); pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="08-lab-1"]');
+  if(!raiz) return;
+  const $=s=>raiz.querySelector(s);
+  const PROD={40:{nom:'Cafetera modelo A',p:2290},61:{nom:'Olla modelo E',p:6790}};
+  let prod=40, paso=0, lineas={}, previas={};
+  const dinero=c=>(c/100).toFixed(2);
+  const total=l=>Object.keys(l).reduce((s,id)=>s+l[id]*PROD[id].p,0);
+  const unidades=l=>Object.values(l).reduce((a,b)=>a+b,0);
+  function guion(){
+    const falla=$('#c8a-falla').checked, n=PROD[prod].nom;
+    const nuevas=Object.assign({},previas); if(!falla) nuevas[prod]=(nuevas[prod]||0)+1;
+    const t=dinero(total(nuevas)), t0=dinero(total(previas));
+    const mv=[
+      {p:'Vista',txt:'La vista llama a una función del ViewModel: <code>vm.agregar('+prod+')</code>.',tel:'idle',est:'{ cargando: false, total: "'+t0+'", error: null }'},
+      {p:'ViewModel',txt:'El ViewModel cambia una propiedad: <code>estado.update { it.copy(cargando = true) }</code>.',tel:'idle',est:'{ cargando: true, total: "'+t0+'", error: null }'},
+      {p:'Vista',txt:'La vista enlazada ve el estado nuevo y se recompone: el botón queda desactivado.',tel:'carga',est:'{ cargando: true, total: "'+t0+'", error: null }'},
+      {p:'Repositorio',txt:'El ViewModel llama al repositorio inyectado: <code>repositorio.agregar('+prod+')</code>.',tel:'carga',est:'{ cargando: true, total: "'+t0+'", error: null }'},
+      falla?{p:'Repositorio',err:true,txt:'El repositorio lanza un error: no hay conexión.',tel:'carga',est:'{ cargando: true, total: "'+t0+'", error: null }'}
+           :{p:'Repositorio',txt:'El repositorio devuelve las líneas: '+unidades(nuevas)+' unidad(es).',tel:'carga',est:'{ cargando: true, total: "'+t0+'", error: null }'},
+      falla?{p:'ViewModel',txt:'El ViewModel copia el estado con el error: <code>it.copy(cargando = false, error = "Sin conexión.")</code>.',tel:'carga',est:'{ cargando: false, total: "'+t0+'", error: "Sin conexión." }'}
+           :{p:'ViewModel',txt:'El ViewModel copia el estado con las líneas y el total: <code>it.copy(cargando = false, lineas = …)</code>.',tel:'carga',est:'{ cargando: false, total: "'+t+'", error: null }'},
+      {p:'Vista',txt:falla?'La vista se recompone y muestra «Sin conexión.».':'La vista se recompone y dibuja el total: '+t+' USD.',tel:falla?'error':'listo',est:falla?'{ cargando: false, total: "'+t0+'", error: "Sin conexión." }':'{ cargando: false, total: "'+t+'", error: null }'}
+    ];
+    const bl=[
+      {p:'Vista',txt:'El botón manda un evento: <code>bloc.add(ProductoAgregado('+prod+'))</code>.',tel:'idle',est:'CarritoInicial · total '+t0},
+      {p:'Bloc',txt:'El manejador <code>on&lt;ProductoAgregado&gt;</code> emite un estado: <code>emit(CarritoCargando(lineas))</code>.',tel:'idle',est:'CarritoCargando · total '+t0},
+      {p:'Vista',txt:'<code>BlocBuilder</code> recibe el estado del flujo y se reconstruye: el botón queda desactivado.',tel:'carga',est:'CarritoCargando · total '+t0},
+      {p:'Repositorio',txt:'El BLoC llama al repositorio inyectado: <code>repositorio.agregar('+prod+')</code>.',tel:'carga',est:'CarritoCargando · total '+t0},
+      falla?{p:'Repositorio',err:true,txt:'El repositorio lanza un error: no hay conexión.',tel:'carga',est:'CarritoCargando · total '+t0}
+           :{p:'Repositorio',txt:'El repositorio devuelve las líneas: '+unidades(nuevas)+' unidad(es).',tel:'carga',est:'CarritoCargando · total '+t0},
+      falla?{p:'Bloc',txt:'El BLoC emite un estado nuevo: <code>emit(CarritoConError(lineas, "No pudimos…"))</code>.',tel:'carga',est:'CarritoConError · total '+t0}
+           :{p:'Bloc',txt:'El BLoC emite un estado nuevo: <code>emit(CarritoListo(lineas))</code>.',tel:'carga',est:'CarritoListo · total '+t},
+      {p:'Vista',txt:falla?'<code>BlocBuilder</code> se reconstruye y muestra el mensaje de error.':'<code>BlocBuilder</code> se reconstruye y dibuja el total: '+t+' USD.',tel:falla?'error':'listo',est:falla?'CarritoConError · total '+t0:'CarritoListo · total '+t}
+    ];
+    return {mv,bl,nuevas,falla,t};
+  }
+  function columna(id,titulo,piezas,pasos,nPaso){
+    const actual=nPaso>0?pasos[nPaso-1]:null;
+    const tel=actual?actual.tel:'idle';
+    const tot=tel==='listo'?dinero(total(snap||guion().nuevas)):dinero(total(previas));
+    let h='<p class="c8a-tit">'+titulo+'</p><div class="c8a-fila"><div class="c8a-tel" aria-label="Teléfono '+titulo+'"><b>Carrito</b>';
+    h+='<div class="c8a-total">'+tot+' USD</div>';
+    h+='<span class="c8a-btn'+(tel==='carga'?' off':'')+'">'+(tel==='carga'?'Agregando…':'Agregar')+'</span>';
+    if(tel==='error') h+='<div class="c8a-err">'+(id==='mvvm'?'Sin conexión.':'No pudimos actualizar el carrito.')+'</div>';
+    h+='</div><div class="c8a-piezas">';
+    piezas.forEach(pz=>{ const on=actual&&actual.p===pz; h+='<div class="c8a-pieza'+(on?(actual.err?' err':' on'):'')+'">'+pz+'</div>'; });
+    h+='</div></div>';
+    h+='<div class="c8a-paso">'+(actual?'<b>Paso '+nPaso+' de '+pasos.length+'.</b> '+actual.txt:'Toca «Paso siguiente».')+'</div>';
+    h+='<div class="c8a-estado">estado: '+(actual?actual.est:(id==='mvvm'?'{ cargando: false, total: "'+dinero(total(previas))+'", error: null }':'Carrito · total '+dinero(total(previas))))+'</div>';
+    $('#c8a-'+id).innerHTML=h;
+  }
+  function pintar(){
+    const g=guion();
+    raiz.querySelectorAll('[data-prod]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.prod)===prod)));
+    columna('mvvm','MVVM (ViewModel)',['Vista','ViewModel','Repositorio'],g.mv,paso);
+    columna('bloc','BLoC',['Vista','Bloc','Repositorio'],g.bl,paso);
+    let t;
+    if(paso===0) t='Los dos patrones van a recorrer el mismo camino: la vista avisa, la lógica cambia el estado, llama al repositorio y el estado nuevo vuelve a la vista.';
+    else if(paso<g.mv.length) t='En el paso '+paso+', MVVM dice <i>'+(['llama a una función','actualiza una propiedad','la vista observa','llama al repositorio','el repositorio responde','actualiza las propiedades','la vista observa'][paso-1])+'</i> y BLoC dice <i>'+(['manda un evento','emite un estado','el flujo entrega el estado','llama al repositorio','el repositorio responde','emite otro estado','el flujo entrega el estado'][paso-1])+'</i>.';
+    else t='<b>'+g.mv.length+' pasos en los dos.</b> La forma es la misma; cambia el vocabulario. En MVVM, la vista llama a una función y el estado es un objeto con propiedades que se copian. En BLoC, la vista solo manda eventos con nombre y cada estado es un objeto nuevo de un tipo propio ('+(g.falla?'<code>CarritoConError</code>':'<code>CarritoListo</code>')+'). '+(g.falla?'<span class="warn">El error llegó a las dos pantallas sin borrar el carrito anterior.</span>':'<span class="ok">Total: '+g.t+' USD en los dos teléfonos.</span>');
+    $('#c8a-out').innerHTML=t;
+  }
+  let snap=null; // el carrito al terminar el recorrido, con el estado de la casilla de ese momento
+  function cerrar(){ if(snap){ previas=snap; snap=null; } paso=0; }
+  function terminar(){ const g=guion(); paso=g.mv.length; snap=g.nuevas; }
+  raiz.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.prod){ cerrar(); prod=Number(b.dataset.prod); pintar(); return; }
+    if(b.id==='c8a-paso'){ if(snap) cerrar(); paso++; if(paso>=guion().mv.length) terminar(); pintar(); return; }
+    if(b.id==='c8a-todo'){ if(snap) cerrar(); terminar(); pintar(); return; }
+    if(b.id==='c8a-vaciar'){ snap=null; previas={}; paso=0; pintar(); }
+  });
+  $('#c8a-falla').addEventListener('change',()=>{ cerrar(); pintar(); });
+  pintar();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El panorama · Aplicaciones móviles · Aplicaciones móviles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se construye una app para el teléfono: nativa, multiplataforma, híbrida o PWA, con su ciclo de vida, sus datos sin conexión, sus patrones de arquitectura, su seguridad y el camino hasta la tienda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="panorama">
+<header class="topbar"><a class="brand" href="index.html">Aplicaciones <b>móviles</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 01 DE 11</span><h1>El panorama: nativas, multiplataforma, híbridas y PWA</h1><p class="lede">Tienda Ejemplo vende por su web y quiere una app para sus clientes. Antes de escribir una línea, Esteban Arango tiene que decidir cómo llegar al teléfono: con el lenguaje de cada plataforma, con un solo código para las dos, con la web dentro de una app o con una web que se instala. Este capítulo cuenta qué tiene de distinto un teléfono, cómo se llegó de Symbian y BlackBerry al iPhone, Android y las tiendas, qué gana y qué paga cada uno de los cuatro enfoques, y cómo elegir por los requisitos y no por la moda.</p></header>
+<section><h2>Qué tiene de distinto un teléfono: pantalla, batería, red, sensores y un sistema que manda</h2><div class="prose"><p>Tienda Ejemplo vende hogar, cocina, electrónica y juguetes en diez ciudades de Latinoamérica. Tiene su web, la API de pedidos que construyó Diego Paz en «Backend y APIs» y el panel con que el equipo de atención sigue los pedidos, que hizo Olga Montoya en «Frontend». Ahora quiere una <b>app</b> para sus clientes: ver el catálogo, armar el carrito, comprar y seguir los pedidos desde el teléfono. La va a construir <b>Esteban Arango</b>, el desarrollador móvil de la tienda. La va a usar, entre muchos otros, <b>Renata Ortiz</b>, una clienta de Quito que ya compró por la web: su pedido 59521, con un reloj de pared y dos parlantes, salió el 15 de octubre y le llegó dos días después.</p><p>Esteban ya sabe JavaScript y conoce la API. Lo primero que descubre es que un teléfono no es una computadora pequeña.</p></div><div class="analogia"><b>Imagínalo así</b><p>Una computadora es como una oficina propia: abres cuando quieres, la luz no se corta, la puerta queda abierta todo el día y tú decides qué entra. Un teléfono es como un puesto en un mercado con un administrador muy estricto. El administrador te da un espacio pequeño y te lo quita si no lo estás usando. Te corta la luz para ahorrar. Te pide un permiso firmado para cada cosa que quieras sacar del depósito. Y la gente pasa con prisa, con una mano ocupada, a veces bajo la lluvia. Tu puesto puede vender lo mismo que la oficina, pero tiene que estar pensado para ese mercado.</p></div><div class="prose"><p>Cinco cosas cambian, y cada una tiene su capítulo en este curso:</p><ul><li><b>La pantalla.</b> Es pequeña, se usa con el dedo y gira. Un dedo es menos preciso que un ratón, así que los botones tienen que ser más grandes, y no existe el «pasar el ratón por encima» (<i>hover</i>) para mostrar ayudas. Además, la persona puede tener la letra agrandada en los ajustes del teléfono, y la app tiene que respetarla.</li><li><b>La batería.</b> Cada segundo de procesador, cada consulta de ubicación y cada conexión a la red gasta batería. Por eso el sistema limita lo que una app puede hacer cuando no está en pantalla.</li><li><b>La red.</b> Va y viene: el ascensor, el metro, el paso del Wi-Fi de la casa a los datos móviles. La latencia sube y baja, y una petición puede quedar a medias. Por qué pasa eso en la red celular lo explica <a href="https://aaramirez.github.io/telco/24-la-red-movil.html" target="_blank" rel="noopener">«Cómo funciona un telco», capítulo 24</a>; aquí importa que la app tiene que seguir funcionando sin señal (capítulo 7).</li><li><b>Los sensores.</b> Un teléfono trae cámara, micrófono, ubicación por satélite, acelerómetro, lector de huella o de cara y, muchas veces, NFC para pagar. Son la razón de muchas apps, y cada uno se pide con permiso.</li><li><b>El sistema manda.</b> En una computadora un programa abierto sigue abierto. En un teléfono, el sistema operativo pausa la app cuando pasa a segundo plano y la cierra si necesita memoria, sin preguntar (capítulo 6). También decide qué permisos se dan y, en la práctica, por dónde se instalan las apps: las tiendas, con su revisión (capítulo 10).</li></ul></div><figure class="fig fig-esquema" id="01-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:720px" role="img" aria-label="La app de Tienda Ejemplo y lo que construye el curso. En el centro, el teléfono con la app de la tienda: catálogo, carrito, compra y Mis pedidos. A la izquierda, quien la usa: Renata Ortiz, con una mano, con señal que va y viene y a veces con la letra agrandada. A la derecha, de donde vienen los datos: la API de pedidos que hizo Diego Paz en Backend y APIs. Arriba, las cuatro formas de construirla con su capítulo: nativa en iOS (2), nativa en Android (3), multiplataforma (4), híbrida y PWA (5). Abajo, lo que vale para cualquiera de ellas: ciclo de vida y permisos (6), datos sin conexión (7), patrones (8), seguridad (9), pruebas y tiendas (10) y prompts (11).">
+<defs>
+<marker id="f01d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="450" y="18" class="t t-xs t-m" text-anchor="middle">CUATRO FORMAS DE CONSTRUIRLA</text>
+<rect x="40" y="30" width="190" height="56" rx="8" class="c-apl"/>
+<text x="135" y="53" class="t t-s t-b k-apl" text-anchor="middle">Nativa en iOS · 2</text>
+<text x="135" y="72" class="t t-s t-m" text-anchor="middle">Swift y SwiftUI</text>
+<rect x="250" y="30" width="190" height="56" rx="8" class="c-apl"/>
+<text x="345" y="53" class="t t-s t-b k-apl" text-anchor="middle">Nativa en Android · 3</text>
+<text x="345" y="72" class="t t-s t-m" text-anchor="middle">Kotlin y Compose</text>
+<rect x="460" y="30" width="190" height="56" rx="8" class="c-tra"/>
+<text x="555" y="53" class="t t-s t-b k-tra" text-anchor="middle">Multiplataforma · 4</text>
+<text x="555" y="72" class="t t-s t-m" text-anchor="middle">Flutter, React Native…</text>
+<rect x="670" y="30" width="190" height="56" rx="8" class="c-red"/>
+<text x="765" y="53" class="t t-s t-b k-red" text-anchor="middle">Híbrida y PWA · 5</text>
+<text x="765" y="72" class="t t-s t-m" text-anchor="middle">la web hecha app</text>
+<path d="M135 86L400 150" class="ln ln-d"/>
+<path d="M345 86L420 150" class="ln ln-d"/>
+<path d="M555 86L480 150" class="ln ln-d"/>
+<path d="M765 86L500 150" class="ln ln-d"/>
+<rect x="30" y="170" width="200" height="96" rx="8" class="caja"/>
+<text x="130" y="194" class="t t-s t-b" text-anchor="middle">Renata Ortiz</text>
+<text x="130" y="213" class="t t-s t-m" text-anchor="middle">clienta 1042, de Quito</text>
+<text x="130" y="232" class="t t-s t-m" text-anchor="middle">una mano, señal que va</text>
+<text x="130" y="250" class="t t-s t-m" text-anchor="middle">y viene, letra grande</text>
+<path d="M230 218H382" class="ln" marker-end="url(#f01d1-a)"/>
+<text x="306" y="210" class="t t-xs t-m" text-anchor="middle">USA</text>
+<rect x="386" y="150" width="128" height="136" rx="18" class="c-apl" style="stroke-width:3"/>
+<rect x="400" y="168" width="100" height="92" rx="4" class="caja"/>
+<text x="450" y="188" class="t t-s t-b" text-anchor="middle">Tienda</text>
+<text x="450" y="206" class="t t-xs" text-anchor="middle">catálogo</text>
+<text x="450" y="221" class="t t-xs" text-anchor="middle">carrito y compra</text>
+<text x="450" y="236" class="t t-xs" text-anchor="middle">mis pedidos</text>
+<text x="450" y="251" class="t t-xs t-mono" text-anchor="middle">59521</text>
+<text x="450" y="277" class="t t-xs t-m" text-anchor="middle">la app</text>
+<path d="M514 218H666" class="ln" marker-end="url(#f01d1-a)"/>
+<text x="590" y="210" class="t t-xs t-m" text-anchor="middle">PIDE</text>
+<rect x="670" y="170" width="200" height="96" rx="8" class="d-sis"/>
+<text x="770" y="194" class="t t-s t-b k-sis" text-anchor="middle">API de pedidos</text>
+<text x="770" y="214" class="t t-s t-mono" text-anchor="middle">/api/v1/pedidos</text>
+<text x="770" y="234" class="t t-s t-m" text-anchor="middle">la hizo Diego Paz</text>
+<text x="770" y="252" class="t t-s t-m" text-anchor="middle">en Backend y APIs</text>
+<path d="M450 286V330" class="ln ln-d"/>
+<text x="450" y="322" class="t t-xs t-m" text-anchor="middle"> </text>
+<text x="450" y="346" class="t t-xs t-m" text-anchor="middle">LO QUE VALE PARA CUALQUIERA DE LAS CUATRO</text>
+<rect x="20" y="358" width="135" height="62" rx="8" class="caja"/>
+<text x="87" y="382" class="t t-s t-b" text-anchor="middle">Ciclo de vida · 6</text>
+<text x="87" y="402" class="t t-s t-m" text-anchor="middle">permisos, push</text>
+<rect x="165" y="358" width="135" height="62" rx="8" class="caja"/>
+<text x="232" y="382" class="t t-s t-b" text-anchor="middle">Sin conexión · 7</text>
+<text x="232" y="402" class="t t-s t-m" text-anchor="middle">base local, cola</text>
+<rect x="310" y="358" width="135" height="62" rx="8" class="caja"/>
+<text x="377" y="382" class="t t-s t-b" text-anchor="middle">Patrones · 8</text>
+<text x="377" y="402" class="t t-s t-m" text-anchor="middle">MVVM, MVI, BLoC</text>
+<rect x="455" y="358" width="135" height="62" rx="8" class="caja"/>
+<text x="522" y="382" class="t t-s t-b" text-anchor="middle">Seguridad · 9</text>
+<text x="522" y="402" class="t t-s t-m" text-anchor="middle">Keychain, PKCE</text>
+<rect x="600" y="358" width="135" height="62" rx="8" class="caja"/>
+<text x="667" y="382" class="t t-s t-b" text-anchor="middle">Tiendas · 10</text>
+<text x="667" y="402" class="t t-s t-m" text-anchor="middle">pruebas, firma</text>
+<rect x="745" y="358" width="135" height="62" rx="8" class="caja"/>
+<text x="812" y="382" class="t t-s t-b" text-anchor="middle">Prompts · 11</text>
+<text x="812" y="402" class="t t-s t-m" text-anchor="middle">pedírsela a la IA</text>
+</svg></div><figcaption><b>La app de Tienda Ejemplo y lo que construye el curso.</b> En el centro, el teléfono con la app de la tienda: catálogo, carrito, compra y «Mis pedidos». A la izquierda, quien la usa: Renata Ortiz, con una mano, con señal que va y viene y, a veces, con la letra agrandada. A la derecha, de donde vienen los datos: la API de pedidos que hizo Diego Paz en «Backend y APIs». Arriba, las cuatro formas de construirla, con su capítulo: nativa en iOS (2) y en Android (3), multiplataforma (4), híbrida y PWA (5). Abajo, lo que vale para cualquiera de ellas: ciclo de vida y permisos (6), datos sin conexión (7), patrones (8), seguridad (9), pruebas y tiendas (10) y los prompts para pedírsela a un asistente (11).</figcaption></figure><div class="prose"><p>Una misma app recorre el curso: la de la tienda, con la pantalla «Mis pedidos» de Renata como protagonista. Cada enfoque construye esa misma pantalla, para comparar. El proyecto de código se descarga de <a href="https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip" target="_blank" rel="noopener">tienda-movil.zip</a> y solo necesita Node 22.18 o más nuevo y Chrome: no hay que instalar Xcode ni Android Studio para seguir el curso, aunque sirven si los tienes.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Mira la página como la ve un teléfono</h3></div><p>Vas a abrir una página del proyecto que muestra lo que la web sabe del aparato (tamaño, puntero, red) y a qué hardware llega, y a convertir tu Chrome en un teléfono simulado. Desde la carpeta <code>tienda-movil</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npm run servir -- cap01_panorama</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>http://localhost:5173/</code> y anota tres filas: el ancho de la ventana, «Puntero grueso» y «Con red».</span></li><li><span>Abre las DevTools (F12) y activa la barra de dispositivos (<i>Device Toolbar</i>) con Ctrl+Mayús+M (Cmd+Mayús+M en macOS). Elige un teléfono en la lista de dimensiones y recarga.</span></li><li><span>Pulsa el botón de rotación de la barra y mira la orientación.</span></li><li><span>En la pestaña Red (<i>Network</i>), cambia «Sin limitación» por «Sin conexión».</span></li></ol><p><b>Qué observar:</b> con la barra de dispositivos cambian el ancho, los píxeles físicos por píxel CSS y el puntero pasa a <code>sí</code>: la página cree que la tocan con un dedo. Al girar, la orientación pasa a <code>horizontal</code>. Con «Sin conexión», «Con red» pasa a <code>no</code> y abajo aparece <code>Cambió: se cortó la red</code>, sin recargar: la web se entera de que perdió la señal, y una app bien hecha reacciona a eso. Las filas de hardware dicen qué ofrece tu navegador, no tu equipo: Chrome de escritorio responde <code>sí</code> a Bluetooth y <code>no</code> a NFC, y Safari en un iPhone responde <code>no</code> a las dos. Ese límite reaparece al elegir el enfoque.</p></div></section>
+<section><h2>De Symbian y BlackBerry al iPhone (2007), Android (2008) y las tiendas</h2><div class="prose"><p>Antes del iPhone ya había teléfonos inteligentes, y mucha gente los usaba para trabajar. <b>Symbian</b> era el sistema de los teléfonos inteligentes de Nokia y de otros fabricantes: en junio de 1998, Psion convirtió su división de software en Symbian Ltd., una empresa conjunta con Ericsson, Motorola y Nokia. <b>BlackBerry</b>, de la canadiense Research In Motion (RIM, fundada en 1984), empezó en 1999 con un aparato de bolsillo para leer y responder el correo de la empresa, el BlackBerry 850, y su fuerte fue el correo que llegaba solo, sin que nadie lo pidiera, con un teclado físico completo.</p><p>Instalar una app, en esa época, era una pequeña aventura. Se descargaba de la página del fabricante, del portal del operador o de un sitio cualquiera, a veces copiándola desde la computadora con un cable. Cada fabricante tenía sus pantallas y sus reglas, y una app escrita para un modelo no siempre funcionaba en otro.</p><p>El 9 de enero de 2007, en la feria Macworld de San Francisco, Apple presentó el <b>iPhone</b>: una pantalla táctil grande, sin teclado físico, con un navegador completo. Salió a la venta en Estados Unidos el 29 de junio. Al principio no había forma de instalarle apps de otros: el 11 de junio Apple anunció que los desarrolladores podrían hacer <b>aplicaciones web</b> con los estándares de la Web 2.0 que se verían y se comportarían como las del propio teléfono. Es, en germen, la idea de la PWA, ocho años antes de que tuviera nombre.</p><p>Del otro lado, el 5 de noviembre de 2007 se presentó <b>Android</b> junto con la <b>Open Handset Alliance</b>, un grupo de fabricantes, operadores y empresas de software encabezado por Google. El primer teléfono con Android, el HTC Dream, que en Estados Unidos se vendió como T-Mobile G1, se anunció el 23 de septiembre de 2008 y llegó a las tiendas en octubre.</p><p>Lo que cambió el negocio fueron <b>las tiendas de apps</b> (<i>app stores</i>). El 10 de julio de 2008 abrió la <b>App Store</b> de Apple, con más de 500 apps; el 22 de octubre del mismo año, la <b>Android Market</b> de Google, que el 6 de marzo de 2012 pasó a llamarse <b>Google Play</b>. Una tienda junta tres cosas que antes estaban separadas: un lugar único para encontrar apps, el cobro, y una revisión que decide qué entra. Para quien desarrolla, eso significa llegar a todos los teléfonos de una plataforma desde un solo lugar, a cambio de aceptar sus reglas.</p><p>Symbian y BlackBerry no sobrevivieron al cambio. El 11 de febrero de 2011 Nokia anunció que adoptaría Windows Phone como su sistema principal y que dejaría Symbian poco a poco; su último teléfono con Symbian fue el 808 PureView, de 2012, y Nokia dejó de mantener Symbian el 1 de enero de 2014. BlackBerry anunció el 28 de septiembre de 2016 que dejaba de diseñar sus propios teléfonos, y el 4 de enero de 2022 apagó los servicios de sus teléfonos sin Android.</p></div><figure class="fig fig-comparacion" id="01-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 465" style="min-width:760px" role="img" aria-label="De Symbian a Kotlin: una línea de tiempo de 1998 a 2022 en tres franjas. Sistemas: Symbian, de 1998 hasta que Nokia deja de mantenerlo el 1 de enero de 2014; BlackBerry, desde 1999 hasta que se apagan los servicios de sus teléfonos sin Android el 4 de enero de 2022; iPhone, presentado el 9 de enero de 2007 y a la venta el 29 de junio de 2007; Android, presentado el 5 de noviembre de 2007, con su primer teléfono en octubre de 2008. Tiendas: App Store el 10 de julio de 2008; Android Market el 22 de octubre de 2008, que pasa a llamarse Google Play el 6 de marzo de 2012. Herramientas: aplicaciones web para el iPhone en junio de 2007, Swift el 2 de junio de 2014, React Native en marzo de 2015, el nombre Progressive Web Apps en junio de 2015, Kotlin en Android el 17 de mayo de 2017, Flutter 1.0 el 4 de diciembre de 2018 y Android Kotlin-first en 2019.">
+<rect x="10" y="30" width="880" height="140" rx="6" class="d-oper"/>
+<rect x="10" y="176" width="880" height="64" rx="6" class="d-inet"/>
+<rect x="10" y="246" width="880" height="172" rx="6" class="d-sis"/>
+<text x="20" y="46" class="t t-xs k-oper">SISTEMAS</text>
+<text x="20" y="192" class="t t-xs k-inet">TIENDAS</text>
+<text x="20" y="262" class="t t-xs k-sis">HERRAMIENTAS</text>
+<path d="M60 70H593" class="ln s-red" style="stroke-width:6;stroke-linecap:round"/>
+<text x="60" y="62" class="t t-s" text-anchor="start"><tspan class="t-b">Symbian</tspan> · 1998 a 2014</text>
+<path d="M93 104H860" class="ln s-tra" style="stroke-width:6;stroke-linecap:round"/>
+<text x="93" y="96" class="t t-s" text-anchor="start"><tspan class="t-b">BlackBerry</tspan> · 1999 a 2022</text>
+<path d="M361 132H860" class="ln s-apl" style="stroke-width:6;stroke-linecap:round"/>
+<text x="361" y="124" class="t t-s" text-anchor="start"><tspan class="t-b">iPhone</tspan> · presentado 9-1-2007, a la venta 29-6-2007</text>
+<path d="M388 160H860" class="ln s-enl" style="stroke-width:6;stroke-linecap:round"/>
+<text x="388" y="152" class="t t-s" text-anchor="start"><tspan class="t-b">Android</tspan> · presentado 5-11-2007, primer teléfono en octubre de 2008</text>
+<circle cx="376" cy="132" r="5" class="k-apl"/>
+<circle cx="419" cy="160" r="5" class="k-enl"/>
+<circle cx="411" cy="206" r="5" class="k-inet"/>
+<text x="401" y="210" class="t t-s" text-anchor="end"><tspan class="t-b">App Store</tspan> · 10-7-2008</text>
+<circle cx="420" cy="228" r="5" class="k-inet"/>
+<text x="410" y="232" class="t t-s" text-anchor="end"><tspan class="t-b">Android Market</tspan> · 22-10-2008</text>
+<path d="M426 228H527" class="ln ln-d"/>
+<circle cx="533" cy="228" r="5" class="k-inet"/>
+<text x="543" y="232" class="t t-s"><tspan class="t-b">Google Play</tspan> · 6-3-2012</text>
+<circle cx="375" cy="282" r="5" class="k-sis"/>
+<text x="385" y="286" class="t t-s" text-anchor="start">Aplicaciones web para el iPhone · junio de 2007</text>
+<circle cx="607" cy="302" r="5" class="k-sis"/>
+<text x="597" y="306" class="t t-s" text-anchor="end">Swift · 2-6-2014</text>
+<circle cx="634" cy="322" r="5" class="k-sis"/>
+<text x="624" y="326" class="t t-s" text-anchor="end">React Native · marzo de 2015</text>
+<circle cx="642" cy="342" r="5" class="k-sis"/>
+<text x="632" y="346" class="t t-s" text-anchor="end">El nombre «Progressive Web Apps» · junio de 2015</text>
+<circle cx="706" cy="362" r="5" class="k-sis"/>
+<text x="696" y="366" class="t t-s" text-anchor="end">Kotlin en Android · 17-5-2017</text>
+<circle cx="757" cy="382" r="5" class="k-sis"/>
+<text x="747" y="386" class="t t-s" text-anchor="end">Flutter 1.0 · 4-12-2018</text>
+<circle cx="773" cy="402" r="5" class="k-sis"/>
+<text x="763" y="406" class="t t-s" text-anchor="end">Android, Kotlin-first · 2019</text>
+<path d="M60 436H860" class="ln"/>
+<path d="M60 431V441" class="ln"/>
+<text x="60" y="456" class="t t-xs t-m" text-anchor="middle">1998</text>
+<path d="M193 431V441" class="ln"/>
+<text x="193" y="456" class="t t-xs t-m" text-anchor="middle">2002</text>
+<path d="M360 431V441" class="ln"/>
+<text x="360" y="456" class="t t-xs t-m" text-anchor="middle">2007</text>
+<path d="M393 431V441" class="ln"/>
+<text x="393" y="456" class="t t-xs t-m" text-anchor="middle">2008</text>
+<path d="M527 431V441" class="ln"/>
+<text x="527" y="456" class="t t-xs t-m" text-anchor="middle">2012</text>
+<path d="M593 431V441" class="ln"/>
+<text x="593" y="456" class="t t-xs t-m" text-anchor="middle">2014</text>
+<path d="M693 431V441" class="ln"/>
+<text x="693" y="456" class="t t-xs t-m" text-anchor="middle">2017</text>
+<path d="M860 431V441" class="ln"/>
+<text x="860" y="456" class="t t-xs t-m" text-anchor="middle">2022</text>
+</svg></div><figcaption><b>De Symbian a Kotlin: una línea de tiempo.</b> De izquierda a derecha, de 1998 a 2022, con tres franjas. Arriba, los sistemas: Symbian (1998, se deja de mantener en 2014), BlackBerry (1999, sus servicios sin Android se apagan en 2022), iPhone (presentado el 9 de enero y a la venta el 29 de junio de 2007) y Android (presentado el 5 de noviembre de 2007; primer teléfono en octubre de 2008). En el medio, las tiendas: App Store (10 de julio de 2008) y Android Market (22 de octubre de 2008), que pasa a llamarse Google Play en 2012. Abajo, las herramientas de este curso: aplicaciones web para el iPhone (junio de 2007), React Native (marzo de 2015), el nombre «Progressive Web Apps» (junio de 2015), Swift (junio de 2014), Kotlin en Android (mayo de 2017) y Flutter 1.0 (diciembre de 2018).</figcaption></figure><div class="prose"><p>Hoy quedan dos plataformas, <b>iOS</b> y <b>Android</b>, y casi toda app de consumo tiene que estar en las dos. Las herramientas también cambiaron. Apple presentó <b>Swift</b> el 2 de junio de 2014 como su nuevo lenguaje para iOS, junto a Objective-C. Google anunció el 17 de mayo de 2017 que Android tendría soporte oficial para <b>Kotlin</b>, y desde 2019 Android es <i>Kotlin-first</i>: sus bibliotecas, sus ejemplos y su documentación se piensan primero para Kotlin. En paralelo nacieron las herramientas para escribir una sola app para las dos plataformas, que son el tema de buena parte de este curso.</p></div></section>
+<section><h2>Nativas: Swift en iOS y Kotlin en Android</h2><div class="prose"><p>Hay cuatro formas de llegar al teléfono, y la diferencia entre ellas está en <b>qué hay entre tu código y el sistema</b>.</p></div><figure class="fig fig-capas" id="01-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:740px" role="img" aria-label="Las cuatro formas de llegar al teléfono, como cuatro pilas de capas. Nativa: tu código en Swift o Kotlin directamente sobre el SDK del sistema y el hardware. Multiplataforma: tu código en Dart, JavaScript, Kotlin o C# sobre una capa del framework (un motor de dibujo, un puente a componentes nativos o la lógica compartida), luego el SDK y el hardware. Híbrida: tu web en HTML, CSS y JavaScript dentro de un WebView, con plugins que hacen de puente hacia el SDK y el hardware. PWA: tu web con su manifiesto y su Service Worker dentro del navegador, que llega al SDK y al hardware solo hasta donde el navegador lo permite. Debajo, cómo llega cada una al teléfono: tienda, tienda, tienda, y un enlace o la tienda.">
+<text x="112.5" y="30" class="t t-b" text-anchor="middle">Nativa</text>
+<text x="337.5" y="30" class="t t-b" text-anchor="middle">Multiplataforma</text>
+<text x="562.5" y="30" class="t t-b" text-anchor="middle">Híbrida</text>
+<text x="787.5" y="30" class="t t-b" text-anchor="middle">PWA</text>
+<rect x="20" y="45" width="185" height="155" rx="8" class="c-apl"/>
+<text x="112.5" y="99.5" class="t t-s t-b k-apl" text-anchor="middle">tu código</text>
+<text x="112.5" y="117.5" class="t t-s " text-anchor="middle">Swift (iOS)</text>
+<text x="112.5" y="135.5" class="t t-s " text-anchor="middle">Kotlin (Android)</text>
+<text x="112.5" y="153.5" class="t t-s " text-anchor="middle">dos proyectos</text>
+<rect x="245" y="45" width="185" height="70" rx="8" class="c-apl"/>
+<text x="337.5" y="75.0" class="t t-s t-b k-apl" text-anchor="middle">tu código</text>
+<text x="337.5" y="93.0" class="t t-s " text-anchor="middle">Dart, JS, Kotlin o C#</text>
+<rect x="245" y="125" width="185" height="75" rx="8" class="c-tra"/>
+<text x="337.5" y="148.5" class="t t-s t-b k-tra" text-anchor="middle">capa del framework</text>
+<text x="337.5" y="166.5" class="t t-s " text-anchor="middle">motor de dibujo, puente</text>
+<text x="337.5" y="184.5" class="t t-s " text-anchor="middle">o lógica compartida</text>
+<rect x="470" y="45" width="185" height="70" rx="8" class="c-apl"/>
+<text x="562.5" y="75.0" class="t t-s t-b k-apl" text-anchor="middle">tu web</text>
+<text x="562.5" y="93.0" class="t t-s " text-anchor="middle">HTML, CSS y JavaScript</text>
+<rect x="470" y="125" width="185" height="75" rx="8" class="c-tra"/>
+<text x="562.5" y="157.5" class="t t-s t-b k-tra" text-anchor="middle">WebView</text>
+<text x="562.5" y="175.5" class="t t-s " text-anchor="middle">+ plugins (el puente)</text>
+<rect x="695" y="45" width="185" height="70" rx="8" class="c-apl"/>
+<text x="787.5" y="75.0" class="t t-s t-b k-apl" text-anchor="middle">tu web</text>
+<text x="787.5" y="93.0" class="t t-s " text-anchor="middle">+ manifiesto y Service Worker</text>
+<rect x="695" y="125" width="185" height="75" rx="8" class="c-tra"/>
+<text x="787.5" y="157.5" class="t t-s t-b k-tra" text-anchor="middle">el navegador</text>
+<text x="787.5" y="175.5" class="t t-s " text-anchor="middle">Chrome, Safari…</text>
+<rect x="20" y="210" width="185" height="50" rx="8" class="c-enl"/>
+<text x="112.5" y="230.0" class="t t-s t-b k-enl" text-anchor="middle">SDK del sistema</text>
+<text x="112.5" y="248.0" class="t t-s " text-anchor="middle">iOS o Android</text>
+<rect x="20" y="270" width="185" height="44" rx="8" class="c-fis"/>
+<text x="112.5" y="287.0" class="t t-s t-b k-fis" text-anchor="middle">hardware</text>
+<text x="112.5" y="305.0" class="t t-s " text-anchor="middle">cámara, red, sensores</text>
+<rect x="245" y="210" width="185" height="50" rx="8" class="c-enl"/>
+<text x="337.5" y="230.0" class="t t-s t-b k-enl" text-anchor="middle">SDK del sistema</text>
+<text x="337.5" y="248.0" class="t t-s " text-anchor="middle">iOS o Android</text>
+<rect x="245" y="270" width="185" height="44" rx="8" class="c-fis"/>
+<text x="337.5" y="287.0" class="t t-s t-b k-fis" text-anchor="middle">hardware</text>
+<text x="337.5" y="305.0" class="t t-s " text-anchor="middle">cámara, red, sensores</text>
+<rect x="470" y="210" width="185" height="50" rx="8" class="c-enl"/>
+<text x="562.5" y="230.0" class="t t-s t-b k-enl" text-anchor="middle">SDK del sistema</text>
+<text x="562.5" y="248.0" class="t t-s " text-anchor="middle">iOS o Android</text>
+<rect x="470" y="270" width="185" height="44" rx="8" class="c-fis"/>
+<text x="562.5" y="287.0" class="t t-s t-b k-fis" text-anchor="middle">hardware</text>
+<text x="562.5" y="305.0" class="t t-s " text-anchor="middle">cámara, red, sensores</text>
+<rect x="695" y="210" width="185" height="50" rx="8" class="c-enl"/>
+<text x="787.5" y="230.0" class="t t-s t-b k-enl" text-anchor="middle">SDK del sistema</text>
+<text x="787.5" y="248.0" class="t t-s " text-anchor="middle">iOS o Android</text>
+<rect x="695" y="270" width="185" height="44" rx="8" class="c-fis"/>
+<text x="787.5" y="287.0" class="t t-s t-b k-fis" text-anchor="middle">hardware</text>
+<text x="787.5" y="305.0" class="t t-s " text-anchor="middle">cámara, red, sensores</text>
+<path d="M695 205H880" class="ln s-warm" style="stroke-width:3;stroke-dasharray:6 4"/>
+<text x="787" y="332" class="t t-xs k-warm" text-anchor="middle">solo lo que el navegador expone</text>
+<text x="112.5" y="366" class="t t-xs t-m" text-anchor="middle">LLEGA POR</text>
+<text x="112.5" y="386" class="t t-s t-b" text-anchor="middle">tienda</text>
+<text x="337.5" y="366" class="t t-xs t-m" text-anchor="middle">LLEGA POR</text>
+<text x="337.5" y="386" class="t t-s t-b" text-anchor="middle">tienda</text>
+<text x="562.5" y="366" class="t t-xs t-m" text-anchor="middle">LLEGA POR</text>
+<text x="562.5" y="386" class="t t-s t-b" text-anchor="middle">tienda</text>
+<text x="787.5" y="366" class="t t-xs t-m" text-anchor="middle">LLEGA POR</text>
+<text x="787.5" y="386" class="t t-s t-b" text-anchor="middle">un enlace (o la tienda)</text>
+</svg></div><figcaption><b>Las cuatro formas de llegar al teléfono.</b> Cuatro columnas, cada una una pila de capas de arriba abajo. Nativa: tu código en Swift o Kotlin, directamente sobre el SDK del sistema (iOS o Android) y el hardware. Multiplataforma: tu código en Dart, JavaScript, Kotlin o C#, sobre una capa propia del framework (un motor de dibujo, un puente a componentes nativos o la lógica compartida), luego el SDK y el hardware. Híbrida: tu web (HTML, CSS y JavaScript) dentro de un WebView, con plugins que hacen de puente hacia el SDK y el hardware. PWA: tu web, con su manifiesto y su Service Worker, dentro del navegador, que llega al hardware solo hasta donde el navegador lo permite. Debajo de cada columna, cómo llega al teléfono: tienda, tienda, tienda, y un enlace o la tienda.</figcaption></figure><div class="prose"><p>Una <b>app nativa</b> (<i>native app</i>) se escribe con el lenguaje, las bibliotecas y las herramientas que da el dueño de la plataforma: el <b>SDK</b> (<i>Software Development Kit</i>, kit de desarrollo de software), el conjunto de bibliotecas, compiladores y simuladores con que se programa para un sistema. En iOS es <b>Swift</b> con <b>SwiftUI</b>, en <b>Xcode</b>, que solo corre en una Mac (capítulo 2). En Android es <b>Kotlin</b> con <b>Jetpack Compose</b>, en <b>Android Studio</b>, que corre en Windows, macOS y Linux (capítulo 3). Cada una produce su propio paquete, firmado, que se sube a su tienda.</p><p>Lo que se gana es todo lo que la plataforma ofrece, el mismo día en que lo ofrece: cada sensor, cada permiso, cada tipo de notificación, el aspecto y los gestos que la persona ya conoce, y el mejor rendimiento posible. Lo que se paga es que son <b>dos apps</b>: dos lenguajes, dos proyectos, dos juegos de pruebas y, casi siempre, dos equipos. Cada cambio se hace dos veces y se publica dos veces.</p><p>Las dos interfaces modernas, SwiftUI y Compose, se parecen mucho: describen la pantalla como una función de su estado, la misma idea que React llevó a la web y que se cuenta en <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">«Aplicaciones web», capítulo 12</a>. Así se ve una fila de «Mis pedidos» en cada una. No hace falta compilarlas: son para comparar la forma.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// SwiftUI (iOS): una fila de «Mis pedidos»</span>
+<span class="ln">struct FilaPedido: View {</span>
+<span class="ln">    let pedido: Pedido</span>
+<span class="ln">    var body: some View {</span>
+<span class="ln">        HStack {</span>
+<span class="ln">            VStack(alignment: .leading) {</span>
+<span class="ln">                Text("Pedido \(pedido.pedidoId)").font(.headline)</span>
+<span class="ln">                Text(pedido.estado)</span>
+<span class="ln">            }</span>
+<span class="ln">            Spacer()</span>
+<span class="ln">            Text(pedido.totalTexto)</span>
+<span class="ln">        }</span>
+<span class="ln">    }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// Jetpack Compose (Android): la misma fila</span>
+<span class="ln">@Composable</span>
+<span class="ln">fun FilaPedido(pedido: Pedido) {</span>
+<span class="ln">    Row(Modifier.fillMaxWidth()) {</span>
+<span class="ln">        Column(Modifier.weight(1f)) {</span>
+<span class="ln">            Text("Pedido ${pedido.pedidoId}", style = MaterialTheme.typography.titleMedium)</span>
+<span class="ln">            Text(pedido.estado)</span>
+<span class="ln">        }</span>
+<span class="ln">        Text(pedido.totalTexto)</span>
+<span class="ln">    }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La estructura es la misma: una fila con una columna de dos textos a la izquierda y el total a la derecha. Cambian el lenguaje, los nombres (<code>HStack</code> y <code>Row</code>, <code>VStack</code> y <code>Column</code>) y la forma de empujar el total al borde (<code>Spacer()</code> en SwiftUI, <code>weight(1f)</code> en Compose). Para una sola fila da igual; para una app entera son dos códigos que mantener al día.</p></div></section>
+<section><h2>Multiplataforma: un código y dos apps compiladas</h2><div class="prose"><p>Un framework <b>multiplataforma</b> (<i>cross-platform</i>) permite escribir la app una vez y producir las dos, la de iOS y la de Android. El resultado sigue siendo una app de verdad, instalada desde la tienda y compilada para el teléfono; lo que cambia es que entre tu código y el sistema hay una capa del framework. Hay tres formas de hacer esa capa, y el capítulo 4 las recorre con su código:</p><ul><li><b>Dibujar con su propio motor.</b> <b>Flutter</b>, de Google, con el lenguaje <b>Dart</b>, no usa los botones ni las listas del sistema: dibuja cada píxel de la pantalla con su propio motor de dibujo, igual en los dos teléfonos. Su versión 1.0, la primera estable, salió el 4 de diciembre de 2018.</li><li><b>Usar los componentes nativos.</b> <b>React Native</b>, presentado por Facebook en marzo de 2015, se escribe en JavaScript con la forma de React, pero cada <code>&lt;View&gt;</code> o <code>&lt;Text&gt;</code> termina siendo un componente nativo de iOS o de Android. Para Esteban, que ya sabe JavaScript, es el camino más corto.</li><li><b>Compartir solo la lógica.</b> <b>Kotlin Multiplatform</b>, de JetBrains, comparte en Kotlin lo que no se ve (el modelo, el repositorio, las reglas del negocio, la conexión con la API) y deja que cada plataforma tenga su interfaz nativa, o compartida con Compose Multiplatform.</li></ul><p><b>.NET MAUI</b> (<i>Multi-platform App UI</i>), de Microsoft, es la opción para los equipos que ya escriben C#: un solo proyecto que produce las apps de iOS y de Android con controles nativos.</p><p>Lo que se gana es un solo código, un solo equipo y una sola forma de probar, con un resultado que en la mayoría de las apps no se distingue de una nativa. Lo que se paga es esa capa intermedia. Cuando Apple o Google sacan algo nuevo, llega primero a las apps nativas y después al framework. Cuando la app necesita un sensor que el framework no cubre, hay que escribir un <b>módulo nativo</b> (<i>native module</i>) en Swift y en Kotlin de todos modos. Y el equipo depende de las decisiones y de la salud de un proyecto que no controla.</p></div></section>
+<section><h2>Híbridas: la web dentro de una app</h2><div class="prose"><p>Una <b>app híbrida</b> (<i>hybrid app</i>) es una app nativa casi vacía que dentro tiene un <b>WebView</b>: un componente que muestra páginas web, como un navegador sin barra de direcciones. La interfaz es HTML, CSS y JavaScript, la misma tecnología de la web de la tienda, y cuando la página necesita algo del teléfono (la cámara, las notificaciones, el almacenamiento seguro) lo pide a través de un <b>puente</b> (<i>bridge</i>) de <b>complementos</b> (<i>plugins</i>) escritos en el lenguaje de cada plataforma.</p><p>Las herramientas de este enfoque son <b>Apache Cordova</b>, heredero de PhoneGap y el primero en popularizar ese puente, y <b>Capacitor</b>, su sucesor moderno, del equipo de <b>Ionic</b>, que además ofrece componentes con el aspecto de iOS y de Android. El capítulo 5 arma la app de la tienda con ellas.</p><p>Lo que se gana es reutilizar casi todo lo que el equipo ya tiene: la web, sus componentes, sus pruebas y su gente. Es el camino más barato si la tienda ya tiene una web móvil buena. Lo que se paga es que, en el fondo, es una página web: el desplazamiento, las animaciones y los gestos se notan distintos de los del sistema, y el rendimiento depende del WebView. Además, las tiendas no quieren webs disfrazadas. Las reglas de revisión de App Store lo dicen en su punto 4.2: la app debe incluir funciones, contenido e interfaz que la eleven por encima de un sitio web empaquetado (<i>repackaged website</i>). Una híbrida que solo envuelve la web de la tienda corre ese riesgo.</p></div></section>
+<section><h2>PWA: la web que se instala</h2><div class="prose"><p>Una <b>PWA</b> (<i>Progressive Web App</i>, aplicación web progresiva) es una web que el navegador permite <b>instalar</b>: tiene su ícono en la pantalla de inicio, se abre en su propia ventana sin la barra del navegador y funciona sin conexión. No pasa por ninguna tienda (aunque puede publicarse en algunas) y se actualiza como cualquier web: al publicar, todos tienen la versión nueva.</p><p>El nombre lo propusieron Alex Russell y Frances Berriman en un artículo de junio de 2015, para un tipo de web que el navegador podía tratar como app. Tres piezas la hacen posible, y el capítulo 5 las arma paso a paso:</p><ul><li>un <b>manifiesto</b> (<i>web app manifest</i>), un archivo JSON con el nombre, el ícono y los colores de la app;</li><li>un <b>Service Worker</b>, un programa en JavaScript que el navegador pone entre la página y la red, y que puede responder desde una copia guardada cuando no hay señal;</li><li><b>HTTPS</b>, porque un intermediario con tanto poder solo se permite en un origen seguro (o en <code>localhost</code>, mientras se desarrolla).</li></ul><p>Lo que se gana es una sola base de código para iOS, Android y la computadora, sin revisión ni comisiones de tienda, con un enlace como forma de llegar. Lo que se paga es que la PWA solo llega al hardware hasta donde la deja el navegador. Llega a la cámara y a la ubicación, con permiso. Al Bluetooth y al NFC llega en Chrome para Android, pero no en el iPhone, como mostró la práctica anterior. Y en iOS tiene más límites que en Android, que el capítulo 5 detalla. Para una app de consulta y compra como la de la tienda, eso puede bastar; para una que lee una pulsera por Bluetooth, no.</p></div><figure class="fig fig-comparacion" id="01-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 370" style="min-width:760px" role="img" aria-label="Lo que gana y lo que paga cada enfoque, en una tabla. Lenguaje: nativa, Swift y Kotlin; multiplataforma, Dart, JavaScript, Kotlin o C#; híbrida y PWA, HTML, CSS y JavaScript. Códigos que mantener: nativa, dos; multiplataforma, uno más módulos nativos si hace falta; híbrida, uno; PWA, uno. Interfaz: nativa, la del sistema; multiplataforma, la del framework o la del sistema; híbrida y PWA, web. Hardware: nativa, todo; multiplataforma, casi todo con módulos nativos; híbrida, lo que den los plugins; PWA, lo que dé el navegador. Cómo llega: tienda, tienda, tienda, y enlace o tienda. Actualizar: las tres primeras pasan por la revisión de la tienda; la PWA se actualiza al publicar. Lo fuerte va en verde y lo débil en naranja.">
+<text x="260.0" y="26" class="t t-b" text-anchor="middle">Nativa</text>
+<text x="440.0" y="26" class="t t-b" text-anchor="middle">Multiplataforma</text>
+<text x="620.0" y="26" class="t t-b" text-anchor="middle">Híbrida</text>
+<text x="800.0" y="26" class="t t-b" text-anchor="middle">PWA</text>
+<text x="20" y="70.0" class="t t-s t-b">Lenguaje</text>
+<rect x="174" y="44" width="172" height="42" rx="6" class="caja"/>
+<text x="260.0" y="70.0" class="t t-s" text-anchor="middle">Swift y Kotlin</text>
+<rect x="354" y="44" width="172" height="42" rx="6" class="caja"/>
+<text x="440.0" y="70.0" class="t t-s" text-anchor="middle">Dart, JS, Kotlin o C#</text>
+<rect x="534" y="44" width="172" height="42" rx="6" class="caja"/>
+<text x="620.0" y="70.0" class="t t-s k-enl t-b" text-anchor="middle">HTML, CSS y JS</text>
+<rect x="714" y="44" width="172" height="42" rx="6" class="caja"/>
+<text x="800.0" y="70.0" class="t t-s k-enl t-b" text-anchor="middle">HTML, CSS y JS</text>
+<text x="20" y="120.0" class="t t-s t-b">Códigos</text>
+<rect x="174" y="94" width="172" height="42" rx="6" class="caja"/>
+<text x="260.0" y="120.0" class="t t-s k-warm t-b" text-anchor="middle">dos</text>
+<rect x="354" y="94" width="172" height="42" rx="6" class="caja"/>
+<text x="440.0" y="120.0" class="t t-s k-enl t-b" text-anchor="middle">uno (+ módulos nativos)</text>
+<rect x="534" y="94" width="172" height="42" rx="6" class="caja"/>
+<text x="620.0" y="120.0" class="t t-s k-enl t-b" text-anchor="middle">uno</text>
+<rect x="714" y="94" width="172" height="42" rx="6" class="caja"/>
+<text x="800.0" y="120.0" class="t t-s k-enl t-b" text-anchor="middle">uno</text>
+<text x="20" y="170.0" class="t t-s t-b">Interfaz</text>
+<rect x="174" y="144" width="172" height="42" rx="6" class="caja"/>
+<text x="260.0" y="170.0" class="t t-s k-enl t-b" text-anchor="middle">la del sistema</text>
+<rect x="354" y="144" width="172" height="42" rx="6" class="caja"/>
+<text x="440.0" y="170.0" class="t t-s" text-anchor="middle">del framework o nativa</text>
+<rect x="534" y="144" width="172" height="42" rx="6" class="caja"/>
+<text x="620.0" y="170.0" class="t t-s k-warm t-b" text-anchor="middle">web</text>
+<rect x="714" y="144" width="172" height="42" rx="6" class="caja"/>
+<text x="800.0" y="170.0" class="t t-s k-warm t-b" text-anchor="middle">web</text>
+<text x="20" y="220.0" class="t t-s t-b">Hardware</text>
+<rect x="174" y="194" width="172" height="42" rx="6" class="caja"/>
+<text x="260.0" y="220.0" class="t t-s k-enl t-b" text-anchor="middle">todo</text>
+<rect x="354" y="194" width="172" height="42" rx="6" class="caja"/>
+<text x="440.0" y="220.0" class="t t-s" text-anchor="middle">casi todo, con módulos</text>
+<rect x="534" y="194" width="172" height="42" rx="6" class="caja"/>
+<text x="620.0" y="220.0" class="t t-s k-warm t-b" text-anchor="middle">lo que den los plugins</text>
+<rect x="714" y="194" width="172" height="42" rx="6" class="caja"/>
+<text x="800.0" y="220.0" class="t t-s k-warm t-b" text-anchor="middle">lo que dé el navegador</text>
+<text x="20" y="270.0" class="t t-s t-b">Cómo llega</text>
+<rect x="174" y="244" width="172" height="42" rx="6" class="caja"/>
+<text x="260.0" y="270.0" class="t t-s" text-anchor="middle">tienda</text>
+<rect x="354" y="244" width="172" height="42" rx="6" class="caja"/>
+<text x="440.0" y="270.0" class="t t-s" text-anchor="middle">tienda</text>
+<rect x="534" y="244" width="172" height="42" rx="6" class="caja"/>
+<text x="620.0" y="270.0" class="t t-s k-warm t-b" text-anchor="middle">tienda (riesgo regla 4.2)</text>
+<rect x="714" y="244" width="172" height="42" rx="6" class="caja"/>
+<text x="800.0" y="270.0" class="t t-s k-enl t-b" text-anchor="middle">enlace o tienda</text>
+<text x="20" y="320.0" class="t t-s t-b">Actualizar</text>
+<rect x="174" y="294" width="172" height="42" rx="6" class="caja"/>
+<text x="260.0" y="320.0" class="t t-s k-warm t-b" text-anchor="middle">revisión de la tienda</text>
+<rect x="354" y="294" width="172" height="42" rx="6" class="caja"/>
+<text x="440.0" y="320.0" class="t t-s k-warm t-b" text-anchor="middle">revisión de la tienda</text>
+<rect x="534" y="294" width="172" height="42" rx="6" class="caja"/>
+<text x="620.0" y="320.0" class="t t-s k-warm t-b" text-anchor="middle">revisión de la tienda</text>
+<rect x="714" y="294" width="172" height="42" rx="6" class="caja"/>
+<text x="800.0" y="320.0" class="t t-s k-enl t-b" text-anchor="middle">al publicar</text>
+<text x="20" y="362" class="t t-xs t-m">EN VERDE, LO QUE GANA · EN NARANJA, LO QUE PAGA · LAS DEMÁS, NEUTRAS</text>
+</svg></div><figcaption><b>Lo que gana y lo que paga cada enfoque.</b> Una tabla de cuatro columnas (nativa, multiplataforma, híbrida y PWA) y seis filas. Lenguaje: Swift y Kotlin; Dart, JavaScript, Kotlin o C#; HTML, CSS y JavaScript; HTML, CSS y JavaScript. Códigos que mantener: dos; uno (más módulos nativos si hace falta); uno; uno. Interfaz: la del sistema; la del framework o la del sistema; web; web. Hardware: todo; casi todo, con módulos nativos; lo que den los plugins; lo que dé el navegador. Cómo llega: tienda; tienda; tienda; enlace o tienda. Actualizar: revisión de la tienda; revisión de la tienda; revisión de la tienda (y la web dentro); al publicar. Las celdas fuertes van en verde y las débiles en naranja.</figcaption></figure></section>
+<section><h2>Cómo elegir: equipo, presupuesto, rendimiento y acceso al hardware</h2><div class="prose"><p>Ningún enfoque gana siempre. La pregunta útil no es «¿cuál es el mejor?», sino «¿cuál conviene para esta app, con este equipo y este presupuesto?». Esteban la ordena en preguntas, de la que más descarta a la que menos:</p><ol class="steps"><li><span><b>¿Cuántas plataformas, y quién la hace?</b> Si la app es solo para Android y el equipo ya sabe Kotlin, no hay nada que compartir: nativa.</span></li><li><span><b>¿Necesita hardware avanzado o un rendimiento exigente?</b> Bluetooth, NFC, sensores en segundo plano, gráficos pesados: la web y el WebView quedan cortos. Queda nativa, si hay equipo o presupuesto para dos, o una multiplataforma compilada, si no.</span></li><li><span><b>¿Tiene que estar en las tiendas?</b> Si basta con un enlace y el hardware está al alcance del navegador, una PWA es lo más simple.</span></li><li><span><b>¿Qué sabe el equipo y cuánto hay para gastar?</b> Un equipo web con poco presupuesto: híbrida. Con más presupuesto: React Native. Un equipo de C#: .NET MAUI. Uno de Kotlin: Kotlin Multiplatform.</span></li></ol></div><figure class="fig fig-flujo" id="01-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 552" style="min-width:740px" role="img" aria-label="El árbol de decisión del capítulo, de arriba abajo, con cuatro preguntas. Uno: ¿una sola plataforma y un equipo que ya la domina? Sí: nativa. No: sigue. Dos: ¿hardware avanzado o rendimiento exigente? Sí: nativa si hay equipo nativo o presupuesto alto, Kotlin Multiplatform con equipo de Kotlin, .NET MAUI con equipo de C#, y Flutter en los demás casos. No: sigue. Tres: ¿tiene que estar en las tiendas? No: PWA. Sí: sigue. Cuatro: ¿qué equipo y qué presupuesto? Web con poco presupuesto: híbrida; web con más: React Native; C#: .NET MAUI; Kotlin: Kotlin Multiplatform; nativo con presupuesto alto: nativa, y si no, Kotlin Multiplatform; sin equipo móvil: híbrida con poco presupuesto o Flutter. Al costado, una nota: sin conexión no cambia la rama, todos los enfoques pueden funcionar sin red.">
+<defs><marker id="f01d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<polygon points="30,60 210,16 390,60 210,104" class="caja"/>
+<text x="210" y="56" class="t t-s t-b" text-anchor="middle">① ¿Una sola plataforma y un</text>
+<text x="210" y="74" class="t t-s t-b" text-anchor="middle">equipo que ya la domina?</text>
+<polygon points="30,180 210,136 390,180 210,224" class="caja"/>
+<text x="210" y="176" class="t t-s t-b" text-anchor="middle">② ¿Hardware avanzado o</text>
+<text x="210" y="194" class="t t-s t-b" text-anchor="middle">rendimiento exigente?</text>
+<polygon points="30,300 210,256 390,300 210,344" class="caja"/>
+<text x="210" y="296" class="t t-s t-b" text-anchor="middle">③ ¿Tiene que estar</text>
+<text x="210" y="314" class="t t-s t-b" text-anchor="middle">en las tiendas?</text>
+<polygon points="30,420 210,376 390,420 210,464" class="caja"/>
+<text x="210" y="416" class="t t-s t-b" text-anchor="middle">④ ¿Qué equipo y</text>
+<text x="210" y="434" class="t t-s t-b" text-anchor="middle">qué presupuesto?</text>
+<path d="M210 104V134" class="ln" marker-end="url(#f01d5-a)"/>
+<text x="218" y="124.0" class="t t-xs t-m">NO</text>
+<path d="M210 224V254" class="ln" marker-end="url(#f01d5-a)"/>
+<text x="218" y="244.0" class="t t-xs t-m">NO</text>
+<path d="M210 344V374" class="ln" marker-end="url(#f01d5-a)"/>
+<text x="218" y="364.0" class="t t-xs t-m">SÍ</text>
+<path d="M390 60H466" class="ln" marker-end="url(#f01d5-a)"/>
+<text x="410" y="54" class="t t-xs t-m">SÍ</text>
+<rect x="470" y="40.0" width="410" height="40" rx="8" class="c-apl"/>
+<text x="486" y="64" class="t t-s t-b k-apl">Nativa: Swift y Kotlin</text>
+<path d="M390 180H466" class="ln" marker-end="url(#f01d5-a)"/>
+<text x="410" y="174" class="t t-xs t-m">SÍ</text>
+<rect x="470" y="134.0" width="410" height="92" rx="8" class="c-apl"/>
+<text x="486" y="157" class="t t-s t-b k-apl">Nativa, si hay equipo nativo o presupuesto alto</text>
+<text x="486" y="175" class="t t-s">Kotlin Multiplatform, si el equipo sabe Kotlin</text>
+<text x="486" y="193" class="t t-s">.NET MAUI, si el equipo sabe C#</text>
+<text x="486" y="211" class="t t-s">Flutter, en los demás casos</text>
+<path d="M390 300H466" class="ln" marker-end="url(#f01d5-a)"/>
+<text x="410" y="294" class="t t-xs t-m">NO</text>
+<rect x="470" y="280.0" width="410" height="40" rx="8" class="c-red"/>
+<text x="486" y="304" class="t t-s t-b k-red">PWA: la web que se instala</text>
+<path d="M390 420H466" class="ln" marker-end="url(#f01d5-a)"/>
+<rect x="470" y="356.0" width="410" height="128" rx="8" class="c-tra"/>
+<text x="486" y="379" class="t t-s t-b k-tra">Web y presupuesto bajo: híbrida (Capacitor)</text>
+<text x="486" y="397" class="t t-s">Web y presupuesto medio o alto: React Native</text>
+<text x="486" y="415" class="t t-s">C#: .NET MAUI  ·  Kotlin: Kotlin Multiplatform</text>
+<text x="486" y="433" class="t t-s">Nativo y presupuesto alto: nativa</text>
+<text x="486" y="451" class="t t-s">Nativo, si no: Kotlin Multiplatform</text>
+<text x="486" y="469" class="t t-s">Sin equipo móvil: híbrida (bajo) o Flutter</text>
+<rect x="30" y="502" width="850" height="36" rx="8" class="d-sis"/>
+<text x="455" y="525" class="t t-s k-sis" text-anchor="middle">Sin conexión no cambia la rama: los cuatro enfoques pueden funcionar sin red; cambia cómo se resuelve.</text>
+</svg></div><figcaption><b>El árbol de decisión del capítulo.</b> De arriba abajo, cuatro rombos de pregunta. ① ¿Una sola plataforma y un equipo que ya la domina? Sí: nativa. No: sigue. ② ¿Hardware avanzado o rendimiento exigente? Sí: nativa (si hay equipo nativo o presupuesto alto), Kotlin Multiplatform (equipo de Kotlin), .NET MAUI (equipo de C#) o Flutter (los demás). No: sigue. ③ ¿Tiene que estar en las tiendas? No: PWA. Sí: sigue. ④ ¿Qué equipo y qué presupuesto? Web con poco presupuesto: híbrida; web con más: React Native; C#: .NET MAUI; Kotlin: Kotlin Multiplatform; nativo con presupuesto alto: nativa, y si no, Kotlin Multiplatform; sin equipo móvil: híbrida o Flutter. Abajo, una nota: «sin conexión no cambia la rama: todos los enfoques pueden funcionar sin red».</figcaption></figure><div class="prose"><p>Fíjate en lo que <b>no</b> está en el árbol: funcionar sin conexión. Es un requisito importante, y para la app de la tienda es obligatorio, pero no decide el enfoque, porque los cuatro pueden cumplirlo: la nativa y la multiplataforma con una base de datos en el teléfono, la híbrida y la PWA con el Service Worker y el almacenamiento del navegador. Lo que cambia es cómo se resuelve, no si se puede. Lo mismo pasa con la cámara para una foto: hasta la web llega a ella.</p><p>El caso de Tienda Ejemplo pasa así por el árbol. La app es para iOS y Android. No necesita más hardware que las notificaciones. Tiene que estar en las tiendas, porque ahí la buscan los clientes. El equipo escribe JavaScript (la web y el panel de Olga) y el presupuesto es medio. Resultado: <b>React Native</b>. Con poco presupuesto, el mismo árbol diría híbrida; si la tienda se conformara con un enlace, PWA. Este curso igual construye la pantalla «Mis pedidos» en los cuatro enfoques: para elegir bien hay que haberlos visto.</p></div><div class="lab" id="01-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Elegir el enfoque según el caso: mueve los requisitos y mira la recomendación</h3></div><p class="hint">Empieza con el caso de la tienda y cambia un requisito a la vez: las plataformas, el hardware (cámara o Bluetooth y NFC), el rendimiento, si tiene que estar en las tiendas, si funciona sin conexión, qué sabe el equipo y el presupuesto. El árbol se ilumina por donde pasa la decisión, el teléfono muestra cómo llegaría la app y la lectura explica cada paso. Es el mismo árbol de <code>cap01_panorama/elegir.mjs</code>: con los mismos requisitos, la misma respuesta.</p><style>
+[id="01-lab-1"] .c1a-zona{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin:12px 0}
+[id="01-lab-1"] .c1a-marco{flex:0 0 auto;width:min(100%,260px);display:flex;justify-content:center}
+[id="01-lab-1"] .c1a-tel{width:240px;max-width:100%;height:470px;border:10px solid var(--ink);border-radius:30px;background:var(--paper);overflow:hidden;position:relative;box-sizing:border-box}
+[id="01-lab-1"] .c1a-pant{position:absolute;inset:0;padding:10px;font:400 .76rem/1.4 var(--f-body);color:var(--ink);overflow:auto}
+[id="01-lab-1"] .c1a-barra{display:flex;justify-content:space-between;font:600 .7rem var(--f-mono);color:var(--muted);margin-bottom:10px}
+[id="01-lab-1"] .c1a-inicio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;font-size:.68rem;margin-bottom:12px}
+[id="01-lab-1"] .c1a-ico{width:42px;height:42px;border-radius:11px;margin:0 auto 3px;background:var(--line);display:flex;align-items:center;justify-content:center;font:700 .62rem var(--f-display);color:var(--paper)}
+[id="01-lab-1"] .c1a-ico.t{background:var(--accent)}
+[id="01-lab-1"] .c1a-ico.web{border-radius:50%}
+[id="01-lab-1"] .c1a-ficha{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px}
+[id="01-lab-1"] .c1a-ficha h4{margin:0 0 4px;font:700 .82rem var(--f-display)}
+[id="01-lab-1"] .c1a-ficha p{margin:0 0 6px;color:var(--muted)}
+[id="01-lab-1"] .c1a-cap{list-style:none;margin:0;padding:0}
+[id="01-lab-1"] .c1a-cap li{display:flex;justify-content:space-between;gap:6px;border-top:1px solid var(--line);padding:3px 0}
+[id="01-lab-1"] .c1a-si{color:var(--good);font-weight:700}
+[id="01-lab-1"] .c1a-no{color:var(--warm);font-weight:700}
+[id="01-lab-1"] .c1a-medio{color:var(--muted);font-weight:700}
+[id="01-lab-1"] .c1a-lado{flex:1 1 280px;min-width:0}
+[id="01-lab-1"] .c1a-arbol{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+[id="01-lab-1"] .c1a-arbol li{border:1.5px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--card);color:var(--muted);font:500 .8rem/1.4 var(--f-body)}
+[id="01-lab-1"] .c1a-arbol li b{font-family:var(--f-display)}
+[id="01-lab-1"] .c1a-arbol li.on{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+[id="01-lab-1"] .c1a-arbol li.fin{border-color:var(--good);background:var(--good-soft);color:var(--ink)}
+[id="01-lab-1"] .c1a-arbol .r{display:block;font:600 .76rem var(--f-mono);margin-top:2px}
+[id="01-lab-1"] .readout.texto{display:block;line-height:1.55}
+</style>
+<div class="opciones">
+  <label>Plataformas
+    <select id="c1a-plataformas"><option value="ambas">iOS y Android</option><option value="android">solo Android</option><option value="ios">solo iOS</option></select>
+  </label>
+  <label>Hardware
+    <select id="c1a-hardware"><option value="ninguno">nada especial</option><option value="camara">cámara y ubicación</option><option value="avanzado">Bluetooth, NFC o sensores en segundo plano</option></select>
+  </label>
+  <label>Rendimiento
+    <select id="c1a-rendimiento"><option value="normal">normal (listas y formularios)</option><option value="exigente">exigente (animaciones, gráficos)</option></select>
+  </label>
+  <label>¿En las tiendas?
+    <select id="c1a-tienda"><option value="si">sí, App Store y Google Play</option><option value="no">no, basta un enlace</option></select>
+  </label>
+  <label>Sin conexión
+    <select id="c1a-sinConexion"><option value="si">tiene que funcionar sin red</option><option value="no">no hace falta</option></select>
+  </label>
+  <label>Equipo
+    <select id="c1a-equipo"><option value="web">web (JavaScript)</option><option value="nativo">nativo (Swift y Kotlin)</option><option value="kotlin">Kotlin</option><option value="dotnet">C# (.NET)</option><option value="ninguno">ninguno todavía</option></select>
+  </label>
+  <label>Presupuesto
+    <select id="c1a-presupuesto"><option value="bajo">bajo</option><option value="medio">medio</option><option value="alto">alto (dos equipos)</option></select>
+  </label>
+</div>
+<div class="btns" role="group" aria-label="Acciones">
+  <button type="button" id="c1a-caso">Volver al caso de la tienda</button>
+</div>
+<div class="c1a-zona">
+  <div class="c1a-marco"><div class="c1a-tel" aria-hidden="true"><div class="c1a-pant" id="c1a-pant"></div></div></div>
+  <div class="c1a-lado">
+    <ol class="c1a-arbol" id="c1a-arbol"></ol>
+  </div>
+</div>
+<div class="readout texto" id="c1a-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>El mismo árbol en la terminal</h3></div><p>Vas a correr el árbol de decisión del laboratorio como un script de Node y sus pruebas. Desde la carpeta <code>tienda-movil</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>node cap01_panorama/elegir.mjs</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap01_panorama/elegir.mjs --presupuesto bajo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap01_panorama/elegir.mjs --tienda no --hardware camara</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test cap01_panorama/elegir.test.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara la respuesta del primer comando con la del laboratorio en su estado inicial.</span></li><li><span>Prueba una combinación propia, por ejemplo <code>--hardware avanzado --equipo kotlin</code>, y búscala en el diagrama del árbol.</span></li><li><span>Abre <code>cap01_panorama/elegir.test.mjs</code> y lee la prueba «sin conexión no cambia la elección».</span></li></ol><p><b>Qué observar:</b> el primer comando imprime los siete requisitos del caso de la tienda y <code>Enfoque: Multiplataforma con componentes nativos. Por ejemplo: React Native (JavaScript).</code>, con un camino de dos pasos y la nota sobre la base local. Con <code>--presupuesto bajo</code> cambia a <code>Híbrida</code> y aparece el aviso de la regla 4.2 de App Store; con <code>--tienda no --hardware camara</code>, a <code>PWA</code>, con la nota de que la web llega a la cámara con permiso. Las pruebas terminan en <code>ℹ pass 8</code>; una de ellas recorre las 1.080 combinaciones posibles de requisitos y comprueba que ninguna queda sin respuesta.</p></div><div class="prose"><p>Una decisión así merece quedar por escrito, con las opciones que se descartaron y por qué: es un <b>registro de decisión de arquitectura</b> (<i>Architecture Decision Record</i>, ADR), como explica <a href="https://aaramirez.github.io/desarrollo-de-aplicaciones/09-arquitectura-como-decision.html" target="_blank" rel="noopener">«Ingeniería de software», capítulo 9</a>. Dentro de dos años, cuando alguien pregunte por qué la app de la tienda está en React Native, la respuesta no dependerá de la memoria de Esteban.</p></div><div class="ml"><b>En la práctica</b><p>En las empresas, la elección casi nunca es pura. Es común encontrar apps nativas con algunas pantallas web dentro (los términos y condiciones, una sección de ayuda, una promoción que cambia cada semana), porque esas pantallas se actualizan sin pasar por la revisión de la tienda. También es común lo contrario: una app multiplataforma con unos pocos módulos nativos para lo que el framework no cubre, como un lector de códigos o un pago con NFC. Y muchos equipos empiezan por la web móvil y la PWA para validar la idea, y solo después invierten en una app de tienda. Las herramientas que nombra este capítulo son ejemplos públicos; la decisión sale de las mismas preguntas del árbol: plataformas, hardware, rendimiento, tiendas, equipo y presupuesto.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Elegir el enfoque por los requisitos y no por la moda.</b> Un teléfono no es una computadora pequeña: la pantalla se toca, la batería se acaba, la red va y viene, los sensores se piden con permiso y el sistema cierra la app cuando quiere. Desde 2007 y 2008 hay dos plataformas, iOS y Android, y dos tiendas que deciden qué entra. Para llegar a ellas hay cuatro caminos. La nativa da todo, pero son dos apps. La multiplataforma da un código para las dos, con una capa del framework en medio. La híbrida reutiliza la web dentro de un WebView, a riesgo de sentirse web y de que la tienda la rechace. Y la PWA es la web instalable, sin tienda, hasta donde el navegador la deja llegar. El árbol del capítulo ordena la decisión: plataformas y equipo, hardware y rendimiento, tiendas, y equipo y presupuesto. Funcionar sin conexión no decide: los cuatro pueden.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué cinco cosas hacen distinto a un teléfono de una computadora?</summary><p>La pantalla pequeña y táctil, la batería, la red que va y viene, los sensores que se piden con permiso y un sistema que pausa y cierra la app cuando quiere.</p></details><details><summary>¿Qué juntaron las tiendas de apps de 2008 que antes estaba separado?</summary><p>Un lugar único para encontrar apps, el cobro y una revisión que decide qué entra.</p></details><details><summary>¿En qué se diferencian Flutter y React Native, si los dos son multiplataforma?</summary><p>Flutter dibuja cada píxel con su propio motor; React Native traduce sus componentes a los componentes nativos de cada sistema.</p></details><details><summary>¿Por qué una app híbrida puede ser rechazada en App Store?</summary><p>Porque la regla 4.2 pide que la app vaya más allá de un sitio web empaquetado; una híbrida que solo envuelve la web corre ese riesgo.</p></details><details><summary>¿Qué tres piezas hacen que una web sea una PWA?</summary><p>El manifiesto, el Service Worker y servirla por HTTPS (o desde localhost mientras se desarrolla).</p></details><details><summary>¿Por qué funcionar sin conexión no aparece en el árbol de decisión?</summary><p>Porque los cuatro enfoques pueden cumplirlo: cambia cómo se resuelve (base local o Service Worker), no qué enfoque conviene.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué fue Java ME y cómo se instalaban las apps en los teléfonos antes de las tiendas?<small>Pista: busca «Java ME MIDlet» y «J2ME».</small></li><li>¿Qué es un APK y qué es un Android App Bundle (AAB), y por qué Google Play pide el segundo?<small>Pista: busca «Android App Bundle» en developer.android.com.</small></li><li>¿Qué comisión cobran App Store y Google Play por las ventas dentro de una app, y qué cambió con las leyes de mercados digitales de los últimos años?<small>Pista: busca «App Store small business program» y «Digital Markets Act app stores».</small></li><li>¿Qué es una Trusted Web Activity y cómo permite publicar una PWA en Google Play?</li><li>¿Por qué Xcode solo corre en una Mac, y qué alternativas usan los equipos que compilan apps de iOS en la nube?<small>Pista: busca «macOS build runners iOS CI».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone/" target="_blank" rel="noopener">Apple Reinvents the Phone with iPhone <small>el comunicado de Apple del 9 de enero de 2007, en inglés</small></a><a class="vid" href="https://www.apple.com/newsroom/2008/07/10iPhone-3G-on-Sale-Tomorrow/" target="_blank" rel="noopener">iPhone 3G on Sale Tomorrow <small>el comunicado del 10 de julio de 2008 con la apertura de la App Store, en inglés</small></a><a class="vid" href="https://android-developers.googleblog.com/2017/05/android-announces-support-for-kotlin.html" target="_blank" rel="noopener">Android Announces Support for Kotlin <small>el anuncio de Google del 17 de mayo de 2017, en inglés</small></a><a class="vid" href="https://infrequently.org/2015/06/progressive-apps-escaping-tabs-without-losing-our-soul/" target="_blank" rel="noopener">Progressive Web Apps: Escaping Tabs Without Losing Our Soul <small>el artículo de Alex Russell de 2015 que bautizó a las PWA, en inglés</small></a><a class="vid" href="https://developer.mozilla.org/es/docs/Web/Progressive_web_apps" target="_blank" rel="noopener">Aplicaciones web progresivas, en MDN <small>qué es una PWA y cómo se arma, en español</small></a><a class="vid" href="https://developer.apple.com/app-store/review/guidelines/" target="_blank" rel="noopener">App Store Review Guidelines <small>las reglas de revisión de Apple, incluida la 4.2, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="01-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  const CLAVES=['plataformas','hardware','rendimiento','tienda','sinConexion','equipo','presupuesto'];
+  const CASO={plataformas:'ambas',hardware:'ninguno',rendimiento:'normal',tienda:'si',sinConexion:'si',equipo:'web',presupuesto:'medio'};
+  const ENFOQUES={
+    nativa:{nombre:'Nativa',ejemplo:'Swift y SwiftUI en iOS, Kotlin y Jetpack Compose en Android',ico:'N'},
+    flutter:{nombre:'Multiplataforma con motor propio',ejemplo:'Flutter (Dart)',ico:'F'},
+    'react-native':{nombre:'Multiplataforma con componentes nativos',ejemplo:'React Native (JavaScript)',ico:'RN'},
+    kmp:{nombre:'Multiplataforma con lógica compartida',ejemplo:'Kotlin Multiplatform',ico:'K'},
+    maui:{nombre:'Multiplataforma en C#',ejemplo:'.NET MAUI',ico:'C#'},
+    hibrida:{nombre:'Híbrida',ejemplo:'la web en un WebView, con Ionic y Capacitor',ico:'H'},
+    pwa:{nombre:'PWA',ejemplo:'la web que se instala: manifiesto y Service Worker',ico:'W'}
+  };
+  // El mismo árbol de cap01_panorama/elegir.mjs: mismas preguntas, mismo orden, mismos textos.
+  function elegir(r){
+    const camino=[]; const nodos=[]; let enfoque;
+    const unaSola=r.plataformas!=='ambas';
+    if(unaSola&&(r.equipo==='nativo'||(r.plataformas==='android'&&r.equipo==='kotlin'))){
+      nodos.push([1,'sí']);
+      camino.push('Una sola plataforma y un equipo que ya la domina: no hay código que compartir.');
+      enfoque='nativa';
+    } else {
+      nodos.push([1,'no']);
+      if(r.hardware==='avanzado'||r.rendimiento==='exigente'){
+        nodos.push([2,'sí']);
+        camino.push(r.hardware==='avanzado'
+          ?'Hardware avanzado (Bluetooth, NFC, sensores en segundo plano): la web y el WebView quedan cortos.'
+          :'Rendimiento exigente (animaciones pesadas, gráficos): la web y el WebView quedan cortos.');
+        if(r.equipo==='nativo'||r.presupuesto==='alto'){camino.push(r.equipo==='nativo'?'El equipo ya sabe Swift y Kotlin.':'Hay presupuesto para dos equipos.');enfoque='nativa';}
+        else if(r.equipo==='kotlin'){camino.push('El equipo sabe Kotlin: comparte la lógica y deja la interfaz nativa.');enfoque='kmp';}
+        else if(r.equipo==='dotnet'){camino.push('El equipo sabe C#: un solo código, con módulos nativos para el hardware.');enfoque='maui';}
+        else{camino.push('Sin presupuesto para dos equipos: un solo código compilado que dibuja con su propio motor.');enfoque='flutter';}
+      } else {
+        nodos.push([2,'no']);
+        if(r.tienda==='no'){
+          nodos.push([3,'no']);
+          camino.push('Hardware y rendimiento a su alcance, y basta con un enlace: no hace falta pasar por las tiendas.');
+          enfoque='pwa';
+        } else {
+          nodos.push([3,'sí']); nodos.push([4,'']);
+          camino.push('Hace falta estar en las tiendas, con hardware y rendimiento corrientes.');
+          if(r.equipo==='web'){
+            if(r.presupuesto==='bajo'){camino.push('Equipo web y poco presupuesto: se reutiliza la web dentro de una app.');enfoque='hibrida';}
+            else{camino.push('Equipo web con presupuesto para una interfaz nativa: JavaScript con componentes nativos.');enfoque='react-native';}
+          } else if(r.equipo==='dotnet'){camino.push('El equipo sabe C#.');enfoque='maui';}
+          else if(r.equipo==='kotlin'){camino.push('El equipo sabe Kotlin: comparte la lógica y deja la interfaz nativa.');enfoque='kmp';}
+          else if(r.equipo==='nativo'){
+            if(r.presupuesto==='alto'){camino.push('Equipo nativo y presupuesto para mantener dos apps.');enfoque='nativa';}
+            else{camino.push('Equipo nativo sin presupuesto para dos apps completas: se comparte la lógica en Kotlin.');enfoque='kmp';}
+          } else if(r.presupuesto==='bajo'){camino.push('Sin equipo móvil y con poco presupuesto: lo más barato de formar es un equipo web.');enfoque='hibrida';}
+          else{camino.push('Sin equipo móvil: un solo código compilado y un solo lenguaje que aprender.');enfoque='flutter';}
+        }
+      }
+    }
+    const notas=[];
+    if(r.sinConexion==='si') notas.push(enfoque==='pwa'||enfoque==='hibrida'
+      ?'Sin conexión no cambió la elección: aquí se resuelve con el Service Worker o el almacenamiento del WebView y una base local (capítulos 5 y 7).'
+      :'Sin conexión no cambió la elección: aquí se resuelve con una base local en el teléfono y una cola de cambios (capítulo 7).');
+    if(enfoque==='pwa'&&r.hardware==='camara') notas.push('La web llega a la cámara y a la ubicación, siempre con el permiso de la persona.');
+    if(enfoque==='pwa'&&r.plataformas!=='android') notas.push('En iOS una PWA tiene más límites que en Android (capítulo 5): revísalos antes de decidir.');
+    if(enfoque==='hibrida') notas.push('Una app que solo envuelve la web puede ser rechazada en App Store (regla 4.2, funcionalidad mínima).');
+    let ejemplo=ENFOQUES[enfoque].ejemplo;
+    if(enfoque==='nativa'&&r.plataformas==='android') ejemplo='Kotlin y Jetpack Compose';
+    if(enfoque==='nativa'&&r.plataformas==='ios') ejemplo='Swift y SwiftUI';
+    return {enfoque,nombre:ENFOQUES[enfoque].nombre,ejemplo,camino,notas,nodos};
+  }
+  const PREGUNTAS=['¿Una sola plataforma y un equipo que ya la domina?','¿Hardware avanzado o rendimiento exigente?','¿Tiene que estar en las tiendas?','¿Qué equipo y qué presupuesto?'];
+  const leer=()=>Object.fromEntries(CLAVES.map(k=>[k,$('#c1a-'+k).value]));
+  function capacidades(r,e){
+    // Qué tan bien llega cada enfoque a lo que pide la app (simplificado, como en la tabla del capítulo).
+    const web=e==='pwa'||e==='hibrida';
+    const filas=[];
+    filas.push(['Notificaciones', e==='pwa'&&r.plataformas!=='android'?['con límites en iOS','medio']:['sí','si']]);
+    if(r.hardware==='camara') filas.push(['Cámara y ubicación',['sí, con permiso','si']]);
+    if(r.hardware==='avanzado') filas.push(['Bluetooth y NFC', e==='pwa'?['no en iOS','no']:e==='hibrida'?['con plugins','medio']:e==='nativa'?['sí','si']:['con módulos nativos','medio']]);
+    if(r.rendimiento==='exigente') filas.push(['Animaciones pesadas', web?['limitado','no']:['sí','si']]);
+    if(r.sinConexion==='si') filas.push(['Sin conexión', web?['Service Worker','si']:['base local','si']]);
+    filas.push(['Códigos que mantener', e==='nativa'&&r.plataformas==='ambas'?['dos','medio']:['uno','si']]);
+    filas.push(['Actualizar', e==='pwa'?['al publicar','si']:['revisión de la tienda','medio']]);
+    return filas;
+  }
+  function instalacion(r,e){
+    if(e==='pwa') return 'Desde el navegador: «Agregar a la pantalla de inicio». Sin tienda.';
+    if(r.plataformas==='android') return 'Desde Google Play.';
+    if(r.plataformas==='ios') return 'Desde App Store.';
+    return 'Desde App Store y Google Play.';
+  }
+  function pintar(){
+    const r=leer(); const res=elegir(r); const e=res.enfoque;
+    // Árbol
+    const visit=new Map(res.nodos.map(([n,a])=>[n,a]));
+    $('#c1a-arbol').innerHTML=PREGUNTAS.map((q,i)=>{
+      const n=i+1; const on=visit.has(n);
+      const resp=on?(n===4?'→ '+res.ejemplo.split(' (')[0]:'→ '+visit.get(n)):'(no se pregunta)';
+      return '<li class="'+(on?'on':'')+'"><b>'+'①②③④'[i]+' '+q+'</b><span class="r">'+resp+'</span></li>';
+    }).join('')+'<li class="fin"><b>'+res.nombre+'</b><span class="r">'+res.ejemplo+'</span></li>';
+    // Teléfono
+    const ico=ENFOQUES[e].ico;
+    const filas=capacidades(r,e).map(([k,[v,c]])=>'<li><span>'+k+'</span><span class="c1a-'+c+'">'+v+'</span></li>').join('');
+    $('#c1a-pant').innerHTML='<div class="c1a-barra"><span>10:30</span><span>'+(r.plataformas==='ios'?'iOS':r.plataformas==='android'?'Android':'iOS · Android')+'</span><span>4G ▮▮▮</span></div>'+
+      '<div class="c1a-inicio"><div><div class="c1a-ico"></div>Fotos</div><div><div class="c1a-ico t'+(e==='pwa'?' web':'')+'">'+ico+'</div>Tienda</div><div><div class="c1a-ico"></div>Mapas</div></div>'+
+      '<div class="c1a-ficha"><h4>App de Tienda Ejemplo</h4><p>'+instalacion(r,e)+'</p><ul class="c1a-cap">'+filas+'</ul></div>';
+    // Lectura
+    const cambiados=CLAVES.filter(k=>r[k]!==CASO[k]);
+    let h='<b>'+res.nombre+'</b>. Por ejemplo: '+res.ejemplo+'.<br>'+res.camino.map((p,i)=>(i+1)+'. '+p).join('<br>');
+    if(res.notas.length) h+='<br>'+res.notas.map(n=>'· '+n).join('<br>');
+    h+='<br><span style="color:var(--muted)">'+(cambiados.length?'Cambiaste '+cambiados.length+' requisito'+(cambiados.length>1?'s':'')+' respecto del caso de la tienda.':'Es el caso de la tienda: la misma respuesta que node cap01_panorama/elegir.mjs.')+'</span>';
+    $('#c1a-out').innerHTML=h;
+  }
+  CLAVES.forEach(k=>$('#c1a-'+k).addEventListener('change',pintar));
+  const alCaso=()=>{CLAVES.forEach(k=>{$('#c1a-'+k).value=CASO[k];});pintar();};
+  $('#c1a-caso').addEventListener('click',alCaso);
+  alCaso();
+})();
+</script>
+</body>
+</html>

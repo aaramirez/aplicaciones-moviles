@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Multiplataforma · Aplicaciones móviles · Aplicaciones móviles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se construye una app para el teléfono: nativa, multiplataforma, híbrida o PWA, con su ciclo de vida, sus datos sin conexión, sus patrones de arquitectura, su seguridad y el camino hasta la tienda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="multiplataforma">
+<header class="topbar"><a class="brand" href="index.html">Aplicaciones <b>móviles</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 04 DE 11</span><h1>Multiplataforma: Flutter, React Native, Kotlin Multiplatform y .NET MAUI</h1><p class="lede">Esteban Arango ya escribió la tarjeta de un producto en SwiftUI y en Compose, dos veces la misma pantalla. Este capítulo la escribe una vez más en cada uno de los cuatro frameworks multiplataforma que se ven en las ofertas de trabajo: Flutter, que dibuja cada píxel con su propio motor; React Native y .NET MAUI, que piden al sistema sus controles nativos; y Kotlin Multiplatform, que comparte solo la lógica y deja la pantalla nativa. La lógica de la tarjeta y del carrito es la misma en JavaScript, Dart, Kotlin y C#, y da los mismos 90,80 USD del pedido 60234 de Renata Ortiz; lo que cambia es quién dibuja, cómo se llega a la cámara o a la batería y cuánto se comparte de verdad.</p></header>
+<section><h2>Tres estrategias: dibujar con su propio motor, usar componentes nativos o compartir solo la lógica</h2><div class="prose"><p>En los capítulos <a href="02-ios.html">2</a> y <a href="03-android.html">3</a>, Esteban Arango, el desarrollador móvil de Tienda Ejemplo, construyó la pantalla del catálogo dos veces: en Swift con SwiftUI y en Kotlin con Compose. Cada cambio se hace dos veces, se prueba dos veces y, a veces, sale distinto. Las herramientas <b>multiplataforma</b> (<i>cross-platform</i>) prometen escribir una vez y entregar dos apps compiladas, una para la App Store y otra para Google Play. La pregunta es qué se escribe una vez y qué no.</p></div><div class="analogia"><b>Imagínalo así</b><p>Una editorial quiere publicar el mismo libro en dos países. Puede imprimirlo ella misma con su propia imprenta y mandar los ejemplares terminados: el libro se ve idéntico en los dos. Puede mandar el manuscrito a una imprenta local en cada país, que lo compone con sus propios tipos y papel: el texto es el mismo, pero cada edición tiene el aspecto de su país. O puede compartir solo la investigación y que un autor de cada país escriba su edición: el contenido de fondo es uno, la redacción es local.</p></div><div class="prose"><p>Esas son las tres estrategias, y cada framework elige una:</p><ol class="steps"><li><span><b>Motor propio</b> (<i>own rendering engine</i>). El framework trae su propio motor de dibujo y pinta cada píxel de la pantalla en una superficie que le presta el sistema. Es <b>Flutter</b>, de Google: la tarjeta es igual en iOS y en Android porque ninguno de los dos la dibuja.</span></li><li><span><b>Componentes nativos</b> (<i>native components</i>). Se escribe una sola interfaz, pero cada elemento se traduce al control del sistema: un botón de React Native o de .NET MAUI se vuelve un <code>UIButton</code> en iOS y un botón de Android en Android. Son <b>React Native</b> (JavaScript) y <b>.NET MAUI</b> (C#).</span></li><li><span><b>Lógica compartida</b> (<i>shared logic</i>). Se comparten el modelo de datos, las reglas y el cliente de la API, y la interfaz puede quedarse nativa: SwiftUI en iOS y Compose en Android. Es <b>Kotlin Multiplatform</b>, de JetBrains, que además ofrece una interfaz compartida opcional.</span></li></ol></div><figure class="fig fig-arquitectura" id="04-diagrama-1"><div class="lienzo"><svg viewBox="-74 0 974 430" style="min-width:760px" role="img" aria-label="Tres estrategias multiplataforma, en tres columnas con las mismas cuatro filas: la interfaz, la lógica, quién dibuja y el sistema. Motor propio, Flutter: una sola interfaz en Dart con widgets, la lógica compartida, y el motor Impeller pinta cada píxel en su propia superficie, igual en iOS y en Android. Componentes nativos, React Native y .NET MAUI: una sola interfaz en JSX o en XAML, la lógica compartida, y cada componente se vuelve una vista nativa distinta en cada sistema, UIView en iOS y una vista de Android. Lógica compartida, Kotlin Multiplatform: el modelo y el cliente de la API se escriben una vez en Kotlin, la interfaz se escribe dos veces, SwiftUI y Compose, o una sola con Compose Multiplatform, y dibujan las vistas de cada sistema. Abajo, la leyenda: verde es código que se escribe una vez, gris es lo que es distinto en cada plataforma.">
+<text x="155" y="30" class="t t-b" text-anchor="middle">Motor propio</text>
+<text x="155" y="48" class="t t-s t-m" text-anchor="middle">Flutter</text>
+<text x="450" y="30" class="t t-b" text-anchor="middle">Componentes nativos</text>
+<text x="450" y="48" class="t t-s t-m" text-anchor="middle">React Native · .NET MAUI</text>
+<text x="745" y="30" class="t t-b" text-anchor="middle">Lógica compartida</text>
+<text x="745" y="48" class="t t-s t-m" text-anchor="middle">Kotlin Multiplatform</text>
+
+<text x="-66" y="94" class="t t-xs t-m">INTERFAZ</text>
+<rect x="30" y="64" width="250" height="56" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="155" y="88" class="t t-s t-b" text-anchor="middle">una sola, en Dart</text>
+<text x="155" y="106" class="t t-s" text-anchor="middle">TarjetaProducto (widget)</text>
+<rect x="325" y="64" width="250" height="56" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="450" y="88" class="t t-s t-b" text-anchor="middle">una sola, en JSX o en XAML</text>
+<text x="450" y="106" class="t t-s" text-anchor="middle">&lt;TarjetaProducto&gt; · CatalogoPage</text>
+<rect x="620" y="64" width="122" height="56" rx="8" class="caja"/>
+<text x="681" y="88" class="t t-s t-b" text-anchor="middle">SwiftUI</text>
+<text x="681" y="106" class="t t-xs t-m" text-anchor="middle">IOS</text>
+<rect x="748" y="64" width="122" height="56" rx="8" class="caja"/>
+<text x="809" y="88" class="t t-s t-b" text-anchor="middle">Compose</text>
+<text x="809" y="106" class="t t-xs t-m" text-anchor="middle">ANDROID</text>
+<text x="745" y="136" class="t t-xs t-m" text-anchor="middle">o una sola: Compose Multiplatform</text>
+
+<text x="-66" y="172" class="t t-xs t-m">LÓGICA</text>
+<rect x="30" y="148" width="250" height="44" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="155" y="175" class="t t-s" text-anchor="middle">modelo y cliente de la API, en Dart</text>
+<rect x="325" y="148" width="250" height="44" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="450" y="175" class="t t-s" text-anchor="middle">modelo y cliente, en JavaScript o C#</text>
+<rect x="620" y="148" width="250" height="44" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="745" y="175" class="t t-s" text-anchor="middle">modelo y cliente, en Kotlin (commonMain)</text>
+
+<text x="-66" y="236" class="t t-xs t-m">DIBUJA</text>
+<rect x="30" y="208" width="250" height="56" rx="8" class="c-apl"/>
+<text x="155" y="232" class="t t-s t-b k-apl" text-anchor="middle">Impeller pinta cada píxel</text>
+<text x="155" y="250" class="t t-s k-apl" text-anchor="middle">en una sola superficie</text>
+<rect x="325" y="208" width="122" height="56" rx="8" class="caja"/>
+<text x="386" y="232" class="t t-s t-b t-mono" text-anchor="middle">UIView</text>
+<text x="386" y="250" class="t t-xs t-m" text-anchor="middle">UILABEL, UIBUTTON</text>
+<rect x="453" y="208" width="122" height="56" rx="8" class="caja"/>
+<text x="514" y="232" class="t t-s t-b t-mono" text-anchor="middle">ViewGroup</text>
+<text x="514" y="250" class="t t-xs t-m" text-anchor="middle">TEXTVIEW, BOTÓN</text>
+<rect x="620" y="208" width="122" height="56" rx="8" class="caja"/>
+<text x="681" y="232" class="t t-s t-b" text-anchor="middle">vistas de iOS</text>
+<text x="681" y="250" class="t t-xs t-m" text-anchor="middle">O COMPOSE</text>
+<rect x="748" y="208" width="122" height="56" rx="8" class="caja"/>
+<text x="809" y="232" class="t t-s t-b" text-anchor="middle">vistas de Android</text>
+<text x="809" y="250" class="t t-xs t-m" text-anchor="middle">O COMPOSE</text>
+
+<text x="-66" y="306" class="t t-xs t-m">SISTEMA</text>
+<g class="t t-s t-b" text-anchor="middle">
+<rect x="30" y="284" width="122" height="36" rx="18" class="caja"/><text x="91" y="307">iOS</text>
+<rect x="158" y="284" width="122" height="36" rx="18" class="caja"/><text x="219" y="307">Android</text>
+<rect x="325" y="284" width="122" height="36" rx="18" class="caja"/><text x="386" y="307">iOS</text>
+<rect x="453" y="284" width="122" height="36" rx="18" class="caja"/><text x="514" y="307">Android</text>
+<rect x="620" y="284" width="122" height="36" rx="18" class="caja"/><text x="681" y="307">iOS</text>
+<rect x="748" y="284" width="122" height="36" rx="18" class="caja"/><text x="809" y="307">Android</text>
+</g>
+<text x="155" y="346" class="t t-s t-m" text-anchor="middle">se ve igual en los dos sistemas</text>
+<text x="450" y="346" class="t t-s t-m" text-anchor="middle">cada sistema pone su control</text>
+<text x="745" y="346" class="t t-s t-m" text-anchor="middle">la interfaz puede ser 100 % nativa</text>
+
+<rect x="200" y="378" width="22" height="16" rx="3" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="230" y="391" class="t t-s">se escribe una vez para los dos sistemas</text>
+<rect x="520" y="378" width="22" height="16" rx="3" class="caja"/>
+<text x="550" y="391" class="t t-s">distinto en cada sistema</text>
+</svg></div><figcaption><b>Tres estrategias, cuatro filas.</b> Cada columna es una estrategia y cada fila, una capa de la app. En verde, lo que se escribe una vez; en gris, lo que cambia en cada sistema. Flutter comparte interfaz y lógica, y pinta con Impeller; React Native y .NET MAUI también, pero cada componente se vuelve una vista nativa; Kotlin Multiplatform comparte solo la lógica, o también la interfaz con Compose Multiplatform.</figcaption></figure><div class="prose"><p>Para comparar con justicia, la carpeta <code>cap04_multiplataforma/</code> del proyecto tiene una sola lógica escrita en cuatro lenguajes. <code>tarjeta.mjs</code> es la referencia: pasa el precio que llega como texto (<code>"22.90"</code>) a centavos enteros, para que las sumas no pierdan decimales, arma el texto de la tarjeta y suma el carrito. Las versiones en Dart, Kotlin y C# hacen lo mismo con los mismos nombres: lo único que cambia de una sección a otra es la interfaz.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>El mismo catálogo en JavaScript y en Dart</h3></div><p>Vas a pedir los productos a la API del curso y a dibujar las tarjetas en la terminal, primero con Node y después, si tienes el SDK de Dart, con Dart puro. Necesitas Node 22.18 o más nuevo; el proyecto no tiene dependencias, así que no hace falta <code>npm install</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Deja esa terminal abierta. En otra, desde <code>tienda-movil</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">node cap04_multiplataforma/catalogo.mjs</span>
+<span class="ln">node --test cap04_multiplataforma/tarjeta.test.mjs</span>
+<span class="ln">dart run cap04_multiplataforma/dart/catalogo.dart</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps"><li><span>Compara las diez líneas del catálogo con los productos de <code>datos/tienda.json</code>.</span></li><li><span>Busca la línea <code>Carrito:</code> y el cuerpo del pedido.</span></li><li><span>Si tienes Dart (<a href="https://dart.dev/get-dart" target="_blank" rel="noopener">dart.dev/get-dart</a>), compara su salida con la de Node, línea por línea. Si no, sáltate el tercer comando.</span></li><li><span>Al terminar, detén la API con Ctrl+C.</span></li></ol><p><b>Qué observar:</b> Node imprime «Catálogo de Tienda Ejemplo (10 productos)», una línea por producto (<code>[ 40] Cafetera modelo A   Cocina   22,90 USD</code>), <code>Carrito: 2 productos · 90,80 USD</code> y el cuerpo <code>{"clienteId":1042,"canal":"app","lineas":[…]}</code> del pedido de Renata. Las pruebas terminan con <code>ℹ tests 4</code> y <code>ℹ pass 4</code>. La versión en Dart, que pide la API con <code>dart:io</code> sin Flutter ni paquetes, imprime exactamente lo mismo, carácter por carácter (probado con Dart 3.14.2). Esa es la lógica que una app multiplataforma escribe una sola vez.</p></div></section>
+<section><h2>Flutter y Dart: todo es un widget</h2><div class="prose"><p><b>Flutter</b> es el kit de interfaz de Google. Su versión 1.0 se presentó el 4 de diciembre de 2018, y la versión estable vigente es la 3.50.1, del 20 de noviembre de 2026. Se programa en <b>Dart</b>, un lenguaje también de Google, con tipos, clases y <code>async</code>/<code>await</code>. Si vienes de JavaScript y TypeScript, se lee casi solo. Lo justo para la pantalla principal:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">final nombre = 'Cafetera modelo A';  // no se reasigna (como const en JS)</span>
+<span class="ln">var unidades = 0;                     // se reasigna</span>
+<span class="ln">String? cupon;                        // el ? permite null; sin él, el compilador lo impide</span>
+<span class="ln">int aCentavos(String monto) { … }     // tipos en los parámetros y el resultado</span>
+<span class="ln">Future&lt;void&gt; cargar() async {          // Future es la promesa de Dart</span>
+<span class="ln">  final r = await http.getUrl(uri);</span>
+<span class="ln">}</span>
+<span class="ln">final t = (titulo: 'Olla', precio: '67,90 USD');   // un record, desde Dart 3</span>
+<span class="ln">print('${t.titulo}: ${t.precio}');                 // interpolación con $</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Desde Dart 3, todo el código es seguro frente a <code>null</code> (<i>sound null safety</i>): un <code>String</code> nunca es <code>null</code>, como en Swift y Kotlin.</p><p>En Flutter, <b>todo es un widget</b> (<i>widget</i>): la tarjeta, el texto, el relleno, la fila, la pantalla entera y la app. Un widget es una descripción inmutable de un pedazo de interfaz, y se arma anidando widgets, como los componentes de React que <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">Aplicaciones web</a> explica en detalle. La tarjeta de <code>flutter/main.dart</code> es un <b><code>StatelessWidget</code></b>, un widget sin estado propio: recibe el producto y avisa hacia arriba cuando tocan «Agregar».</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">class TarjetaProducto extends StatelessWidget {</span>
+<span class="ln">  const TarjetaProducto({super.key, required this.producto,</span>
+<span class="ln">      required this.enCarrito, required this.alAgregar});</span>
+<span class="ln">  final Producto producto;</span>
+<span class="ln">  final int enCarrito;</span>
+<span class="ln">  final VoidCallback alAgregar;</span>
+<span class="ln"></span>
+<span class="ln">  @override</span>
+<span class="ln">  Widget build(BuildContext context) {</span>
+<span class="ln">    return Card(</span>
+<span class="ln">      child: Row(children: [</span>
+<span class="ln">        Expanded(child: Column(children: [</span>
+<span class="ln">          Text(producto.nombre),</span>
+<span class="ln">          Text(producto.categoria),</span>
+<span class="ln">          Text(formatoPrecio(producto.centavos)),</span>
+<span class="ln">        ])),</span>
+<span class="ln">        FilledButton(onPressed: alAgregar,</span>
+<span class="ln">            child: Text(enCarrito == 0 ? 'Agregar' : 'Agregar ($enCarrito)')),</span>
+<span class="ln">      ]),</span>
+<span class="ln">    );</span>
+<span class="ln">  }</span>
+<span class="ln">}</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 22 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El carrito vive en la pantalla, <code>Catalogo</code>, que es un <b><code>StatefulWidget</code></b>: guarda su estado en un objeto <code>State</code> que sobrevive entre dibujos. Cuando Renata toca «Agregar», el método <code>_agregar</code> llama a <b><code>setState</code></b>, que marca la pantalla como sucia; en el cuadro siguiente, Flutter vuelve a llamar a su <code>build</code> y construye la lista otra vez con los números nuevos. La lista es un <code>ListView.builder</code>, que solo crea las tarjetas que caben en la pantalla.</p><p>Que se cree todo de nuevo en cada toque suena caro, y no lo es, porque Flutter mantiene <b>tres árboles</b>. Los <b>widgets</b> son descripciones baratas que se tiran en cada <code>build</code>. Los <b>elementos</b> (<i>elements</i>) son el lugar que ocupa cada widget en la pantalla: se conservan mientras el tipo y la clave (<code>key</code>) del widget no cambien, y guardan el <code>State</code>. Los <b>objetos de render</b> (<i>render objects</i>) miden y pintan. Cuando llega un widget nuevo, su elemento compara y solo le pide al objeto de render lo que cambió. Un widget <code>const</code> es la misma instancia en cada <code>build</code>, y Flutter ni siquiera lo compara.</p></div><figure class="fig fig-esquema" id="04-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:760px" role="img" aria-label="Los tres árboles de Flutter y el camino hasta la pantalla. A la izquierda, el árbol de widgets de la tarjeta: Catalogo, Scaffold, ListView, TarjetaProducto, Card, Row, Column con tres Text y FilledButton; son descripciones baratas que se crean de nuevo en cada build. En el medio, el árbol de elementos con la misma forma: cada elemento es el lugar de un widget en la pantalla, guarda el estado y se reutiliza mientras el tipo y la clave no cambien. A la derecha, el árbol de objetos de render: RenderPadding, RenderFlex y RenderParagraph miden y pintan. Abajo, el recorrido de un cuadro: build, layout, paint y composición, y luego Impeller convierte las capas en órdenes para la GPU, Metal en iOS y Vulkan u OpenGL en Android, hasta la pantalla.">
+<defs>
+<marker id="f04d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f04d2-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>
+</defs>
+<text x="140" y="26" class="t t-b" text-anchor="middle">Widgets</text>
+<text x="140" y="44" class="t t-s t-m" text-anchor="middle">descripciones; nuevos en cada build</text>
+<text x="450" y="26" class="t t-b" text-anchor="middle">Elementos</text>
+<text x="450" y="44" class="t t-s t-m" text-anchor="middle">el lugar en pantalla; se reutilizan</text>
+<text x="760" y="26" class="t t-b" text-anchor="middle">Objetos de render</text>
+<text x="760" y="44" class="t t-s t-m" text-anchor="middle">miden y pintan</text>
+
+<g class="t t-s t-mono" text-anchor="middle">
+<rect x="70" y="60" width="140" height="26" rx="5" class="c-apl"/><text x="140" y="78" class="k-apl">Catalogo</text>
+<rect x="70" y="96" width="140" height="26" rx="5" class="caja"/><text x="140" y="114">Scaffold</text>
+<rect x="70" y="132" width="140" height="26" rx="5" class="caja"/><text x="140" y="150">ListView</text>
+<rect x="70" y="168" width="140" height="26" rx="5" class="caja"/><text x="140" y="186">TarjetaProducto</text>
+<rect x="70" y="204" width="140" height="26" rx="5" class="caja"/><text x="140" y="222">Card</text>
+<rect x="70" y="240" width="140" height="26" rx="5" class="caja"/><text x="140" y="258">Row</text>
+<rect x="20" y="276" width="110" height="26" rx="5" class="caja"/><text x="75" y="294">Column</text>
+<rect x="150" y="276" width="110" height="26" rx="5" class="caja"/><text x="205" y="294">FilledButton</text>
+<rect x="20" y="312" width="110" height="26" rx="5" class="caja"/><text x="75" y="330">Text × 3</text>
+<rect x="150" y="312" width="110" height="26" rx="5" class="caja"/><text x="205" y="330">Text</text>
+
+<rect x="380" y="60" width="140" height="26" rx="5" class="c-apl"/><text x="450" y="78" class="k-apl">StatefulElement</text>
+<rect x="380" y="96" width="140" height="26" rx="5" class="caja"/><text x="450" y="114">Element</text>
+<rect x="380" y="132" width="140" height="26" rx="5" class="caja"/><text x="450" y="150">Element</text>
+<rect x="380" y="168" width="140" height="26" rx="5" class="caja"/><text x="450" y="186">Element</text>
+<rect x="380" y="204" width="140" height="26" rx="5" class="caja"/><text x="450" y="222">Element</text>
+<rect x="380" y="240" width="140" height="26" rx="5" class="caja"/><text x="450" y="258">Element</text>
+<rect x="330" y="276" width="110" height="26" rx="5" class="caja"/><text x="385" y="294">Element</text>
+<rect x="460" y="276" width="110" height="26" rx="5" class="caja"/><text x="515" y="294">Element</text>
+<rect x="330" y="312" width="110" height="26" rx="5" class="caja"/><text x="385" y="330">Element × 3</text>
+<rect x="460" y="312" width="110" height="26" rx="5" class="caja"/><text x="515" y="330">Element</text>
+
+<rect x="690" y="132" width="140" height="26" rx="5" class="caja"/><text x="760" y="150">RenderSliverList</text>
+<rect x="690" y="204" width="140" height="26" rx="5" class="caja"/><text x="760" y="222">RenderPhysicalShape</text>
+<rect x="690" y="240" width="140" height="26" rx="5" class="caja"/><text x="760" y="258">RenderFlex</text>
+<rect x="640" y="276" width="110" height="26" rx="5" class="caja"/><text x="695" y="294">RenderFlex</text>
+<rect x="640" y="312" width="110" height="26" rx="5" class="caja"/><text x="695" y="330">RenderParagraph</text>
+<rect x="770" y="312" width="110" height="26" rx="5" class="caja"/><text x="825" y="330">RenderParagraph</text>
+</g>
+<g class="ln">
+<path d="M140 86V96M140 122V132M140 158V168M140 194V204M140 230V240M120 266L75 276M160 266L205 276M75 302V312M205 302V312"/>
+<path d="M450 86V96M450 122V132M450 158V168M450 194V204M450 230V240M430 266L385 276M470 266L515 276M385 302V312M515 302V312"/>
+<path d="M760 230V240M740 266L695 276M695 302V312M780 266L825 312"/>
+</g>
+<path d="M214 181H372" class="ln ln-d" marker-end="url(#f04d2-a)"/>
+<text x="293" y="174" class="t t-xs t-m" text-anchor="middle">CREA O ACTUALIZA</text>
+<path d="M524 253H682" class="ln ln-d" marker-end="url(#f04d2-a)"/>
+<text x="603" y="246" class="t t-xs t-m" text-anchor="middle">CREA O ACTUALIZA</text>
+<text x="760" y="104" class="t t-xs t-m" text-anchor="middle">NO TODO WIDGET TIENE UNO</text>
+
+<rect x="20" y="364" width="860" height="92" rx="10" class="c-apl"/>
+<text x="40" y="386" class="t t-xs k-apl">UN CUADRO (16,7 MS A 60 HZ)</text>
+<g class="t t-s t-b k-apl" text-anchor="middle">
+<rect x="40" y="398" width="110" height="40" rx="6" class="caja"/><text x="95" y="423">build</text>
+<rect x="175" y="398" width="110" height="40" rx="6" class="caja"/><text x="230" y="423">layout</text>
+<rect x="310" y="398" width="110" height="40" rx="6" class="caja"/><text x="365" y="423">paint</text>
+<rect x="445" y="398" width="120" height="40" rx="6" class="caja"/><text x="505" y="423">composición</text>
+<rect x="590" y="398" width="120" height="40" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/><text x="650" y="423">Impeller</text>
+<rect x="735" y="398" width="125" height="40" rx="6" class="caja"/><text x="797" y="417">GPU</text>
+</g>
+<text x="797" y="432" class="t t-xs t-m" text-anchor="middle">METAL · VULKAN</text>
+<g class="ln" marker-end="url(#f04d2-b)">
+<path d="M150 418H171" marker-end="url(#f04d2-b)"/><path d="M285 418H306" marker-end="url(#f04d2-b)"/><path d="M420 418H441" marker-end="url(#f04d2-b)"/><path d="M565 418H586" marker-end="url(#f04d2-b)"/><path d="M710 418H731" marker-end="url(#f04d2-b)"/>
+</g>
+</svg></div><figcaption><b>Los tres árboles de Flutter y el camino de un cuadro.</b> Los widgets de la tarjeta, los elementos que se reutilizan y los objetos de render, que no existen para todo widget (<code>TarjetaProducto</code> no pinta; su <code>Card</code> sí). Abajo, cada cuadro, 16,7 ms a 60 Hz: <i>build</i>, <i>layout</i>, <i>paint</i> y composición; Impeller entrega las capas a la GPU, con Metal en iOS y Vulkan u OpenGL en Android.</figcaption></figure><div class="prose"><p>¿Y quién pinta? El motor de Flutter, que hoy es <b>Impeller</b>. Según la documentación oficial, Impeller es el único motor de dibujo en iOS y el predeterminado en Android desde la API 29 a partir de Flutter 3.27, y en macOS, Windows y Linux desde la 3.47; la web sigue con Skia. Su objetivo principal es un rendimiento predecible: compila todos sus <i>shaders</i> (los programitas que corren en la GPU) cuando se construye el motor, no en el teléfono la primera vez que hacen falta, que era una causa conocida de tirones en las animaciones con el motor anterior.</p><p>Un cambio reciente: desde Flutter 3.50, la biblioteca de Material incluida en el framework está obsoleta, y los widgets de Material y de estilo iOS (Cupertino) viven en los paquetes <code>material_ui</code> y <code>cupertino_ui</code>. Por eso <code>flutter/main.dart</code> importa <code>package:material_ui/material_ui.dart</code>; los tutoriales anteriores usan el import viejo, y <code>dart fix</code> lo migra.</p></div><div class="lab" id="04-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El árbol de widgets de Flutter: cambia un estado y mira qué se reconstruye</h3></div><p class="hint">Toca «Agregar» en una de las tres tarjetas visibles y mira el árbol: qué widgets llamaron a su <code>build</code>, cuáles se crearon de nuevo, cuáles saltó Flutter por ser <code>const</code> y qué textos cambian de verdad en la pantalla. Cambia dónde vive el estado: en la pantalla, como en el proyecto; en cada tarjeta, y mira qué le pasa a la barra del total; o afuera, en un <code>ValueNotifier</code> que escucha solo lo que lo usa. Activa y desactiva <code>const</code>. Es un modelo simplificado, simulado en JavaScript con el catálogo de <code>flutter/main.dart</code>.</p><style>
+[id="04-lab-2"] .c04b-fila{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:4px 0 10px}
+[id="04-lab-2"] .c04b-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:12px 0 6px}
+[id="04-lab-2"] .c04b-chk{display:flex;gap:6px;align-items:center;font:600 .82rem var(--f-display);color:var(--ink)}
+[id="04-lab-2"] ul.c04b-arbol{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+[id="04-lab-2"] ul.c04b-arbol li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
+[id="04-lab-2"] .c04b-n{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 7px;font:500 .76rem var(--f-mono);background:var(--card);color:var(--ink);transition:background .2s,border-color .2s}
+[id="04-lab-2"] .c04b-n.c04b-build{background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+[id="04-lab-2"] .c04b-n.c04b-nuevo{border-color:var(--accent);border-style:solid}
+[id="04-lab-2"] .c04b-n.c04b-const{border-style:dashed;color:var(--muted)}
+[id="04-lab-2"] .c04b-n.c04b-cambia{box-shadow:0 0 0 2px var(--warm)}
+[id="04-lab-2"] .c04b-n.c04b-viejo{text-decoration:line-through;color:var(--warm)}
+[id="04-lab-2"] .c04b-ley{display:flex;flex-wrap:wrap;gap:6px 14px;font:500 .76rem var(--f-body);color:var(--muted);margin:8px 0}
+[id="04-lab-2"] .c04b-ley span{display:flex;gap:5px;align-items:center}
+[id="04-lab-2"] .c04b-pantalla{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:500 .82rem var(--f-body);background:var(--paper);overflow-wrap:anywhere}
+[id="04-lab-2"] .c04b-cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin:8px 0}
+[id="04-lab-2"] .c04b-cifra{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card)}
+[id="04-lab-2"] .c04b-cifra b{display:block;font:700 1.25rem var(--f-display);color:var(--ink)}
+[id="04-lab-2"] .c04b-cifra span{font:500 .74rem var(--f-body);color:var(--muted)}
+[id="04-lab-2"] .readout.texto{display:block;line-height:1.55}
+</style>
+<p class="hint">Modelo simplificado del laboratorio, simulado en JavaScript con el catálogo de <code>flutter/main.dart</code>: tres tarjetas visibles. Cuenta lo que hace Flutter en el cuadro siguiente a tu toque; no mide tiempos.</p>
+<span class="c04b-rot">Dónde vive el estado del carrito</span>
+<div class="btns" id="c04b-modo" role="group" aria-label="Dónde vive el estado">
+  <button type="button" data-v="pantalla" aria-pressed="true">En la pantalla (setState en Catalogo)</button>
+  <button type="button" data-v="tarjeta" aria-pressed="false">En cada tarjeta (StatefulWidget)</button>
+  <button type="button" data-v="notifier" aria-pressed="false">Afuera, escuchado donde se usa (ValueNotifier)</button>
+</div>
+<div class="c04b-fila" style="margin-top:10px">
+  <label class="c04b-chk"><input type="checkbox" id="c04b-const" checked> <span>Usar <code>const</code> en lo que no cambia</span></label>
+</div>
+<span class="c04b-rot">Toca «Agregar» en una tarjeta</span>
+<div class="btns" id="c04b-tocar" role="group" aria-label="Agregar un producto">
+  <button type="button" data-v="17">Reloj de pared modelo C</button>
+  <button type="button" data-v="40">Cafetera modelo A</button>
+  <button type="button" data-v="61">Olla modelo E</button>
+  <button type="button" data-v="0">Vaciar el carrito</button>
+</div>
+<span class="c04b-rot">El árbol de widgets después del toque</span>
+<ul class="c04b-arbol" id="c04b-arbol" aria-label="Árbol de widgets"></ul>
+<div class="c04b-ley" aria-hidden="true">
+  <span><i class="c04b-n c04b-build">build</i> se llamó a su build</span>
+  <span><i class="c04b-n c04b-nuevo">widget</i> se creó de nuevo</span>
+  <span><i class="c04b-n">widget</i> no se tocó</span>
+  <span><i class="c04b-n c04b-const">const</i> la misma instancia: se salta</span>
+  <span><i class="c04b-n c04b-cambia">texto</i> cambia en pantalla</span>
+</div>
+<div class="c04b-cifras" id="c04b-cifras"></div>
+<div class="c04b-pantalla" id="c04b-pantalla" aria-label="Lo que muestra la pantalla"></div>
+<div class="readout texto" id="c04b-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>La pantalla del catálogo en DartPad</h3></div><p>DartPad es el editor en línea oficial de Dart y Flutter: corre la app en el navegador, sin instalar nada y sin cuenta.</p><ol class="steps"><li><span>Abre <a href="https://dartpad.dev" target="_blank" rel="noopener">dartpad.dev</a>, borra el ejemplo y pega el contenido de <code>cap04_multiplataforma/flutter/main.dart</code> del proyecto. Toca <b>Run</b>.</span></li><li><span>Toca «Agregar» en la Cafetera modelo A y en la Olla modelo E.</span></li><li><span>En <code>TarjetaProducto</code>, cambia <code>FilledButton</code> por <code>OutlinedButton</code> y toca <b>Reload</b>: el estado se conserva (es la recarga en caliente, <i>hot reload</i>).</span></li></ol><p><b>Qué observar:</b> la pestaña Problems queda en 0 y la vista muestra «Catálogo» con las diez tarjetas, cada una con nombre, categoría, precio en negrita y su botón. Después de los dos toques, los botones dicen «Agregar (1)» y la barra de abajo, «2 productos · 90,80 USD», la misma cifra de la terminal (probado el 4 de diciembre de 2026 con Flutter 3.50.1 y Dart 3.14.0). Con la recarga en caliente, los botones cambian de estilo pero el carrito sigue con sus dos productos: Flutter reemplazó los widgets y conservó los elementos con su <code>State</code>.</p></div></section>
+<section><h2>React Native: JavaScript con componentes nativos y la nueva arquitectura</h2><div class="prose"><p><b>React Native</b> nació en Meta (entonces Facebook), que lo publicó como código abierto en 2015, y desde el 24 de febrero de 2026 pertenece a la React Foundation de la Linux Foundation. Su promesa es la de React: la interfaz como función del estado, escrita en JavaScript o TypeScript con JSX. Si ya sabes React, sabes la mitad. La otra mitad es que no hay HTML: en lugar de <code>&lt;div&gt;</code> y <code>&lt;p&gt;</code> hay <b>componentes nativos</b> (<i>core components</i>) que se convierten en las vistas del sistema al correr. <code>&lt;View&gt;</code> es un <code>UIView</code> en iOS y un <code>ViewGroup</code> en Android, y <code>&lt;Text&gt;</code>, la vista de texto de cada uno.</p><p>La tarjeta de <code>react-native/TarjetaProducto.jsx</code> se ve así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function TarjetaProducto({ producto, enCarrito, alAgregar }) {</span>
+<span class="ln">  const precio = formatoPrecio(producto.centavos);</span>
+<span class="ln">  return (</span>
+<span class="ln">    &lt;View style={estilos.tarjeta}&gt;</span>
+<span class="ln">      &lt;View style={estilos.textos} accessible</span>
+<span class="ln">            accessibilityLabel={`${producto.nombre}, ${producto.categoria}, ${precio}`}&gt;</span>
+<span class="ln">        &lt;Text style={estilos.nombre}&gt;{producto.nombre}&lt;/Text&gt;</span>
+<span class="ln">        &lt;Text&gt;{producto.categoria}&lt;/Text&gt;</span>
+<span class="ln">        &lt;Text style={estilos.precio}&gt;{precio}&lt;/Text&gt;</span>
+<span class="ln">      &lt;/View&gt;</span>
+<span class="ln">      &lt;Pressable onPress={alAgregar} accessibilityRole="button"&gt;</span>
+<span class="ln">        &lt;Text&gt;{enCarrito === 0 ? "Agregar" : `Agregar (${enCarrito})`}&lt;/Text&gt;</span>
+<span class="ln">      &lt;/Pressable&gt;</span>
+<span class="ln">    &lt;/View&gt;</span>
+<span class="ln">  );</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Los estilos son objetos de JavaScript con los nombres de CSS en <i>camelCase</i> (<code>borderRadius</code>, <code>paddingHorizontal</code>) y el diseño es <i>flexbox</i>, con una diferencia que despista al principio: la dirección por omisión es la columna, no la fila. La sombra delata la estrategia: en iOS se pide con <code>shadowColor</code> y <code>shadowOpacity</code>, y en Android con <code>elevation</code>, porque la pone el sistema y cada uno tiene la suya. El estado del carrito vive en <code>App.jsx</code> con <code>useState</code>, igual que en la web (<a href="https://aaramirez.github.io/frontend/04-estado.html" target="_blank" rel="noopener">Frontend, capítulo 4</a>), y la lista es una <code>FlatList</code>, que como <code>ListView.builder</code> solo crea las filas visibles.</p><p>El JavaScript corre en <b>Hermes</b>, un motor de JavaScript hecho para móviles, y la pregunta interesante es cómo habla con las vistas nativas. En la arquitectura original, por un <b>puente</b> (<i>bridge</i>): cada llamada se convertía en un mensaje JSON, viajaba en lotes y de forma asincrónica, y del otro lado se volvía a leer. Nada podía ser sincrónico, ni siquiera medir una vista. La <b>nueva arquitectura</b> quita el puente:</p><ul><li><b>JSI</b> (<i>JavaScript Interface</i>, interfaz de JavaScript) deja que el código de JavaScript guarde referencias directas a objetos de C++, y al revés, sin serializar nada.</li><li><b>Fabric</b> es el renderizador nuevo, escrito en C++: arma el árbol de vistas y puede medir y actualizar de forma sincrónica cuando hace falta.</li><li>Los <b>TurboModules</b> son los módulos nativos nuevos: se cargan la primera vez que se usan, no todos al arrancar.</li><li><b>Codegen</b> genera el código que une los dos lados a partir de una especificación escrita en TypeScript, para que los tipos coincidan.</li></ul><p>La nueva arquitectura es la predeterminada desde la versión 0.76 (octubre de 2024) y la única desde la 0.82 (octubre de 2025), en la que apagarla ya no tiene efecto. Hermes V1 es el motor por omisión desde la 0.84 (febrero de 2026), y la versión vigente es la 0.88, del 19 de octubre de 2026.</p></div><figure class="fig fig-arquitectura" id="04-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 450" style="min-width:760px" role="img" aria-label="React Native antes y después de la nueva arquitectura. Arriba, en gris, la arquitectura vieja: el hilo de JavaScript y el lado nativo hablan por un puente; cada llamada se convierte en un mensaje JSON que viaja en lotes y de forma asincrónica, y del otro lado se vuelve a leer; los módulos nativos se cargan todos al arrancar. Abajo, la nueva arquitectura, por omisión desde la versión 0.76 de octubre de 2024 y la única desde la 0.82 de octubre de 2025: el motor Hermes ejecuta el JavaScript y, a través de JSI, guarda referencias directas a objetos de C++ sin serializar. En el núcleo de C++ están Fabric, el renderizador que arma el árbol de vistas y puede medir de forma sincrónica, y los TurboModules, módulos nativos que se cargan cuando se usan por primera vez. Codegen genera las interfaces de C++, Kotlin y Objective-C a partir de una especificación en TypeScript. Del otro lado, las vistas nativas de iOS y de Android y las API del sistema.">
+<defs>
+<marker id="f04d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f04d3-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>
+</defs>
+<text x="20" y="28" class="t t-b t-m">Antes: el puente</text>
+<text x="20" y="46" class="t t-s t-m">por omisión hasta la 0.75</text>
+<g class="apagado">
+<rect x="20" y="60" width="200" height="70" rx="8" class="caja"/>
+<text x="120" y="90" class="t t-s t-b" text-anchor="middle">hilo de JavaScript</text>
+<text x="120" y="110" class="t t-s t-m" text-anchor="middle">tus componentes</text>
+<rect x="300" y="72" width="300" height="46" rx="23" class="caja"/>
+<text x="450" y="92" class="t t-s t-b" text-anchor="middle">puente: mensajes JSON</text>
+<text x="450" y="108" class="t t-xs t-m" text-anchor="middle">EN LOTES · ASINCRÓNICO</text>
+<rect x="680" y="60" width="200" height="70" rx="8" class="caja"/>
+<text x="780" y="90" class="t t-s t-b" text-anchor="middle">lado nativo</text>
+<text x="780" y="110" class="t t-s t-m" text-anchor="middle">módulos cargados al inicio</text>
+<path d="M220 88H296" class="ln" marker-end="url(#f04d3-a)"/>
+<path d="M604 88H676" class="ln" marker-end="url(#f04d3-a)"/>
+<path d="M676 104H604" class="ln" marker-end="url(#f04d3-a)"/>
+<path d="M296 104H220" class="ln" marker-end="url(#f04d3-a)"/>
+</g>
+<text x="450" y="150" class="t t-s t-m" text-anchor="middle">cada ida y vuelta serializa y deserializa: nada es sincrónico</text>
+
+<path d="M20 170H880" class="ln ln-d"/>
+
+<text x="20" y="198" class="t t-b">Ahora: la nueva arquitectura</text>
+<text x="20" y="216" class="t t-s t-m">por omisión desde la 0.76 (octubre de 2024); la única desde la 0.82 (octubre de 2025)</text>
+
+<rect x="20" y="234" width="190" height="120" rx="8" class="c-apl"/>
+<text x="115" y="258" class="t t-s t-b k-apl" text-anchor="middle">JavaScript</text>
+<text x="115" y="278" class="t t-s k-apl" text-anchor="middle">motor Hermes</text>
+<text x="115" y="306" class="t t-s t-mono k-apl" text-anchor="middle">&lt;TarjetaProducto&gt;</text>
+<text x="115" y="326" class="t t-s t-mono k-apl" text-anchor="middle">NativeBateria.nivel()</text>
+
+<rect x="236" y="264" width="84" height="60" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="278" y="292" class="t t-b" text-anchor="middle">JSI</text>
+<text x="278" y="310" class="t t-xs t-m" text-anchor="middle">SIN JSON</text>
+<path d="M210 294H232" class="ln" marker-end="url(#f04d3-b)"/>
+
+<rect x="346" y="234" width="290" height="120" rx="8" class="c-red"/>
+<text x="491" y="256" class="t t-xs k-red" text-anchor="middle">NÚCLEO EN C++</text>
+<rect x="362" y="266" width="126" height="76" rx="6" class="caja"/>
+<text x="425" y="290" class="t t-s t-b" text-anchor="middle">Fabric</text>
+<text x="425" y="308" class="t t-xs t-m" text-anchor="middle">RENDERIZADOR</text>
+<text x="425" y="326" class="t t-xs t-m" text-anchor="middle">MIDE SINCRÓNICO</text>
+<rect x="496" y="266" width="126" height="76" rx="6" class="caja"/>
+<text x="559" y="290" class="t t-s t-b" text-anchor="middle">TurboModules</text>
+<text x="559" y="308" class="t t-xs t-m" text-anchor="middle">MÓDULOS NATIVOS</text>
+<text x="559" y="326" class="t t-xs t-m" text-anchor="middle">CARGA PEREZOSA</text>
+<path d="M320 294H342" class="ln" marker-end="url(#f04d3-b)"/>
+
+<rect x="680" y="234" width="200" height="56" rx="8" class="caja"/>
+<text x="780" y="258" class="t t-s t-b" text-anchor="middle">vistas nativas</text>
+<text x="780" y="276" class="t t-xs t-m" text-anchor="middle">UIVIEW · VIEWGROUP</text>
+<rect x="680" y="298" width="200" height="56" rx="8" class="caja"/>
+<text x="780" y="322" class="t t-s t-b" text-anchor="middle">API del sistema</text>
+<text x="780" y="340" class="t t-xs t-m" text-anchor="middle">KOTLIN · OBJECTIVE-C · SWIFT</text>
+<path d="M636 270H676" class="ln" marker-end="url(#f04d3-b)"/>
+<path d="M636 326H676" class="ln" marker-end="url(#f04d3-b)"/>
+
+<rect x="346" y="378" width="290" height="54" rx="8" class="c-tra"/>
+<text x="491" y="400" class="t t-s t-b k-tra" text-anchor="middle">Codegen</text>
+<text x="491" y="418" class="t t-xs k-tra" text-anchor="middle">DE UNA ESPECIFICACIÓN EN TYPESCRIPT</text>
+<path d="M491 378V358" class="ln ln-d" marker-end="url(#f04d3-a)"/>
+<text x="680" y="402" class="t t-s t-m">genera las interfaces tipadas</text>
+<text x="680" y="420" class="t t-s t-m">de los dos lados del límite</text>
+</svg></div><figcaption><b>De un puente a JSI.</b> Arriba, apagada, la arquitectura vieja: mensajes JSON por un puente, en lotes. Abajo, la nueva: Hermes ejecuta el JavaScript, JSI le da referencias directas al núcleo de C++, Fabric arma las vistas nativas y los TurboModules llegan a las API del sistema. Codegen genera las interfaces desde una especificación en TypeScript.</figcaption></figure><div class="prose"><p>La documentación oficial recomienda empezar con un framework, y el más usado es <b>Expo</b>, con compilación en la nube y módulos para la cámara, la ubicación o las notificaciones. Para probar la tarjeta sin instalar nada sirve <b>Expo Snack</b> (<a href="https://snack.expo.dev" target="_blank" rel="noopener">snack.expo.dev</a>): la vista <b>Web</b> corre sin cuenta, aunque guardar el proyecto o abrirlo en el teléfono con Expo Go pide iniciar sesión. El README de la carpeta dice cómo pegar los dos archivos. Probado el 4 de diciembre de 2026 con Expo SDK 56 en la vista web: las mismas diez tarjetas y los mismos 90,80 USD.</p></div><div class="lab" id="04-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El mismo widget de la tarjeta de un producto en Flutter y en React Native, lado a lado</h3></div><p class="hint">Dos teléfonos con el catálogo: a la izquierda, la versión de Flutter; a la derecha, la de React Native. Toca «Agregar» en cualquiera y mira cómo los dos reflejan el mismo carrito. Cambia el teléfono de iOS a Android y mira qué cambia en cada uno; activa el interruptor «Avisarme si la cafetera baja», agranda la letra del sistema y resalta una parte de la tarjeta para ver su código en Dart y en JSX. Debajo de cada teléfono, lo que el sistema ve de verdad: una superficie o una docena de vistas. Simulado en JavaScript.</p><style>
+[id="04-lab-1"] .c04a-fila{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:4px 0 10px}
+[id="04-lab-1"] .c04a-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:12px 0 6px}
+[id="04-lab-1"] .c04a-telefonos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;justify-items:center}
+[id="04-lab-1"] .c04a-col{width:100%;max-width:290px;min-width:0}
+[id="04-lab-1"] .c04a-tel{position:relative;border:8px solid var(--ink);border-radius:30px;background:var(--paper);height:470px;overflow:hidden;display:flex;flex-direction:column}
+[id="04-lab-1"] .c04a-barra{display:flex;justify-content:space-between;align-items:center;padding:6px 16px 2px;font:600 .72rem var(--f-body);color:var(--ink);min-height:22px}
+[id="04-lab-1"] .c04a-isla{width:62px;height:16px;border-radius:9px;background:var(--ink)}
+[id="04-lab-1"] .c04a-camara{width:10px;height:10px;border-radius:50%;background:var(--ink)}
+[id="04-lab-1"] .c04a-titulo{font:500 1.15rem var(--f-body);padding:6px 14px 8px;color:var(--ink)}
+[id="04-lab-1"] .c04a-lista{flex:1;overflow:auto;padding:0 8px}
+[id="04-lab-1"] .c04a-tarjeta{display:flex;gap:8px;align-items:center;background:var(--card);border-radius:12px;padding:9px 10px;margin:0 2px 8px;box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 22%,transparent);outline:3px solid transparent;outline-offset:1px}
+[id="04-lab-1"] .c04a-txt{flex:1;min-width:0;display:grid;gap:1px}
+[id="04-lab-1"] .c04a-nombre{font:500 calc(.9rem*var(--c04a-esc)) var(--f-body);color:var(--ink);overflow-wrap:anywhere}
+[id="04-lab-1"] .c04a-cat{font:400 calc(.78rem*var(--c04a-esc)) var(--f-body);color:var(--muted)}
+[id="04-lab-1"] .c04a-precio{font:700 calc(.82rem*var(--c04a-esc)) var(--f-body);color:var(--ink)}
+[id="04-lab-1"] .c04a-boton{border:0;border-radius:18px;padding:7px 11px;background:var(--accent);color:#fff;font:600 calc(.76rem*var(--c04a-esc)) var(--f-body);cursor:pointer;max-width:48%;line-height:1.2}
+[id="04-lab-1"] .c04a-aviso{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 4px 10px;font:500 calc(.76rem*var(--c04a-esc)) var(--f-body);color:var(--ink)}
+[id="04-lab-1"] .c04a-sw{position:relative;flex:none;border:0;padding:0;cursor:pointer;background:transparent}
+[id="04-lab-1"] .c04a-sw i{position:absolute;display:block;transition:left .15s,background .15s}
+[id="04-lab-1"] .c04a-sw.c04a-material{width:44px;height:26px;border-radius:13px;border:2px solid var(--muted);background:var(--paper)}
+[id="04-lab-1"] .c04a-sw.c04a-material i{width:14px;height:14px;border-radius:50%;background:var(--muted);top:4px;left:4px}
+[id="04-lab-1"] .c04a-sw.c04a-material[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
+[id="04-lab-1"] .c04a-sw.c04a-material[aria-checked="true"] i{width:18px;height:18px;top:2px;left:22px;background:#fff}
+[id="04-lab-1"] .c04a-sw.c04a-uiswitch{width:50px;height:30px;border-radius:15px;background:var(--line)}
+[id="04-lab-1"] .c04a-sw.c04a-uiswitch i{width:26px;height:26px;border-radius:50%;background:#fff;top:2px;left:2px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+[id="04-lab-1"] .c04a-sw.c04a-uiswitch[aria-checked="true"]{background:var(--good)}
+[id="04-lab-1"] .c04a-sw.c04a-uiswitch[aria-checked="true"] i{left:22px}
+[id="04-lab-1"] .c04a-sw.c04a-andsw{width:36px;height:22px;background:transparent}
+[id="04-lab-1"] .c04a-sw.c04a-andsw::before{content:"";position:absolute;left:2px;right:2px;top:7px;height:9px;border-radius:5px;background:var(--line)}
+[id="04-lab-1"] .c04a-sw.c04a-andsw i{width:18px;height:18px;border-radius:50%;background:var(--card);border:1px solid var(--line);top:2px;left:0;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+[id="04-lab-1"] .c04a-sw.c04a-andsw[aria-checked="true"]::before{background:var(--accent-soft)}
+[id="04-lab-1"] .c04a-sw.c04a-andsw[aria-checked="true"] i{left:17px;background:var(--accent);border-color:var(--accent)}
+[id="04-lab-1"] .c04a-total{border-top:1px solid var(--line);padding:9px 14px 12px;font:500 calc(.86rem*var(--c04a-esc)) var(--f-body);color:var(--ink)}
+[id="04-lab-1"] .c04a-on{outline-color:var(--warm)!important;background-color:var(--warm-soft)}
+[id="04-lab-1"] .c04a-boton.c04a-on{background-color:var(--accent);color:#fff;outline:3px solid var(--warm);outline-offset:2px}
+[id="04-lab-1"] .c04a-pie{font:600 .78rem var(--f-display);color:var(--muted);text-align:center;margin:6px 0 2px}
+[id="04-lab-1"] ul.c04a-crea{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:3px;font:500 .78rem var(--f-body)}
+[id="04-lab-1"] ul.c04a-crea li{border:1px solid var(--line);border-radius:6px;padding:4px 7px;overflow-wrap:anywhere}
+[id="04-lab-1"] ul.c04a-crea li code{font:600 .74rem var(--f-mono)}
+[id="04-lab-1"] pre.c04a-cod{margin:6px 0 0;padding:8px 0;border:1px solid var(--line);border-radius:8px;background:var(--paper);overflow-x:auto;font:500 .72rem/1.5 var(--f-mono);max-width:100%}
+[id="04-lab-1"] pre.c04a-cod span{display:block;padding:0 8px;white-space:pre;border-left:4px solid transparent}
+[id="04-lab-1"] pre.c04a-cod span.c04a-lin{background:var(--warm-soft);border-left-color:var(--warm)}
+[id="04-lab-1"] .readout.texto{display:block;line-height:1.55}
+</style>
+<p class="hint">Simulado en JavaScript: los dos teléfonos imitan cómo se verían el código de Flutter y el de React Native del proyecto (carpeta <code>cap04_multiplataforma</code>). El carrito es uno solo; toca «Agregar» en cualquiera de los dos.</p>
+<div class="c04a-fila">
+  <div class="btns" id="c04a-plat" role="group" aria-label="Sistema del teléfono">
+    <button type="button" data-v="ios" aria-pressed="true">iOS</button>
+    <button type="button" data-v="android" aria-pressed="false">Android</button>
+  </div>
+  <div class="btns" id="c04a-letra" role="group" aria-label="Tamaño de letra del sistema">
+    <button type="button" data-v="1" aria-pressed="true">Letra normal</button>
+    <button type="button" data-v="1.3" aria-pressed="false">Letra grande (130 %)</button>
+  </div>
+</div>
+<div class="c04a-fila">
+  <span class="c04a-rot" style="margin:0">Resaltar</span>
+  <div class="btns" id="c04a-parte" role="group" aria-label="Parte de la tarjeta que se resalta">
+    <button type="button" data-v="nombre" aria-pressed="false">Nombre</button>
+    <button type="button" data-v="precio" aria-pressed="false">Precio</button>
+    <button type="button" data-v="boton" aria-pressed="true">Botón</button>
+    <button type="button" data-v="sw" aria-pressed="false">Interruptor</button>
+  </div>
+</div>
+<div class="c04a-telefonos">
+  <div class="c04a-col">
+    <div class="c04a-tel" id="c04a-tel-f" aria-label="Teléfono con la versión de Flutter"></div>
+    <p class="c04a-pie">Flutter · Impeller pinta cada píxel</p>
+    <ul class="c04a-crea" id="c04a-crea-f"></ul>
+  </div>
+  <div class="c04a-col">
+    <div class="c04a-tel" id="c04a-tel-r" aria-label="Teléfono con la versión de React Native"></div>
+    <p class="c04a-pie">React Native · vistas nativas</p>
+    <ul class="c04a-crea" id="c04a-crea-r"></ul>
+  </div>
+</div>
+<span class="c04a-rot">El código de la parte resaltada</span>
+<div class="c04a-telefonos" style="justify-items:stretch">
+  <div style="min-width:0"><b style="font:600 .8rem var(--f-display)">Flutter (Dart)</b><pre class="c04a-cod" id="c04a-cod-f" tabindex="0" aria-label="Código de Flutter"></pre></div>
+  <div style="min-width:0"><b style="font:600 .8rem var(--f-display)">React Native (JSX)</b><pre class="c04a-cod" id="c04a-cod-r" tabindex="0" aria-label="Código de React Native"></pre></div>
+</div>
+<div class="readout texto" id="c04a-out" aria-live="polite"></div></div></section>
+<section><h2>Kotlin Multiplatform: lógica compartida e interfaz nativa o compartida</h2><div class="prose"><p><b>Kotlin Multiplatform</b> (KMP) parte de otra pregunta: ¿y si lo que conviene compartir no es la pantalla, sino todo lo que hay detrás? El modelo del pedido, el cálculo del total, las reglas, el cliente de la API y la caché suelen ser la mitad del código de una app, y la mitad con más errores. KMP es de JetBrains, la empresa que creó Kotlin, y se declaró estable con Kotlin 1.9.20, el 1 de noviembre de 2023. Hoy la versión de Kotlin es la 2.5.0, del 2 de diciembre de 2026.</p><p>Un proyecto de KMP se parte en <b>conjuntos de fuentes</b> (<i>source sets</i>). <code>commonMain</code> tiene el Kotlin común, que compila para todas las plataformas; <code>androidMain</code> e <code>iosMain</code> tienen lo que es propio de cada una. Para Android, el código común se compila como Kotlin de siempre; para iOS, <b>Kotlin/Native</b> lo compila a código de máquina y lo entrega como un <i>framework</i> de Apple que Swift importa como cualquier otro. En el proyecto, <code>kmp/shared/src/commonMain</code> tiene dos archivos: <code>Modelo.kt</code>, con <code>Producto</code>, <code>PedidoNuevo</code> y <code>totalCarrito</code>, y <code>ClienteApi.kt</code>, que habla con la API de pedidos de <a href="https://aaramirez.github.io/backend/14-lineamientos.html" target="_blank" rel="noopener">Backend y APIs</a>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">fun interface Transporte {</span>
+<span class="ln">    suspend fun enviar(metodo: String, ruta: String, cuerpo: String?,</span>
+<span class="ln">                       cabeceras: Map&lt;String, String&gt;): Respuesta</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">class ClienteApi(private val transporte: Transporte) {</span>
+<span class="ln">    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }</span>
+<span class="ln"></span>
+<span class="ln">    suspend fun productos(): List&lt;Producto&gt; =</span>
+<span class="ln">        json.decodeFromString&lt;Sobre&lt;List&lt;Producto&gt;&gt;&gt;(pedir("GET", "/api/v1/productos")).data</span>
+<span class="ln"></span>
+<span class="ln">    suspend fun crearPedido(pedido: PedidoNuevo, claveIdempotencia: String): Pedido = …</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El cliente no sabe cómo se hace una petición HTTP en cada sistema: recibe un <code>Transporte</code>. En una app real ese papel lo cumple <b>Ktor</b>, la biblioteca HTTP multiplataforma de JetBrains, con un motor distinto en cada plataforma. La documentación de KMP recomienda justamente esto, una interfaz, antes que su otro mecanismo: declarar en <code>commonMain</code> una función <b><code>expect</code></b> («espero que exista») y escribir en cada plataforma su <b><code>actual</code></b>. La interfaz permite varias implementaciones y una falsa en las pruebas.</p><p>Como <code>commonMain</code> solo usa la biblioteca estándar, kotlinx.serialization y kotlinx.coroutines, el curso lo compila como Kotlin de la JVM, sin Android Studio, con un <code>jvmMain/Main.kt</code> que pone un transporte hecho con <code>java.net.http</code>. Contra la API del proyecto, imprime el mismo catálogo y después (probado con Kotlin 2.5.0):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">Carrito: 2 productos · 90,80 USD</span>
+<span class="ln">Pedido 60234: creado, canal app, 90,80 USD</span>
+<span class="ln">Reintento con la misma clave: pedido 60234 (no se creó otro)</span>
+<span class="ln">Pedido vacío: 422 pedido-invalido, traceId 16 caracteres</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La primera vez que lo corrimos, la tercera línea decía «canal web». kotlinx.serialization, por omisión, no escribe los campos que tienen su valor por omisión, y <code>canal: String = "app"</code> no viajaba; la API, sin canal, asumía la web. Lo arregló <code>encodeDefaults = true</code>. Se corrige una vez en <code>commonMain</code> y queda corregido en Android y en iOS, y solo lo encuentra una prueba contra la API real.</p><p>¿Y la pantalla? Hay dos caminos. El primero es dejarla nativa: SwiftUI en iOS y Compose en Android, como en los capítulos 2 y 3, las dos llamando al mismo <code>ClienteApi</code>. El segundo es <b>Compose Multiplatform</b>, la versión de Jetpack Compose de JetBrains que corre en Android, iOS, escritorio y web. Su versión para iOS es estable desde la 1.8.0, de mayo de 2025, y la vigente es la 1.13.0, del 1 de diciembre de 2026. En <code>kmp/composeApp/</code> está la misma tarjeta como función <code>@Composable</code> en <code>commonMain</code>, y en <code>iosMain</code> la función que la envuelve en un controlador de vista de UIKit con <code>ComposeUIViewController</code>.</p></div><figure class="fig fig-arquitectura" id="04-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 460" style="min-width:760px" role="img" aria-label="Un proyecto de Kotlin Multiplatform para la app de Tienda Ejemplo. Arriba, el módulo shared con commonMain: Modelo.kt con Producto, Pedido y el total del carrito, y ClienteApi.kt, que habla con la API de pedidos a través de una interfaz Transporte. Debajo, tres conjuntos de fuentes que ponen lo que cambia en cada plataforma: androidMain con el transporte de Android, compilado a bytecode de la JVM; iosMain con el transporte de iOS, compilado por Kotlin Native a un framework de Apple que Swift importa; y jvmMain, la prueba en la JVM del curso. A la derecha, las dos formas de hacer la interfaz: opción A, interfaz nativa, Jetpack Compose en Android y SwiftUI en iOS, que llaman al mismo ClienteApi; opción B, interfaz compartida con Compose Multiplatform en commonMain, estable en iOS desde la versión 1.8.0 de mayo de 2025.">
+<defs>
+<marker id="f04d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="20" y="16" width="560" height="430" rx="12" class="d-sis"/>
+<text x="40" y="40" class="t t-xs k-sis">MÓDULO SHARED</text>
+<rect x="40" y="54" width="520" height="140" rx="10" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="60" y="80" class="t t-b" style="fill:var(--good)">commonMain</text>
+<text x="190" y="80" class="t t-s t-m">Kotlin común: corre en todas las plataformas</text>
+<rect x="60" y="94" width="230" height="84" rx="6" class="caja"/>
+<text x="175" y="116" class="t t-s t-b t-mono" text-anchor="middle">Modelo.kt</text>
+<text x="175" y="136" class="t t-s" text-anchor="middle">Producto, PedidoNuevo</text>
+<text x="175" y="154" class="t t-s" text-anchor="middle">totalCarrito() · formatoPrecio()</text>
+<rect x="310" y="94" width="230" height="84" rx="6" class="caja"/>
+<text x="425" y="116" class="t t-s t-b t-mono" text-anchor="middle">ClienteApi.kt</text>
+<text x="425" y="136" class="t t-s" text-anchor="middle">productos() · crearPedido()</text>
+<text x="425" y="154" class="t t-s" text-anchor="middle">usa una interfaz Transporte</text>
+
+<path d="M130 194V236" class="ln" marker-end="url(#f04d4-a)"/>
+<path d="M300 194V236" class="ln" marker-end="url(#f04d4-a)"/>
+<path d="M470 194V236" class="ln" marker-end="url(#f04d4-a)"/>
+<text x="215" y="212" class="t t-xs t-m" text-anchor="middle">CADA PLATAFORMA</text><text x="215" y="226" class="t t-xs t-m" text-anchor="middle">PONE SU TRANSPORTE</text>
+
+<rect x="40" y="240" width="170" height="96" rx="8" class="caja"/>
+<text x="125" y="264" class="t t-s t-b" text-anchor="middle">androidMain</text>
+<text x="125" y="284" class="t t-s" text-anchor="middle">Ktor con OkHttp</text>
+<text x="125" y="312" class="t t-xs t-m" text-anchor="middle">BYTECODE DE LA JVM</text>
+<rect x="215" y="240" width="170" height="96" rx="8" class="caja"/>
+<text x="300" y="264" class="t t-s t-b" text-anchor="middle">iosMain</text>
+<text x="300" y="284" class="t t-s" text-anchor="middle">Ktor con Darwin</text>
+<text x="300" y="312" class="t t-xs t-m" text-anchor="middle">KOTLIN/NATIVE: FRAMEWORK</text>
+<rect x="390" y="240" width="170" height="96" rx="8" class="caja"/>
+<text x="475" y="264" class="t t-s t-b" text-anchor="middle">jvmMain</text>
+<text x="475" y="284" class="t t-s" text-anchor="middle">java.net.http</text>
+<text x="475" y="312" class="t t-xs t-m" text-anchor="middle">LA PRUEBA DEL CURSO</text>
+
+<rect x="40" y="356" width="520" height="74" rx="8" class="caja"/>
+<text x="60" y="380" class="t t-s">Android: la app usa el módulo como cualquier biblioteca.</text>
+<text x="60" y="400" class="t t-s">iOS: Swift importa el framework y llama a ClienteApi.</text>
+<text x="60" y="420" class="t t-s t-m">La lógica se prueba una vez: el mismo 90,80 USD en todas.</text>
+
+<text x="740" y="40" class="t t-b" text-anchor="middle">¿Y la interfaz?</text>
+<rect x="610" y="56" width="270" height="170" rx="10" class="c-apl"/>
+<text x="630" y="80" class="t t-s t-b k-apl">A · Interfaz nativa</text>
+<rect x="630" y="94" width="110" height="56" rx="6" class="caja"/>
+<text x="685" y="118" class="t t-s t-b" text-anchor="middle">Compose</text>
+<text x="685" y="136" class="t t-xs t-m" text-anchor="middle">ANDROID</text>
+<rect x="750" y="94" width="110" height="56" rx="6" class="caja"/>
+<text x="805" y="118" class="t t-s t-b" text-anchor="middle">SwiftUI</text>
+<text x="805" y="136" class="t t-xs t-m" text-anchor="middle">IOS</text>
+<text x="745" y="176" class="t t-s k-apl" text-anchor="middle">dos pantallas, una lógica</text>
+<text x="745" y="196" class="t t-s k-apl" text-anchor="middle">(capítulos 2 y 3)</text>
+
+<rect x="610" y="246" width="270" height="184" rx="10" class="c-tra"/>
+<text x="630" y="270" class="t t-s t-b k-tra">B · Interfaz compartida</text>
+<rect x="630" y="284" width="230" height="56" rx="6" class="caja"/>
+<text x="745" y="308" class="t t-s t-b" text-anchor="middle">Compose Multiplatform</text>
+<text x="745" y="326" class="t t-xs t-m" text-anchor="middle">EN COMMONMAIN</text>
+<text x="745" y="366" class="t t-s k-tra" text-anchor="middle">una pantalla para los dos</text>
+<text x="745" y="386" class="t t-s k-tra" text-anchor="middle">estable en iOS desde la 1.8.0</text>
+<text x="745" y="406" class="t t-s k-tra" text-anchor="middle">(mayo de 2025)</text>
+<path d="M584 120H606" class="ln" marker-end="url(#f04d4-a)"/>
+<path d="M584 310H606" class="ln" marker-end="url(#f04d4-a)"/>
+</svg></div><figcaption><b>Un proyecto de Kotlin Multiplatform para la tienda.</b> En verde, <code>commonMain</code> con el modelo y el cliente de la API. Debajo, el transporte de cada plataforma: Ktor con OkHttp en Android, Ktor con Darwin en iOS (un <i>framework</i> de Kotlin/Native) y <code>java.net.http</code> en la JVM, la prueba del curso. A la derecha, la interfaz: A, nativa; B, Compose Multiplatform.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>La lógica del carrito en Kotlin Playground</h3></div><p>Kotlin Playground es el editor en línea oficial de Kotlin: compila y corre en un servidor de JetBrains, sin cuenta.</p><ol class="steps"><li><span>Abre <a href="https://play.kotlinlang.org" target="_blank" rel="noopener">play.kotlinlang.org</a>, borra el ejemplo y pega <code>cap04_multiplataforma/kmp/playground.kt</code> del proyecto. Toca <b>Run</b>.</span></li><li><span>En <code>main</code>, cambia <code>agregar(carrito, 88)</code> por <code>agregar(agregar(carrito, 88), 88)</code> y vuelve a correr.</span></li><li><span>Cambia <code>formatoPrecio(123450)</code> por <code>formatoPrecio(5)</code>.</span></li></ol><p><b>Qué observar:</b> la primera corrida imprime cuatro tarjetas en texto (<code>Cafetera modelo A · Cocina · 22,90 USD</code>), <code>Carrito: 2 productos · 90,80 USD</code>, <code>Con un parlante más: 3 productos · 170,70 USD</code> y <code>1.234,50 USD</code> (probado con Kotlin 2.5.0). Con dos parlantes, la línea dice <code>4 productos · 250,60 USD</code>. <code>formatoPrecio(5)</code> da <code>0,05 USD</code>: el relleno con ceros de <code>padStart</code> es el mismo que el de la versión en JavaScript. Es Kotlin común, sin nada de Android: por eso corre igual en el Playground, en la JVM y, compilado por Kotlin/Native, en un iPhone.</p></div></section>
+<section><h2>.NET MAUI: C# en el teléfono</h2><div class="prose"><p><b>.NET MAUI</b> (<i>.NET Multi-platform App UI</i>) es el framework de Microsoft para hacer apps de Android, iOS, macOS y Windows con C# y XAML desde un solo proyecto. Es la evolución de <b>Xamarin.Forms</b>: la primera versión estable salió el 23 de mayo de 2022, y el soporte de Xamarin, todos sus SDK incluido Xamarin.Forms, terminó el 1 de mayo de 2024. La versión vigente es .NET MAUI 11, del 10 de noviembre de 2026, con soporte hasta el 9 de mayo de 2028; la 10 lo tiene hasta el 11 de mayo de 2027.</p><p>Su estrategia es la de los componentes nativos, con una pieza propia: el <b>handler</b> (<i>manejador</i>). Cada control de MAUI es una vista virtual, y un handler por plataforma la traduce a un control nativo: según Microsoft Learn, un <code>Button</code> de MAUI es un <code>UIButton</code> en iOS y un <code>MaterialButton</code> en Android. La interfaz se escribe en <b>XAML</b> (<i>Extensible Application Markup Language</i>), un XML para describir pantallas, con <b>enlaces de datos</b> (<i>data binding</i>) a un modelo de vista en C#. Así queda la tarjeta en <code>maui/Views/CatalogoPage.xaml</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;DataTemplate x:DataType="vm:FilaProducto"&gt;</span>
+<span class="ln">  &lt;Border Margin="16,6" Padding="12" StrokeShape="RoundRectangle 12"&gt;</span>
+<span class="ln">    &lt;Grid ColumnDefinitions="*,Auto"&gt;</span>
+<span class="ln">      &lt;VerticalStackLayout SemanticProperties.Description="{Binding Producto.EtiquetaAccesible}"&gt;</span>
+<span class="ln">        &lt;Label Text="{Binding Producto.Nombre}" FontSize="16" /&gt;</span>
+<span class="ln">        &lt;Label Text="{Binding Producto.Categoria}" /&gt;</span>
+<span class="ln">        &lt;Label Text="{Binding Producto.TextoPrecio}" FontAttributes="Bold" /&gt;</span>
+<span class="ln">      &lt;/VerticalStackLayout&gt;</span>
+<span class="ln">      &lt;Button Grid.Column="1" Text="{Binding TextoBoton}"</span>
+<span class="ln">              Command="{Binding … AgregarCommand}" CommandParameter="{Binding .}" /&gt;</span>
+<span class="ln">    &lt;/Grid&gt;</span>
+<span class="ln">  &lt;/Border&gt;</span>
+<span class="ln">&lt;/DataTemplate&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>{Binding Producto.Nombre}</code> dice «este texto es la propiedad <code>Nombre</code> del producto de la fila»; cuando el modelo de vista avisa que algo cambió (con <code>INotifyPropertyChanged</code>, en <code>CatalogoViewModel.cs</code>), la etiqueta se actualiza sola. <code>x:DataType</code> activa los enlaces compilados, que detectan un nombre mal escrito al compilar y no en el teléfono de Renata. Es el patrón MVVM, que el <a href="08-patrones-moviles.html">capítulo 8</a> compara con los demás.</p><p>Dos cosas más conviene saber. En .NET MAUI 11, el entorno de ejecución por omisión pasó a ser CoreCLR en todas las plataformas, y Mono, el de Xamarin, ya no se admite. Y compilar para iOS, como en los otros tres, exige un Mac con Xcode. El curso no tiene SDK de .NET, así que <code>maui/</code> es código para leer, revisado contra la documentación de Microsoft Learn.</p></div></section>
+<section><h2>Acceso al hardware: canales de plataforma y módulos nativos</h2><div class="prose"><p>Tarde o temprano, la app necesita algo que el framework no trae: un lector de códigos de barras de un proveedor, la API de pagos con el teléfono o algo tan simple como saber cuánta batería queda. Esteban quiere que el catálogo descargue fotos pequeñas cuando la batería baja del 25 %. Cada framework tiene su puerta hacia el código nativo.</p><p>En Flutter es el <b>canal de plataforma</b> (<i>platform channel</i>). Dart manda un mensaje por un canal con nombre, el motor lo codifica en binario con <code>StandardMessageCodec</code> y lo entrega al código de la app en Kotlin o Swift, que responde. Todo es asincrónico, para que la interfaz nunca espere:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">static const canal = MethodChannel('tienda/bateria');</span>
+<span class="ln">final nivel = await canal.invokeMethod&lt;int&gt;('nivel');   // Dart</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tienda/bateria")</span>
+<span class="ln">    .setMethodCallHandler { llamada, resultado -&gt;       // corre en el hilo principal</span>
+<span class="ln">        if (llamada.method == "nivel") resultado.success(nivelDeBateria())</span>
+<span class="ln">        else resultado.notImplemented()</span>
+<span class="ln">    }</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Un <code>MethodChannel</code> no comprueba tipos: si un lado manda un texto y el otro espera un número, el error aparece en el teléfono. Por eso la documentación de Flutter recomienda, para proyectos nuevos, <b>Pigeon</b>, que genera los dos lados con tipos a partir de una definición en Dart, y <b>FFIgen</b> y <b>JNIgen</b>, que llaman directamente a bibliotecas de C, Kotlin o Java sin pasar por mensajes.</p></div><figure class="fig fig-flujo" id="04-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:760px" role="img" aria-label="Un canal de plataforma de Flutter, paso a paso, para saber cuánta batería queda antes de descargar las fotos grandes del catálogo. Cuatro participantes: el widget en Dart, el canal tienda/bateria del motor de Flutter, el código de la app en Kotlin o Swift, y la API del sistema. Uno, el widget llama a invokeMethod nivel y recibe un Future. Dos, el motor codifica la llamada con StandardMessageCodec y la entrega al lado nativo, en el hilo principal. Tres, el manejador en Kotlin pregunta a BatteryManager de Android, o en Swift a UIDevice. Cuatro, el sistema responde 23. Cinco, el manejador llama a result.success con 23. Seis, el Future de Dart se completa con 23 y el widget llama a setState para mostrar fotos pequeñas. A la derecha, el mismo pedido en los otros tres: React Native con un Turbo Native Module definido en TypeScript, que Codegen conecta y puede ser sincrónico; Kotlin Multiplatform, donde androidMain e iosMain llaman a la API directamente; y .NET MAUI, que trae Battery en su API y, para lo demás, compilación condicional o clases parciales.">
+<defs>
+<marker id="f04d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f04d5-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>
+<marker id="f04d5-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+</defs>
+<rect x="20" y="14" width="130" height="44" rx="8" class="c-apl"/>
+<text x="85" y="34" class="t t-s t-b k-apl" text-anchor="middle">widget</text>
+<text x="85" y="50" class="t t-xs k-apl" text-anchor="middle">DART</text>
+<rect x="175" y="14" width="130" height="44" rx="8" class="caja"/>
+<text x="240" y="34" class="t t-s t-b" text-anchor="middle">canal</text>
+<text x="240" y="50" class="t t-xs t-m" text-anchor="middle">TIENDA/BATERIA</text>
+<rect x="330" y="14" width="130" height="44" rx="8" class="c-red"/>
+<text x="395" y="34" class="t t-s t-b k-red" text-anchor="middle">manejador</text>
+<text x="395" y="50" class="t t-xs k-red" text-anchor="middle">KOTLIN · SWIFT</text>
+<rect x="485" y="14" width="130" height="44" rx="8" class="d-sis"/>
+<text x="550" y="34" class="t t-s t-b k-sis" text-anchor="middle">sistema</text>
+<text x="550" y="50" class="t t-xs k-sis" text-anchor="middle">BATTERYMANAGER</text>
+<path d="M85 58V440M240 58V440M395 58V440M550 58V440" class="vida"/>
+
+<text x="92" y="92" class="t t-s"><tspan style="font-family:var(--f-display)">①</tspan> invokeMethod('nivel')</text>
+<path d="M85 104H236" class="ln" marker-end="url(#f04d5-b)" style="stroke:var(--accent)"/>
+<text x="247" y="138" class="t t-s"><tspan style="font-family:var(--f-display)">②</tspan> mensaje binario</text>
+<path d="M240 150H391" class="ln" marker-end="url(#f04d5-b)" style="stroke:var(--accent)"/>
+<text x="247" y="166" class="t t-xs t-m">HILO PRINCIPAL</text>
+<text x="402" y="196" class="t t-s"><tspan style="font-family:var(--f-display)">③</tspan> ¿cuánta carga?</text>
+<path d="M395 208H546" class="ln" marker-end="url(#f04d5-a)"/>
+<text x="402" y="244" class="t t-s"><tspan style="font-family:var(--f-display)">④</tspan> 23 %</text>
+<path d="M550 256H399" class="ln" marker-end="url(#f04d5-a)"/>
+<text x="247" y="292" class="t t-s"><tspan style="font-family:var(--f-display)">⑤</tspan> result.success(23)</text>
+<path d="M395 304H244" class="ln" marker-end="url(#f04d5-g)" style="stroke:var(--good)"/>
+<text x="92" y="340" class="t t-s"><tspan style="font-family:var(--f-display)">⑥</tspan> el Future da 23</text>
+<path d="M240 352H89" class="ln" marker-end="url(#f04d5-g)" style="stroke:var(--good)"/>
+<text x="92" y="384" class="t t-s">setState: fotos pequeñas</text>
+<text x="92" y="402" class="t t-xs t-m">LA INTERFAZ NUNCA ESPERÓ</text>
+
+<text x="755" y="30" class="t t-b" text-anchor="middle">Lo mismo en los otros</text>
+<rect x="640" y="44" width="240" height="118" rx="8" class="caja"/>
+<text x="656" y="66" class="t t-s t-b">React Native</text>
+<text x="656" y="88" class="t t-s">Turbo Native Module: una</text>
+<text x="656" y="106" class="t t-s">especificación en TypeScript;</text>
+<text x="656" y="124" class="t t-s">Codegen arma el resto.</text>
+<text x="656" y="146" class="t t-xs t-m">VÍA JSI: PUEDE SER SINCRÓNICO</text>
+<rect x="640" y="174" width="240" height="118" rx="8" class="caja"/>
+<text x="656" y="196" class="t t-s t-b">Kotlin Multiplatform</text>
+<text x="656" y="218" class="t t-s">androidMain e iosMain llaman</text>
+<text x="656" y="236" class="t t-s">a la API del sistema directo:</text>
+<text x="656" y="254" class="t t-s">no hay puente.</text>
+<text x="656" y="276" class="t t-xs t-m">INTERFAZ O EXPECT/ACTUAL</text>
+<rect x="640" y="304" width="240" height="136" rx="8" class="caja"/>
+<text x="656" y="326" class="t t-s t-b">.NET MAUI</text>
+<text x="656" y="348" class="t t-s">Battery ya viene en su API.</text>
+<text x="656" y="366" class="t t-s">Para lo demás: #if ANDROID</text>
+<text x="656" y="384" class="t t-s">o clases parciales en</text>
+<text x="656" y="402" class="t t-s">Platforms/Android e iOS.</text>
+<text x="656" y="424" class="t t-xs t-m">C# LLAMA A LA API NATIVA</text>
+</svg></div><figcaption><b>Un canal de plataforma, paso a paso.</b> ① El widget llama a <code>invokeMethod('nivel')</code> y sigue dibujando. ② El motor entrega un mensaje binario en el hilo principal. ③ El manejador en Kotlin o Swift pregunta al sistema. ④ El sistema responde 23 %. ⑤ El manejador llama a <code>result.success(23)</code>. ⑥ El <code>Future</code> se completa y <code>setState</code> pide fotos pequeñas. A la derecha, lo mismo en los otros tres.</figcaption></figure><div class="prose"><p>En React Native, la puerta es un <b>Turbo Native Module</b>. Se escribe una especificación en TypeScript que extiende <code>TurboModule</code>, Codegen genera las interfaces de Android e iOS, y del lado nativo se implementan los métodos. Desde JavaScript se obtiene con <code>TurboModuleRegistry.getEnforcing</code> y se llama como una función; gracias a JSI, la llamada puede ser sincrónica. Expo ofrece además su propia forma de escribir módulos en Swift y Kotlin, la Expo Modules API.</p><p>En Kotlin Multiplatform no hay puerta, porque no hay un mundo aparte: <code>androidMain</code> es Kotlin de Android y puede llamar a <code>BatteryManager</code> directamente, e <code>iosMain</code> llama a las API de Apple que Kotlin/Native expone. Se declara la interfaz en <code>commonMain</code> y cada plataforma pone su implementación, como el <code>Transporte</code> de la sección anterior.</p><p>En .NET MAUI, muchas cosas ya vienen en su API multiplataforma (la batería, la red, los sensores, el almacenamiento seguro de claves). Para lo demás, C# puede llamar a la API nativa de cada sistema con <b>compilación condicional</b> (<code>#if ANDROID … #elif IOS … #endif</code>) o con <b>clases parciales</b>: la firma en el código común y una implementación por plataforma en <code>Platforms/Android</code> y <code>Platforms/iOS</code>.</p></div></section>
+<section><h2>Rendimiento, tamaño de la app y madurez del ecosistema</h2><div class="prose"><p>Las comparaciones de rendimiento y tamaño envejecen rápido y dependen de la app, el teléfono y la versión. Este curso no da cifras que no haya medido: explica qué las determina y cómo medirlas.</p><p><b>Rendimiento.</b> La pantalla se redibuja 60 veces por segundo, o 120 en los teléfonos con pantallas rápidas: cada cuadro tiene 16,7 ms, u 8,3. Un tirón (<i>jank</i>) es un cuadro que no llegó a tiempo. Flutter controla todo el camino hasta la GPU, y con Impeller ya no compila <i>shaders</i> en el teléfono. React Native corre la lógica en JavaScript y deja el dibujo al sistema; con JSI y Fabric se quitó el cuello de botella del puente. Kotlin Multiplatform con interfaz nativa rinde como la app nativa, porque la interfaz lo es. En los cuatro, los problemas reales suelen ser listas que crean todas las filas, imágenes sin achicar, trabajo pesado en el hilo principal y redibujar de más.</p><p><b>Tamaño.</b> Una app multiplataforma lleva dentro algo que la nativa no: Flutter, su motor y el código de Dart compilado; React Native, Hermes y su núcleo; MAUI, el entorno de .NET. Kotlin Multiplatform con interfaz nativa suma solo la biblioteca compartida. Para medir, las herramientas oficiales son <code>flutter build apk --analyze-size</code>, el analizador de APK de Android Studio, el informe de adelgazamiento (<i>App Thinning Size Report</i>) de Xcode y la consola de cada tienda. Mide siempre la versión de producción: la de depuración no es representativa. Cómo se firma y se sube esa versión está en el <a href="10-pruebas-y-publicacion.html">capítulo 10</a>.</p><p><b>Madurez del ecosistema.</b> Pesa tanto como la técnica. ¿Hay una biblioteca mantenida para el lector de códigos, los pagos o los mapas que necesitas? Flutter tiene pub.dev; React Native, npm y los módulos de Expo; Kotlin Multiplatform, las bibliotecas de Maven marcadas como multiplataforma; MAUI, NuGet. ¿Quién mantiene el framework, y con qué calendario de soporte? ¿Qué sabe tu equipo? Quien escribe React arranca rápido con React Native; quien escribe Kotlin, con Kotlin Multiplatform; quien escribe C#, con MAUI. Y todos obligan, alguna vez, a bajar a Swift y a Kotlin.</p></div><figure class="fig fig-comparacion" id="04-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:780px" role="img" aria-label="Los cuatro frameworks comparados en una tabla, con datos de diciembre de 2026. Flutter: estrategia de motor propio, interfaz en Dart, comparte interfaz y lógica, dibuja Impeller, versión vigente 3.50.1 del 20 de noviembre de 2026, lo mantiene Google. React Native: componentes nativos, interfaz en JavaScript o TypeScript con JSX, comparte interfaz y lógica, dibujan las vistas nativas a través de Fabric, versión 0.88 del 19 de octubre de 2026, pertenece a la React Foundation. Kotlin Multiplatform: lógica compartida, interfaz en Kotlin y, si es nativa, en Swift, comparte la lógica y, con Compose Multiplatform, también la interfaz, dibujan las vistas nativas o Compose, versiones Kotlin 2.5.0 del 2 de diciembre de 2026 y Compose Multiplatform 1.13.0 del 1 de diciembre de 2026, lo mantiene JetBrains. .NET MAUI: componentes nativos, interfaz en C# y XAML, comparte interfaz y lógica, dibujan los controles nativos a través de handlers, versión 11 del 10 de noviembre de 2026, la mantiene Microsoft.">
+<g class="t t-b" text-anchor="middle">
+<rect x="180" y="14" width="170" height="40" rx="8" class="c-apl"/><text x="265" y="39" class="k-apl">Flutter</text>
+<rect x="358" y="14" width="170" height="40" rx="8" class="c-red"/><text x="443" y="39" class="k-red">React Native</text>
+<rect x="536" y="14" width="170" height="40" rx="8" class="c-tra"/><text x="621" y="39" class="k-tra">Kotlin Multiplatform</text>
+<rect x="714" y="14" width="170" height="40" rx="8" class="c-enl"/><text x="799" y="39" class="k-enl">.NET MAUI</text>
+</g>
+<g class="t t-xs t-m">
+<text x="16" y="88">ESTRATEGIA</text>
+<text x="16" y="150">INTERFAZ EN</text>
+<text x="16" y="212">SE COMPARTE</text>
+<text x="16" y="274">DIBUJA</text>
+<text x="16" y="336">VERSIÓN (DIC. 2026)</text>
+<text x="16" y="398">LO MANTIENE</text>
+</g>
+<g class="caja">
+<rect x="180" y="62" width="170" height="54" rx="6"/><rect x="358" y="62" width="170" height="54" rx="6"/><rect x="536" y="62" width="170" height="54" rx="6"/><rect x="714" y="62" width="170" height="54" rx="6"/>
+<rect x="180" y="124" width="170" height="54" rx="6"/><rect x="358" y="124" width="170" height="54" rx="6"/><rect x="536" y="124" width="170" height="54" rx="6"/><rect x="714" y="124" width="170" height="54" rx="6"/>
+<rect x="180" y="186" width="170" height="54" rx="6"/><rect x="358" y="186" width="170" height="54" rx="6"/><rect x="536" y="186" width="170" height="54" rx="6"/><rect x="714" y="186" width="170" height="54" rx="6"/>
+<rect x="180" y="248" width="170" height="54" rx="6"/><rect x="358" y="248" width="170" height="54" rx="6"/><rect x="536" y="248" width="170" height="54" rx="6"/><rect x="714" y="248" width="170" height="54" rx="6"/>
+<rect x="180" y="310" width="170" height="54" rx="6"/><rect x="358" y="310" width="170" height="54" rx="6"/><rect x="536" y="310" width="170" height="54" rx="6"/><rect x="714" y="310" width="170" height="54" rx="6"/>
+<rect x="180" y="372" width="170" height="54" rx="6"/><rect x="358" y="372" width="170" height="54" rx="6"/><rect x="536" y="372" width="170" height="54" rx="6"/><rect x="714" y="372" width="170" height="54" rx="6"/>
+</g>
+<g class="t t-s" text-anchor="middle">
+<text x="265" y="93">motor propio</text>
+<text x="443" y="93">componentes nativos</text>
+<text x="621" y="93">lógica compartida</text>
+<text x="799" y="93">componentes nativos</text>
+<text x="265" y="155">Dart</text>
+<text x="443" y="146">JavaScript o</text><text x="443" y="164">TypeScript (JSX)</text>
+<text x="621" y="146">Kotlin, y Swift si</text><text x="621" y="164">la interfaz es nativa</text>
+<text x="799" y="155">C# y XAML</text>
+<text x="265" y="217">interfaz y lógica</text>
+<text x="443" y="217">interfaz y lógica</text>
+<text x="621" y="208">la lógica; la interfaz</text><text x="621" y="226">con Compose Multiplatform</text>
+<text x="799" y="217">interfaz y lógica</text>
+<text x="265" y="279">Impeller</text>
+<text x="443" y="270">vistas nativas,</text><text x="443" y="288">vía Fabric</text>
+<text x="621" y="270">vistas nativas</text><text x="621" y="288">o Compose</text>
+<text x="799" y="270">controles nativos,</text><text x="799" y="288">vía handlers</text>
+<text x="265" y="332" class="t-mono">3.50.1</text><text x="265" y="350" class="t-xs t-m">20-11-2026</text>
+<text x="443" y="332" class="t-mono">0.88</text><text x="443" y="350" class="t-xs t-m">19-10-2026</text>
+<text x="621" y="332" class="t-mono t-xs">Kotlin 2.5.0 · CMP 1.13.0</text><text x="621" y="350" class="t-xs t-m">2-12-2026 · 1-12-2026</text>
+<text x="799" y="332" class="t-mono">MAUI 11</text><text x="799" y="350" class="t-xs t-m">10-11-2026</text>
+<text x="265" y="403">Google</text>
+<text x="443" y="403">React Foundation</text>
+<text x="621" y="403">JetBrains</text>
+<text x="799" y="403">Microsoft</text>
+</g>
+</svg></div><figcaption><b>Los cuatro, frente a frente, en diciembre de 2026.</b> Estrategia, lenguaje, qué se comparte, quién dibuja, versión vigente y quién lo mantiene. Las versiones salen de las notas de lanzamiento oficiales: Flutter 3.50.1 (20 de noviembre), React Native 0.88 (19 de octubre), Kotlin 2.5.0 (2 de diciembre), Compose Multiplatform 1.13.0 (1 de diciembre) y .NET MAUI 11 (10 de noviembre).</figcaption></figure><div class="ml"><b>En la práctica</b><p>Los equipos rara vez se arrepienten del framework por el rendimiento: se arrepienten cuando eligieron sin mirar al equipo ni a las bibliotecas que necesitaban. Un patrón común en apps que ya existen en Swift y Kotlin es empezar por Kotlin Multiplatform solo para el cliente de la API y el modelo, sin tocar las pantallas, y medir si vale la pena seguir. Otro es usar Flutter o React Native en una parte nueva de la app, una sola pantalla, mientras el resto sigue nativo; los dos lo permiten. Lo que no se ahorra es probar la interfaz en un iPhone y en un Android, con letra grande y sin red (capítulos <a href="06-ciclo-de-vida.html">6</a> y <a href="07-datos-sin-conexion.html">7</a>).</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Compartir código hasta donde la experiencia nativa lo permite.</b> Flutter dibuja cada píxel con Impeller, con widgets inmutables que se reconstruyen sobre elementos que se conservan. React Native y .NET MAUI escriben una interfaz que se vuelve controles del sistema, por JSI y Fabric o por handlers. Kotlin Multiplatform comparte el modelo y el cliente de la API en <code>commonMain</code> y deja la interfaz nativa o la comparte con Compose Multiplatform. Para el hardware, cada uno tiene su puerta. Se elige por el equipo, las bibliotecas y cuánto tiene que sentirse nativa la app, y el tamaño y el rendimiento se miden en la versión de producción propia. El capítulo siguiente va un paso más allá: la web dentro de una app y la web que se instala.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué la tarjeta de Flutter se ve igual en iOS y en Android, y la de React Native no del todo?</summary><p>Porque Flutter la dibuja con su propio motor, Impeller, en una superficie que le presta el sistema; React Native traduce cada componente a la vista nativa de cada sistema, que trae su propio aspecto (el interruptor, la sombra).</p></details><details><summary>Si <code>setState</code> hace que Flutter cree de nuevo todos los widgets de la pantalla, ¿por qué no es lento?</summary><p>Porque los widgets son descripciones baratas; los elementos se conservan y comparan, y solo se mide y repinta lo que cambió. Los widgets <code>const</code> ni siquiera se comparan.</p></details><details><summary>¿Qué problema de la arquitectura vieja de React Native resolvió JSI?</summary><p>Que todo pasaba por un puente que serializaba mensajes JSON en lotes y de forma asincrónica; con JSI, el JavaScript tiene referencias directas a objetos de C++ y puede llamar de forma sincrónica.</p></details><details><summary>En Kotlin Multiplatform, ¿dónde va el código que pide la batería en Android, y dónde el que calcula el total del carrito?</summary><p>El de la batería en <code>androidMain</code>, porque usa una API de Android; el del total en <code>commonMain</code>, porque es Kotlin común que sirve en todas las plataformas.</p></details><details><summary>¿Qué recomienda la documentación de Flutter, para proyectos nuevos, en lugar de un <code>MethodChannel</code> a mano, y por qué?</summary><p>Pigeon, que genera los dos lados con tipos, o FFIgen y JNIgen, que llaman directo a bibliotecas nativas; un <code>MethodChannel</code> no comprueba tipos y los errores aparecen en el teléfono.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es un <i>shader</i> y por qué compilarlo la primera vez que se usa provoca un tirón visible en una animación?<small>Pista: busca «shader compilation jank» en la documentación de Flutter.</small></li><li>¿Qué diferencia hay entre compilar antes de tiempo (<i>AOT</i>) y justo a tiempo (<i>JIT</i>), y por qué iOS no permite JIT en las apps de la tienda?<small>Pista: busca «iOS JIT restriction dynamic code signing».</small></li><li>¿Qué es un <i>isolate</i> de Dart y en qué se parece y en qué no a un hilo o a un Web Worker?<small>Pista: busca «Dart isolates concurrency».</small></li><li>¿Qué es el código de bytes (<i>bytecode</i>) de Hermes y qué gana una app al llevar el JavaScript ya compilado a bytecode?<small>Pista: busca «Hermes bytecode precompilation».</small></li><li>¿Qué es una actualización por aire (<i>over-the-air update</i>), como EAS Update de Expo, y qué dicen las reglas de las tiendas sobre cambiar el código de una app sin una versión nueva?<small>Pista: busca «App Store Review Guidelines 2.5.2» y «EAS Update».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://docs.flutter.dev/perf/impeller" target="_blank" rel="noopener">Impeller rendering engine <small>el motor de Flutter, en qué plataformas es el predeterminado y cómo apagarlo, en inglés</small></a><a class="vid" href="https://docs.flutter.dev/resources/architectural-overview" target="_blank" rel="noopener">Flutter architectural overview <small>los widgets, los elementos, los objetos de render y el camino de un cuadro, en inglés</small></a><a class="vid" href="https://reactnative.dev/architecture/landing-page" target="_blank" rel="noopener">About the New Architecture <small>JSI, Fabric y los TurboModules en la documentación de React Native, en inglés</small></a><a class="vid" href="https://reactnative.dev/blog/2025/10/08/react-native-0.82" target="_blank" rel="noopener">React Native 0.82: A New Era <small>la versión que dejó solo la nueva arquitectura, en inglés</small></a><a class="vid" href="https://kotlinlang.org/docs/multiplatform/supported-platforms.html" target="_blank" rel="noopener">Kotlin Multiplatform: supported platforms <small>qué es estable en cada plataforma, para KMP y para Compose Multiplatform, en inglés</small></a><a class="vid" href="https://learn.microsoft.com/en-us/dotnet/maui/what-is-maui" target="_blank" rel="noopener">What is .NET MAUI? <small>la arquitectura de MAUI, los handlers y el proyecto único, en Microsoft Learn, en inglés</small></a><a class="vid" href="https://docs.flutter.dev/platform-integration/platform-channels" target="_blank" rel="noopener">Writing custom platform-specific code <small>los canales de plataforma, Pigeon y los hilos, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="04-lab-2"]');
+  if(!raiz)return;
+  const $=s=>raiz.querySelector(s);
+  const PRODUCTOS=[{id:17,corto:'Reloj C',c:1390},{id:40,corto:'Cafetera',c:2290},{id:61,corto:'Olla',c:6790}];
+  const fmt=c=>Math.floor(c/100).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+String(c%100).padStart(2,'0')+' USD';
+  // Los 12 widgets que crea TarjetaProducto.build (contando la tarjeta misma) y los 3 del botón.
+  const HIJOS_TARJETA=['Card','Padding','Row','Expanded','Semantics','Column','Text(nombre)','Text(categoría)','Text(precio)','FilledButton','Text(botón)'];
+  let modo='pantalla',usarConst=true,tocado=null;
+  let carrito={};      // lo que sabe la fuente de verdad
+  let totalVisto=null; // lo que muestra la barra del total (puede quedar viejo en el modo «tarjeta»)
+
+  function totalDe(c){let u=0,s=0;PRODUCTOS.forEach(p=>{const n=c[p.id]||0;u+=n;s+=p.c*n;});return u+' '+(u===1?'producto':'productos')+' · '+fmt(s);}
+
+  // Devuelve, para el último toque, qué nodo se reconstruye, cuáles se crean y qué textos cambian.
+  function calcular(){
+    const r={build:new Set(),nuevo:new Set(),cambia:new Set(),constSalta:0,builds:0,creados:0,actualizados:0};
+    if(tocado===null)return r;
+    const todas=tocado==='todas';
+    if(modo==='pantalla'){
+      r.build.add('Catalogo');r.builds++;
+      ['Scaffold','AppBar','ListView.builder','SafeArea','Padding(total)','Text(total)'].forEach(n=>r.nuevo.add(n));
+      r.creados+=6;
+      if(usarConst){r.constSalta=1;}else{r.nuevo.add('Text(Catálogo)');r.creados++;}
+      PRODUCTOS.forEach(p=>{r.build.add('T'+p.id);r.builds++;r.nuevo.add('T'+p.id);r.creados++;HIJOS_TARJETA.forEach(h=>r.nuevo.add(p.id+':'+h));r.creados+=HIJOS_TARJETA.length;});
+      r.cambia.add('Text(total)');
+      if(!todas)r.cambia.add(tocado+':Text(botón)');else PRODUCTOS.forEach(p=>r.cambia.add(p.id+':Text(botón)'));
+    } else if(modo==='tarjeta'){
+      const ids=todas?PRODUCTOS.map(p=>p.id):[tocado];
+      ids.forEach(id=>{r.build.add('T'+id);r.builds++;HIJOS_TARJETA.forEach(h=>r.nuevo.add(id+':'+h));r.creados+=HIJOS_TARJETA.length;r.cambia.add(id+':Text(botón)');});
+    } else {
+      const ids=todas?PRODUCTOS.map(p=>p.id):[tocado];
+      ids.forEach(id=>{r.build.add(id+':ValueListenableBuilder');r.builds++;['FilledButton','Text(botón)'].forEach(h=>r.nuevo.add(id+':'+h));r.creados+=2;r.cambia.add(id+':Text(botón)');});
+      r.build.add('VLB(total)');r.builds++;r.nuevo.add('Text(total)');r.creados++;r.cambia.add('Text(total)');
+    }
+    r.actualizados=r.creados; // cada widget nuevo actualiza un elemento que ya existía: ninguno se crea
+    return r;
+  }
+  function nodo(clave,texto,r,extra){
+    let cls='c04b-n';
+    if(r.build.has(clave))cls+=' c04b-build';
+    else if(r.nuevo.has(clave))cls+=' c04b-nuevo';
+    if(r.cambia.has(clave))cls+=' c04b-cambia';
+    if(extra)cls+=' '+extra;
+    return '<span class="'+cls+'">'+texto+'</span>';
+  }
+  function pintarArbol(r){
+    const ind=n=>'padding-left:'+(n*14)+'px';
+    const L=[];
+    L.push('<li style="'+ind(0)+'">'+nodo('TiendaApp','TiendaApp',r)+nodo('MaterialApp','MaterialApp',r)+'</li>');
+    L.push('<li style="'+ind(1)+'">'+nodo('Catalogo',modo==='pantalla'?'Catalogo · State{carrito}':'Catalogo',r)+'</li>');
+    L.push('<li style="'+ind(2)+'">'+nodo('Scaffold','Scaffold',r)+nodo('AppBar','AppBar',r)+nodo('Text(Catálogo)',(usarConst?'const ':'')+"Text('Catálogo')",r,usarConst?'c04b-const':'')+'</li>');
+    L.push('<li style="'+ind(2)+'">'+nodo('ListView.builder','ListView.builder',r)+'</li>');
+    PRODUCTOS.forEach(p=>{
+      const n=carrito[p.id]||0;
+      const tk=modo==='tarjeta'?'TarjetaProducto · State{'+n+'}':'TarjetaProducto('+p.corto+')';
+      L.push('<li style="'+ind(3)+'">'+nodo('T'+p.id,tk,r)+'</li>');
+      let fila='';
+      HIJOS_TARJETA.forEach(h=>{
+        if(modo==='notifier'&&h==='FilledButton')fila+=nodo(p.id+':ValueListenableBuilder','ValueListenableBuilder',r);
+        const txt=h==='Text(botón)'?"Text('"+(n===0?'Agregar':'Agregar ('+n+')')+"')":h;
+        fila+=nodo(p.id+':'+h,txt,r);
+      });
+      L.push('<li style="'+ind(4)+'">'+fila+'</li>');
+    });
+    const totTxt=totalVisto??totalDe(carrito);
+    const viejo=modo==='tarjeta'&&totalVisto!==null&&totalVisto!==totalDe(carrito);
+    L.push('<li style="'+ind(2)+'">'+nodo('SafeArea','SafeArea',r)+nodo('Padding(total)','Padding',r)+(modo==='notifier'?nodo('VLB(total)','ValueListenableBuilder',r):'')+nodo('Text(total)',"Text('"+totTxt+"')",r,viejo?'c04b-viejo':'')+'</li>');
+    $('#c04b-arbol').innerHTML=L.join('');
+  }
+  function pintar(){
+    const r=calcular();
+    pintarArbol(r);
+    const c=[[r.builds,'llamadas a build'],[r.creados,'widgets creados de nuevo'],[r.actualizados,'elementos actualizados (0 creados)'],[r.cambia.size,'textos que cambian en pantalla']];
+    if(modo==='pantalla')c.push([r.constSalta,'widgets const saltados']);
+    $('#c04b-cifras').innerHTML=c.map(([v,t])=>'<div class="c04b-cifra"><b>'+(tocado===null?'—':v)+'</b><span>'+t+'</span></div>').join('');
+    const pant=PRODUCTOS.map(p=>p.corto+' ('+(carrito[p.id]||0)+')').join(' · ');
+    const tot=totalVisto??totalDe(carrito);
+    $('#c04b-pantalla').innerHTML='<b>Pantalla:</b> '+pant+' · barra del total: «'+tot+'»';
+    let m;
+    if(tocado===null){m='Elige dónde vive el estado y toca «Agregar» en una tarjeta. Empieza con el modo del proyecto: el estado en la pantalla.';}
+    else if(modo==='pantalla'){
+      m='<b>setState en Catalogo</b> marcó la pantalla como sucia: Flutter llamó a su <code>build</code> y a los de las tres tarjetas visibles, y creó '+r.creados+' widgets nuevos. Son baratos: ningún elemento se creó, los '+r.actualizados+' existentes compararon tipo y clave y se actualizaron. Al final solo '+r.cambia.size+' textos cambian en pantalla.'+(usarConst?' El título <code>const Text(\'Catálogo\')</code> es la misma instancia de siempre y Flutter lo saltó.':' Sin <code>const</code>, el título también se creó de nuevo, aunque dice lo mismo.');
+    } else if(modo==='tarjeta'){
+      const vie=totalVisto!==totalDe(carrito);
+      m='<b>Estado en cada tarjeta.</b> Solo la tarjeta tocada llamó a su <code>build</code> ('+r.creados+' widgets). Es lo más barato, pero '+(vie?'<b>la barra del total quedó vieja</b>: dice «'+totalVisto+'» y el carrito es «'+totalDe(carrito)+'». La pantalla no se enteró del cambio. El estado que necesitan dos partes de la pantalla se sube al ancestro común o se saca a un objeto que las dos escuchen (los patrones están en el capítulo 8).':'el total no depende de ninguna tarjeta: si el estado vive en ellas, la barra no se entera.');
+    } else {
+      m='<b>Afuera, escuchado donde se usa.</b> Cada producto tiene un <code>ValueNotifier</code> y el total otro. Al tocar, solo corrieron los dos <code>ValueListenableBuilder</code> que los escuchan: '+r.builds+' llamadas a build y '+r.creados+' widgets nuevos, y el total es correcto. El costo es más código para conectar; con pocas tarjetas, el modo del proyecto basta.';
+    }
+    $('#c04b-out').innerHTML=m;
+    raiz.querySelectorAll('#c04b-modo button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===modo)));
+  }
+  function reiniciar(){carrito={};totalVisto=modo==='tarjeta'?totalDe({}):null;}
+  $('#c04b-modo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;modo=b.dataset.v;tocado=null;reiniciar();pintar();});
+  $('#c04b-const').addEventListener('change',e=>{usarConst=e.target.checked;pintar();});
+  $('#c04b-tocar').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    const id=Number(b.dataset.v);
+    if(id===0){
+      carrito={};
+      tocado='todas';
+      if(modo!=='tarjeta')totalVisto=null;
+    } else {
+      carrito[id]=(carrito[id]||0)+1;
+      tocado=id;
+      if(modo!=='tarjeta')totalVisto=null;
+    }
+    pintar();
+  });
+  reiniciar();pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="04-lab-1"]');
+  if(!raiz)return;
+  const $=s=>raiz.querySelector(s);
+  const PRODUCTOS=[{id:17,nombre:'Reloj de pared modelo C',cat:'Hogar',c:1390},{id:40,nombre:'Cafetera modelo A',cat:'Cocina',c:2290},{id:61,nombre:'Olla modelo E',cat:'Cocina',c:6790}];
+  const fmt=c=>Math.floor(c/100).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+String(c%100).padStart(2,'0')+' USD';
+  let plat='ios',esc=1,parte='boton',aviso=false,ultimo=null;
+  const carrito={};
+  const COD_F=[['','class TarjetaProducto extends StatelessWidget {'],['','  Widget build(BuildContext context) {'],['','    return Card(child: Row(children: ['],['','      Expanded(child: Column(children: ['],['nombre','        Text(producto.nombre,'],['nombre','            style: textTheme.titleMedium),'],['','        Text(producto.categoria),'],['precio','        Text(formatoPrecio(producto.centavos),'],['precio','            style: TextStyle(fontWeight: FontWeight.bold)),'],['','      ])),'],['boton','      FilledButton('],['boton','        onPressed: alAgregar,'],['boton','        child: Text(enCarrito == 0'],['boton',"            ? 'Agregar' : 'Agregar ($enCarrito)')),"],['','    ]));'],['','  }'],['',"// el interruptor se agrega para este laboratorio"],['sw','Switch(value: aviso, onChanged: cambiarAviso)']];
+  const COD_R=[['','export function TarjetaProducto({ producto, enCarrito, alAgregar }) {'],['','  return ('],['','    <View style={estilos.tarjeta}>'],['','      <View style={estilos.textos} accessible>'],['nombre','        <Text style={estilos.nombre}>'],['nombre','          {producto.nombre}</Text>'],['','        <Text>{producto.categoria}</Text>'],['precio','        <Text style={estilos.precio}>'],['precio','          {formatoPrecio(producto.centavos)}</Text>'],['','      </View>'],['boton','      <Pressable onPress={alAgregar} accessibilityRole="button">'],['boton','        <Text>{enCarrito === 0 ? "Agregar"'],['boton','          : `Agregar (${enCarrito})`}</Text>'],['boton','      </Pressable>'],['','    </View>'],['','  );'],['','}'],['','// el interruptor se agrega para este laboratorio'],['sw','<Switch value={aviso} onValueChange={cambiarAviso} />']];
+  const NOMBRES={nombre:'el nombre',precio:'el precio',boton:'el botón «Agregar»',sw:'el interruptor «Avisarme si baja»'};
+  const esc_=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  function telefono(tipo){
+    const ios=plat==='ios';
+    const barra='<div class="c04a-barra"><span>9:41</span>'+(ios?'<span class="c04a-isla" aria-hidden="true"></span>':'<span class="c04a-camara" aria-hidden="true"></span>')+'<span>'+(ios?'▮▮▮ 5G':'5G ▮')+'</span></div>';
+    let swClase;
+    if(tipo==='f') swClase='c04a-material';
+    else swClase=ios?'c04a-uiswitch':'c04a-andsw';
+    let h=barra+'<div class="c04a-titulo">Catálogo</div><div class="c04a-lista">';
+    PRODUCTOS.forEach((p,i)=>{
+      const n=carrito[p.id]||0;
+      const on=k=>parte===k?' c04a-on':'';
+      h+='<div class="c04a-tarjeta">'+
+        '<div class="c04a-txt"><span class="c04a-nombre'+on('nombre')+'">'+p.nombre+'</span><span class="c04a-cat">'+p.cat+'</span><span class="c04a-precio'+on('precio')+'">'+fmt(p.c)+'</span></div>'+
+        '<button type="button" class="c04a-boton'+on('boton')+'" data-id="'+p.id+'" data-tel="'+tipo+'">'+(n===0?'Agregar':'Agregar ('+n+')')+'</button></div>';
+      if(i===1){
+        h+='<div class="c04a-aviso'+(parte==='sw'?' c04a-on':'')+'" style="border-radius:8px;padding:2px 4px"><span>Avisarme si la cafetera baja</span><button type="button" role="switch" aria-label="Avisarme si la cafetera baja de precio" aria-checked="'+aviso+'" class="c04a-sw '+swClase+'" data-tel="'+tipo+'"><i></i></button></div>';
+      }
+    });
+    let cent=0,uni=0;
+    PRODUCTOS.forEach(p=>{const n=carrito[p.id]||0;cent+=p.c*n;uni+=n;});
+    h+='</div><div class="c04a-total">'+uni+' '+(uni===1?'producto':'productos')+' · '+fmt(cent)+'</div>';
+    return h;
+  }
+  function crea(){
+    const ios=plat==='ios';
+    $('#c04a-crea-f').innerHTML=
+      '<li>Vistas nativas: <b>1</b>, la superficie de Flutter ('+(ios?'<code>FlutterView</code> sobre una capa de Metal':'<code>FlutterSurfaceView</code> o <code>FlutterTextureView</code>')+').</li>'+
+      '<li>Todo lo demás (tarjetas, textos, botones, interruptor) son widgets que Impeller dibuja: el sistema no los ve como controles.</li>'+
+      '<li>Interruptor: <code>Switch</code> de Material, igual en los dos sistemas (para el de iOS hay <code>Switch.adaptive</code>).</li>';
+    $('#c04a-crea-r').innerHTML=
+      '<li><code>&lt;View&gt;</code> × 11 (con la pantalla y la fila del interruptor) → '+(ios?'<code>UIView</code>':'<code>ViewGroup</code>')+'</li>'+
+      '<li><code>&lt;Text&gt;</code> × 15 → la vista de texto de '+(ios?'iOS':'Android')+'</li>'+
+      '<li><code>&lt;FlatList&gt;</code> → '+(ios?'<code>UIScrollView</code>':'<code>ScrollView</code>')+'</li>'+
+      '<li><code>&lt;Switch&gt;</code> → '+(ios?'el <code>UISwitch</code> de iOS':'el interruptor de Android')+'</li>';
+  }
+  function codigo(){
+    const pinta=(arr,sel)=>{$(sel).innerHTML=arr.map(([k,t])=>'<span'+(k===parte?' class="c04a-lin"':'')+'>'+esc_(t)+'</span>').join('');};
+    pinta(COD_F,'#c04a-cod-f');pinta(COD_R,'#c04a-cod-r');
+  }
+  function lectura(){
+    const ios=plat==='ios';
+    let m='';
+    if(ultimo==='agregar'){
+      let uni=0,cent=0;PRODUCTOS.forEach(p=>{const n=carrito[p.id]||0;uni+=n;cent+=p.c*n;});
+      m='<b>Un estado, dos dibujos.</b> El carrito tiene '+uni+' '+(uni===1?'producto':'productos')+' ('+fmt(cent)+'). Flutter volvió a llamar a <code>build</code> y repintó en su superficie; React Native volvió a ejecutar el componente y Fabric le pidió a '+(ios?'iOS':'Android')+' que cambiara solo el texto del botón y el del total. ';
+    } else if(ultimo==='sw'){
+      m='<b>El interruptor delata la diferencia.</b> En Flutter es un widget de Material dibujado por Impeller: se ve igual en iOS y en Android. En React Native, <code>&lt;Switch&gt;</code> es '+(ios?'el <code>UISwitch</code> verde de iOS':'el interruptor de Android')+'; cambia de aspecto si cambias de sistema. ';
+    } else if(ultimo==='plat'){
+      m='<b>Ahora en '+(ios?'iOS':'Android')+'.</b> La tarjeta de Flutter quedó idéntica: es su propio dibujo. En React Native cambiaron el interruptor y la sombra (en iOS la dan <code>shadowColor</code> y <code>shadowOpacity</code>; en Android, <code>elevation</code>) porque las pone el sistema. ';
+    } else if(ultimo==='letra'){
+      m=esc>1?'<b>Letra grande.</b> Los dos respetan el tamaño de letra del sistema: Flutter lo lee con <code>MediaQuery</code> y React Native con <code>allowFontScaling</code>, activo por omisión. Mira si el nombre largo y el botón todavía caben: eso se diseña, no se arregla solo. ':'<b>Letra normal.</b> ';
+    } else {
+      m='Toca «Agregar», cambia de sistema o activa el interruptor. ';
+    }
+    m+='Resaltado: '+NOMBRES[parte]+'.';
+    $('#c04a-out').innerHTML=m;
+  }
+  function pintar(){
+    $('#c04a-tel-f').style.setProperty('--c04a-esc',esc);
+    $('#c04a-tel-r').style.setProperty('--c04a-esc',esc);
+    $('#c04a-tel-f').innerHTML=telefono('f');
+    $('#c04a-tel-r').innerHTML=telefono('r');
+    // La sombra de la tarjeta en React Native depende del sistema.
+    raiz.querySelectorAll('#c04a-tel-r .c04a-tarjeta').forEach(t=>{t.style.boxShadow=plat==='ios'?'0 2px 6px color-mix(in srgb,var(--ink) 25%,transparent)':'0 1px 1px color-mix(in srgb,var(--ink) 30%,transparent)';});
+    crea();codigo();lectura();
+    raiz.querySelectorAll('#c04a-plat button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===plat)));
+    raiz.querySelectorAll('#c04a-letra button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.v)===esc)));
+    raiz.querySelectorAll('#c04a-parte button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===parte)));
+  }
+  $('#c04a-plat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;plat=b.dataset.v;ultimo='plat';pintar();});
+  $('#c04a-letra').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;esc=Number(b.dataset.v);ultimo='letra';pintar();});
+  $('#c04a-parte').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;parte=b.dataset.v;ultimo=null;pintar();});
+  raiz.querySelector('.c04a-telefonos').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.classList.contains('c04a-boton')){const id=Number(b.dataset.id);carrito[id]=(carrito[id]||0)+1;ultimo='agregar';}
+    else if(b.classList.contains('c04a-sw')){aviso=!aviso;ultimo='sw';}
+    else return;
+    const tel=b.dataset.tel, cls=b.classList.contains('c04a-sw')?'.c04a-sw':'.c04a-boton[data-id="'+b.dataset.id+'"]';
+    pintar();
+    const nuevo=raiz.querySelector('#c04a-tel-'+tel+' '+cls);if(nuevo)nuevo.focus();
+  });
+  pintar();
+})();
+</script>
+</body>
+</html>

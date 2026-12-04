@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Híbridas y PWA · Aplicaciones móviles · Aplicaciones móviles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se construye una app para el teléfono: nativa, multiplataforma, híbrida o PWA, con su ciclo de vida, sus datos sin conexión, sus patrones de arquitectura, su seguridad y el camino hasta la tienda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="hibridas-y-pwa">
+<header class="topbar"><a class="brand" href="index.html">Aplicaciones <b>móviles</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 05 DE 11</span><h1>Híbridas y PWA</h1><p class="lede">Esteban Arango ya sabe que la app de Tienda Ejemplo puede escribirse dos veces, en Swift y en Kotlin, o una vez con Flutter o React Native. Queda el camino que empieza en lo que él ya sabe hacer: la web. Este capítulo mete la tienda en un WebView y le da acceso a la cámara con Cordova y Capacitor, y después la convierte en una PWA que Renata Ortiz instala en la pantalla de inicio y que abre su catálogo, su carrito y sus pedidos sin señal. El protagonista es el Service Worker: un intermediario entre la app y la red que decide, recurso por recurso, si responde la copia guardada o va a buscar la nueva. Al final, lo que una PWA todavía no puede hacer en iOS y en Android.</p></header>
+<section><h2>La web dentro de una app: el <i>WebView</i></h2><div class="prose"><p>Esteban Arango, el desarrollador móvil de Tienda Ejemplo, escribe JavaScript todos los días. En el <a href="04-multiplataforma.html">capítulo 4</a> vio cómo Flutter dibuja la pantalla con su propio motor y cómo React Native usa componentes nativos. Hay una opción más directa: no traducir nada. La app es una página web, con su HTML, su CSS y su JavaScript, que corre dentro de una ventana de navegador incrustada en una app nativa.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en una vitrina dentro de una tienda de un centro comercial. El local (la app nativa) tiene su letrero, su puerta y su lugar en el directorio del centro. Pero lo que el cliente mira está detrás del vidrio, y se puede cambiar sin tocar el local. Si la vitrina necesita algo del edificio, como luz, alarma o una llave del depósito, se la pide al encargado del local, que sí tiene acceso.</p></div><div class="prose"><p>Esa vitrina es el <b>WebView</b> (<i>vista web</i>), un componente del sistema operativo que dibuja contenido web dentro de una app, sin la barra de direcciones ni los botones del navegador. En iOS es <b>WKWebView</b>, con el motor WebKit de Safari. En Android es <b>Android System WebView</b>, con el motor Chromium de Chrome. Lo usan muchas apps que no se dicen híbridas: la pantalla de términos y condiciones, la página de pago de una pasarela o el navegador que se abre dentro de una red social cuando tocas un enlace.</p><p>Una <b>app híbrida</b> (<i>hybrid app</i>) lleva la idea al extremo: casi toda la interfaz vive en el WebView, y la parte nativa es un contenedor delgado. El problema aparece en cuanto la app necesita el teléfono. Una página web no puede abrir la cámara con todas sus opciones, leer los contactos ni recibir una notificación con la app cerrada. Para eso hace falta el encargado del local: un <b>puente</b> (<i>bridge</i>) que lleva mensajes del JavaScript al código nativo y trae la respuesta.</p></div><figure class="fig fig-arquitectura" id="05-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="El puente entre el WebView y el hardware. A la izquierda, la app nativa es un contenedor con un WebView adentro, que dibuja con HTML, CSS y JavaScript el catálogo, el carrito y mis pedidos de Tienda Ejemplo. El JavaScript llama a Camera.getPhoto. En el centro, el puente lleva mensajes entre el JavaScript y el código nativo en los dos sentidos: la llamada con sus datos va hacia el nativo y la respuesta, una promesa que se cumple con la foto, vuelve. A la derecha, el código nativo de cada plugin habla con las API del sistema: cámara, ubicación, notificaciones, archivos y biometría. Abajo, el motor del WebView: en iOS, WKWebView con WebKit; en Android, Android System WebView, con el motor Chromium. La regla: la interfaz es web y el hardware se pide por el puente, un plugin por capacidad.">
+<defs>
+<marker id="f05d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>
+<marker id="f05d1-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+<marker id="f05d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="20" y="16" width="300" height="318" rx="30" class="caja"/>
+<text x="170" y="44" class="t t-s t-b" text-anchor="middle">la app nativa (contenedor)</text>
+<text x="170" y="62" class="t t-xs t-m" text-anchor="middle">com.ejemplo.tienda · un .ipa o un .aab</text>
+<rect x="44" y="78" width="252" height="232" rx="12" class="c-apl"/>
+<text x="170" y="102" class="t t-s t-b k-apl" text-anchor="middle">WebView</text>
+<text x="170" y="120" class="t t-xs t-m" text-anchor="middle">HTML, CSS y JavaScript</text>
+<rect x="62" y="134" width="216" height="30" rx="6" class="caja"/>
+<text x="170" y="154" class="t t-s" text-anchor="middle">Catálogo · Carrito · Mis pedidos</text>
+<rect x="62" y="174" width="216" height="30" rx="6" class="caja"/>
+<text x="170" y="194" class="t t-s" text-anchor="middle">botón «Fotografiar el recibo»</text>
+<rect x="62" y="214" width="216" height="80" rx="6" class="caja"/>
+<text x="74" y="236" class="t t-xs t-mono">const foto = await</text>
+<text x="74" y="254" class="t t-xs t-mono">  Camera.getPhoto(</text>
+<text x="74" y="272" class="t t-xs t-mono">    { quality: 80 });</text>
+<rect x="378" y="120" width="150" height="150" rx="12" class="c-tra"/>
+<text x="453" y="146" class="t t-s t-b k-tra" text-anchor="middle">puente</text>
+<text x="453" y="164" class="t t-xs t-m" text-anchor="middle">(bridge)</text>
+<text x="453" y="196" class="t t-xs" text-anchor="middle">mensajes con</text>
+<text x="453" y="212" class="t t-xs" text-anchor="middle">nombre del plugin,</text>
+<text x="453" y="228" class="t t-xs" text-anchor="middle">método y datos</text>
+<text x="453" y="252" class="t t-xs t-m" text-anchor="middle">JS ⇄ Swift / Kotlin</text>
+<path d="M280 240L374 180" class="ln" style="stroke:var(--accent)" marker-end="url(#f05d1-a)"/>
+<text x="292" y="196" class="t t-xs t-mono" style="fill:var(--accent)">① llamada</text>
+<path d="M374 236L284 280" class="ln" style="stroke:var(--good)" marker-end="url(#f05d1-g)"/>
+<text x="300" y="300" class="t t-xs t-mono" style="fill:var(--good)">④ promesa cumplida</text>
+<text x="300" y="316" class="t t-xs t-m">(la foto)</text>
+<rect x="590" y="16" width="290" height="318" rx="12" class="d-sis"/>
+<text x="735" y="42" class="t t-s t-b k-sis" text-anchor="middle">código nativo de cada plugin</text>
+<text x="735" y="60" class="t t-xs t-m" text-anchor="middle">y las API del sistema operativo</text>
+<rect x="612" y="76" width="246" height="38" rx="8" class="caja"/>
+<text x="628" y="100" class="t t-s">Cámara</text>
+<text x="842" y="100" class="t t-xs t-m" text-anchor="end">② abre la cámara</text>
+<rect x="612" y="124" width="246" height="38" rx="8" class="caja"/>
+<text x="628" y="148" class="t t-s">Ubicación (GPS)</text>
+<rect x="612" y="172" width="246" height="38" rx="8" class="caja"/>
+<text x="628" y="196" class="t t-s">Notificaciones</text>
+<rect x="612" y="220" width="246" height="38" rx="8" class="caja"/>
+<text x="628" y="244" class="t t-s">Archivos y fotos</text>
+<rect x="612" y="268" width="246" height="38" rx="8" class="caja"/>
+<text x="628" y="292" class="t t-s">Biometría</text>
+<path d="M528 170L606 100" class="ln" style="stroke:var(--accent)" marker-end="url(#f05d1-a)"/>
+<path d="M606 112L532 200" class="ln" style="stroke:var(--good)" marker-end="url(#f05d1-g)"/>
+<text x="556" y="230" class="t t-xs t-m">③ resultado</text>
+<rect x="20" y="350" width="420" height="52" rx="8" class="caja"/>
+<text x="36" y="372" class="t t-s t-b">iOS: WKWebView</text>
+<text x="36" y="390" class="t t-xs t-m">el motor WebKit, el mismo de Safari</text>
+<rect x="460" y="350" width="420" height="52" rx="8" class="caja"/>
+<text x="476" y="372" class="t t-s t-b">Android: Android System WebView</text>
+<text x="476" y="390" class="t t-xs t-m">el motor Chromium, el mismo de Chrome</text>
+</svg></div><figcaption><b>El puente entre el WebView y el hardware.</b> A la izquierda, la app nativa con el WebView adentro: el catálogo, el carrito y mis pedidos son HTML, CSS y JavaScript, y el botón «Fotografiar el recibo» llama a <code>Camera.getPhoto()</code>. ① La llamada cruza el puente como un mensaje con el nombre del plugin, el método y los datos. ② Del otro lado, el código nativo del plugin (en Swift o en Kotlin) abre la cámara del sistema. ③ El resultado vuelve al puente. ④ En el JavaScript, la promesa se cumple con la foto. Abajo, el motor de cada plataforma: WKWebView con WebKit en iOS, y Android System WebView con Chromium en Android. Cada capacidad del teléfono necesita su plugin.</figcaption></figure><div class="prose"><p>El precio del puente es doble. Cada cruce cuesta tiempo, así que una animación que pide datos nativos sesenta veces por segundo se nota. Y la interfaz es web dentro de un teléfono, así que el desplazamiento, los gestos y los controles tienen que imitar los de cada plataforma, o la app se siente «como una página». La ganancia es grande para un equipo web: un solo código, las mismas herramientas de siempre y la posibilidad de reusar lo que ya existe.</p></div></section>
+<section><h2>Cordova y PhoneGap: el puente hacia el hardware</h2><div class="prose"><p>El primer puente popular nació en 2008: <b>PhoneGap</b>, un proyecto de código abierto de la empresa Nitobi. En 2011 Adobe compró Nitobi y donó el código a la Apache Software Foundation, donde entró como «Callback» y pasó a llamarse <b>Apache Cordova</b>. En octubre de 2012 Cordova ya era un proyecto de primer nivel de Apache. Desde entonces, PhoneGap fue la distribución de Adobe sobre Cordova, con un servicio en la nube, PhoneGap Build, que compilaba las apps sin tener Xcode ni Android Studio.</p><p>Una app de Cordova tiene tres piezas: la carpeta <code>www/</code> con la web, un <code>config.xml</code> con el nombre, el identificador (para la tienda, <code>com.ejemplo.tienda</code>) y los permisos, y los <b>plugins</b> (<i>complementos</i>), cada uno con su parte en JavaScript y su parte nativa. El JavaScript espera el evento <code>deviceready</code>, que avisa que el puente está listo, y desde ahí llama a los plugins:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">document.addEventListener("deviceready", () =&gt; {</span>
+<span class="ln">  // cordova-plugin-camera: el plugin pone navigator.camera</span>
+<span class="ln">  navigator.camera.getPicture(</span>
+<span class="ln">    (datos) =&gt; mostrarRecibo(datos),          // éxito</span>
+<span class="ln">    (error) =&gt; avisar("No se pudo usar la cámara"),</span>
+<span class="ln">    { quality: 80, destinationType: Camera.DestinationType.FILE_URI },</span>
+<span class="ln">  );</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Fíjate en el estilo: dos funciones de respuesta, una para el éxito y otra para el error. Es el JavaScript de 2012, antes de que las promesas fueran comunes. Cordova compila con los comandos <code>cordova platform add android</code> y <code>cordova build</code>, que a su vez llaman a las herramientas de cada plataforma: para iOS sigue haciendo falta una Mac con Xcode.</p><p><b>El fin de PhoneGap.</b> En agosto de 2020 Adobe anunció que dejaba de desarrollar PhoneGap y PhoneGap Build, y que el servicio cerraba el 1 de octubre de 2020. El proyecto Cordova respondió el 14 de agosto de 2020 con «Goodbye PhoneGap»: Cordova seguía activo, mantenido por su comunidad. Y sigue. Al momento de escribir, su herramienta de línea de comandos va en la versión 13.0.0 (25-11-2025), <code>cordova-android</code> en la 15.1.0 (22-07-2026) y <code>cordova-ios</code> en la 8.2.0 (09-11-2026), según el blog del proyecto y el registro de npm. Lo vas a encontrar en apps que llevan años en las tiendas; para empezar una nueva, casi todos miran a Capacitor.</p></div><figure class="fig fig-mapa" id="05-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:780px" role="img" aria-label="De PhoneGap a Capacitor, de 2008 a 2026. Una línea de tiempo con dos carriles. Arriba, PhoneGap y Cordova: 2008, Nitobi crea PhoneGap; 2011, Adobe compra Nitobi y dona el código a la fundación Apache, primero como Callback y luego como Cordova; octubre de 2012, Cordova es proyecto de primer nivel de Apache; agosto de 2020, Adobe termina PhoneGap y PhoneGap Build cierra el 1 de octubre de 2020; noviembre de 2025, Cordova CLI 13; 2026, cordova-android 15.1 en julio y cordova-ios 8.2 en noviembre. Abajo, Ionic y Capacitor: 2013, Ionic Framework, componentes de interfaz sobre Cordova; enero de 2019, Ionic 4 con web components; mayo de 2019, Capacitor 1.0; abril de 2024, Ionic 8 y Capacitor 6; agosto de 2026, Ionic 9; 30 de noviembre de 2026, Capacitor 9. Fechas de los anuncios oficiales y del registro de npm.">
+<path d="M40 200H870" class="ln" style="stroke-width:2"/>
+<g class="t t-xs t-m" text-anchor="middle">
+<text x="60" y="218">2008</text><text x="189" y="218">2011</text><text x="232" y="218">2012</text><text x="275" y="218">2013</text>
+<text x="533" y="218">2019</text><text x="576" y="218">2020</text><text x="748" y="218">2024</text><text x="791" y="218">2025</text><text x="845" y="218">2026</text>
+</g>
+<text x="20" y="24" class="t t-s t-b">PhoneGap y Cordova</text>
+<text x="20" y="388" class="t t-s t-b">Ionic y Capacitor</text>
+<circle cx="60" cy="200" r="6" style="fill:var(--warm)"/><path d="M60 194V160" class="ln"/>
+<rect x="20" y="106" width="110" height="54" rx="8" class="caja"/>
+<text x="30" y="128" class="t t-s t-b">PhoneGap</text><text x="30" y="148" class="t t-xs t-m">lo crea Nitobi</text>
+<circle cx="189" cy="200" r="6" style="fill:var(--warm)"/><path d="M189 194V110" class="ln"/>
+<rect x="140" y="36" width="160" height="74" rx="8" class="caja"/>
+<text x="150" y="58" class="t t-s t-b">Adobe compra Nitobi</text><text x="150" y="78" class="t t-xs t-m">el código va a Apache:</text><text x="150" y="96" class="t t-xs t-m">Callback → Cordova</text>
+<circle cx="232" cy="200" r="6" style="fill:var(--warm)"/><path d="M232 194V164" class="ln"/>
+<rect x="200" y="130" width="180" height="34" rx="8" class="caja"/>
+<text x="210" y="152" class="t t-xs">oct.: proyecto de Apache</text>
+<circle cx="576" cy="200" r="6" style="fill:var(--warm)"/><path d="M576 194V150" class="ln"/>
+<rect x="470" y="76" width="200" height="74" rx="8" class="caja" style="stroke:var(--warm)"/>
+<text x="480" y="98" class="t t-s t-b" style="fill:var(--warm)">Adobe termina PhoneGap</text><text x="480" y="118" class="t t-xs t-m">PhoneGap Build cierra</text><text x="480" y="136" class="t t-xs t-m">el 1-10-2020</text>
+<circle cx="791" cy="200" r="6" style="fill:var(--warm)"/><path d="M791 194V164" class="ln"/>
+<rect x="690" y="130" width="130" height="34" rx="8" class="caja"/>
+<text x="700" y="152" class="t t-xs">nov.: Cordova CLI 13</text>
+<circle cx="845" cy="200" r="6" style="fill:var(--warm)"/><path d="M845 194V112" class="ln"/>
+<rect x="700" y="40" width="180" height="72" rx="8" class="caja"/>
+<text x="710" y="62" class="t t-xs">jul.: cordova-android 15.1</text><text x="710" y="82" class="t t-xs">nov.: cordova-ios 8.2</text><text x="710" y="102" class="t t-xs t-m">sigue vivo, de la comunidad</text>
+<circle cx="275" cy="200" r="6" style="fill:var(--accent)"/><path d="M275 224V250" class="ln"/>
+<rect x="210" y="250" width="180" height="54" rx="8" class="caja"/>
+<text x="220" y="272" class="t t-s t-b">Ionic Framework</text><text x="220" y="292" class="t t-xs t-m">componentes sobre Cordova</text>
+<circle cx="526" cy="200" r="6" style="fill:var(--accent)"/><path d="M526 224V320" class="ln"/>
+<rect x="400" y="320" width="196" height="34" rx="8" class="caja"/>
+<text x="410" y="342" class="t t-xs">ene.: Ionic 4, web components</text>
+<circle cx="542" cy="200" r="6" style="fill:var(--accent)"/><path d="M542 224V240" class="ln"/>
+<rect x="500" y="240" width="140" height="54" rx="8" class="c-apl"/>
+<text x="510" y="262" class="t t-s t-b k-apl">Capacitor 1.0</text><text x="510" y="282" class="t t-xs t-m">mayo de 2019</text>
+<circle cx="748" cy="200" r="6" style="fill:var(--accent)"/><path d="M748 224V320" class="ln"/>
+<rect x="620" y="320" width="170" height="34" rx="8" class="caja"/>
+<text x="630" y="342" class="t t-xs">abr.: Ionic 8, Capacitor 6</text>
+<circle cx="845" cy="200" r="6" style="fill:var(--accent)"/><path d="M845 224V240" class="ln"/>
+<rect x="690" y="240" width="190" height="58" rx="8" class="c-apl"/>
+<text x="700" y="262" class="t t-xs">ago.: Ionic 9</text><text x="700" y="284" class="t t-xs t-b k-apl">30-11: Capacitor 9</text>
+</svg></div><figcaption><b>De PhoneGap a Capacitor, de 2008 a 2026.</b> Dos carriles sobre la misma línea de tiempo. Arriba, PhoneGap y Cordova: Nitobi crea PhoneGap en 2008; Adobe compra Nitobi en 2011 y el código pasa a Apache como Callback y luego Cordova; en octubre de 2012 es proyecto de primer nivel; en 2020 Adobe termina PhoneGap y PhoneGap Build cierra el 1 de octubre; en noviembre de 2025 sale Cordova CLI 13 y en 2026 <code>cordova-android</code> 15.1 y <code>cordova-ios</code> 8.2. Abajo, Ionic y Capacitor: Ionic Framework en 2013, sobre Cordova; Ionic 4 con <i>web components</i> en enero de 2019; Capacitor 1.0 en mayo de 2019; Ionic 8 y Capacitor 6 en abril de 2024; Ionic 9 en agosto de 2026 y Capacitor 9 el 30 de noviembre de 2026. Las fechas son las de los anuncios oficiales y las del registro de npm.</figcaption></figure></section>
+<section><h2>Ionic y Capacitor</h2><div class="prose"><p>Cordova resolvía el acceso al hardware, pero no la interfaz: cada equipo dibujaba sus botones y sus listas. En 2013 apareció <b>Ionic Framework</b>, una biblioteca de componentes de interfaz para apps híbridas, con el aspecto de iOS en un iPhone y el de Material Design en Android. Al principio funcionaba solo con Angular. Desde Ionic 4 (enero de 2019) sus componentes son <b>web components</b> (<i>componentes web</i>), elementos HTML propios como <code>&lt;ion-list&gt;</code> o <code>&lt;ion-button&gt;</code>, y se usan con Angular, React, Vue o sin marco. La versión 9 salió en agosto de 2026.</p><p>El mismo equipo publicó en mayo de 2019 <b>Capacitor 1.0</b>, el reemplazo de Cordova en su pila. Capacitor cambia tres cosas:</p><ol class="steps"><li><span><b>Los proyectos nativos son tuyos.</b> Cordova regenera las carpetas de iOS y Android en cada compilación, y lo que cambies a mano se pierde. Capacitor crea una carpeta <code>ios/</code> y una <code>android/</code> que se guardan en el repositorio y se abren en Xcode y Android Studio como cualquier proyecto nativo. Si mañana una pantalla necesita ser nativa, se escribe ahí.</span></li><li><span><b>Plugins con promesas y paquetes de npm.</b> La cámara es <code>@capacitor/camera</code>, y su API es la de JavaScript moderno.</span></li><li><span><b>La misma web sirve como PWA.</b> Muchos plugins de Capacitor tienen una versión web: el mismo código corre en la app instalada desde la tienda y en el navegador.</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import { Camera, CameraResultType } from "@capacitor/camera";</span>
+<span class="ln"></span>
+<span class="ln">const foto = await Camera.getPhoto({ quality: 80, resultType: CameraResultType.Uri });</span>
+<span class="ln">mostrarRecibo(foto.webPath);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Llevar la web de la tienda a Capacitor son cuatro comandos (necesitan <code>npm install</code> y, para correr la app, Android Studio o Xcode, así que aquí quedan para leer): <code>npm install @capacitor/core @capacitor/cli</code>, <code>npx cap init</code>, <code>npx cap add android</code> y <code>npx cap sync</code>, que copia la web a los proyectos nativos e instala los plugins. Capacitor también acepta muchos plugins de Cordova, lo que facilita migrar. La versión actual, Capacitor 9, salió el 30 de noviembre de 2026.</p><p>Con un puente moderno, la pregunta deja de ser «¿se puede?» y pasa a ser «¿hace falta la tienda?». Si la tienda de Esteban no necesita nada que la web no tenga, puede saltarse el contenedor.</p></div></section>
+<section><h2>PWA: el manifiesto y la instalación</h2><div class="prose"><p>Una <b>PWA</b> (<i>Progressive Web App</i>, aplicación web progresiva) es un sitio web que el teléfono trata como una app: se instala con un ícono en la pantalla de inicio, se abre en su propia ventana sin la barra del navegador y funciona sin conexión. No pasa por una tienda ni por un WebView de otra app: corre en el navegador del sistema. «Progresiva» quiere decir que mejora con lo que el navegador ofrece: en uno viejo es una página normal; en uno moderno, una app.</p><p>Dos piezas la hacen posible. La primera es el <b>manifiesto</b> (<i>web app manifest</i>), un archivo JSON que se enlaza desde el HTML con <code>&lt;link rel="manifest" href="/manifest.webmanifest"&gt;</code> y le dice al sistema cómo se llama la app, qué ícono usar y cómo abrirla. El de la tienda, en la carpeta <code>cap05_hibridas_y_pwa/</code> del proyecto:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">{</span>
+<span class="ln">  "id": "/",</span>
+<span class="ln">  "name": "Tienda Ejemplo",</span>
+<span class="ln">  "short_name": "Tienda",</span>
+<span class="ln">  "start_url": "/",</span>
+<span class="ln">  "display": "standalone",</span>
+<span class="ln">  "background_color": "#f6f7fb",</span>
+<span class="ln">  "theme_color": "#2457c5",</span>
+<span class="ln">  "icons": [</span>
+<span class="ln">    { "src": "/iconos/icono-192.png", "sizes": "192x192", "type": "image/png" },</span>
+<span class="ln">    { "src": "/iconos/icono-512.png", "sizes": "512x512", "type": "image/png" },</span>
+<span class="ln">    { "src": "/iconos/icono-maskable-512.png", "sizes": "512x512",</span>
+<span class="ln">      "type": "image/png", "purpose": "maskable" }</span>
+<span class="ln">  ]</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>short_name</code> es el texto bajo el ícono, donde no cabe uno largo. <code>start_url</code> es la página que abre el ícono. <code>display: "standalone"</code> pide una ventana propia, sin barra de direcciones. <code>theme_color</code> tiñe la barra de estado. Y el ícono <b>maskable</b> (<i>recortable</i>) deja aire alrededor del dibujo para que Android lo recorte en círculo, en gota o en cuadrado sin cortar la bolsa de la tienda.</p><p><b>Cuándo Chrome ofrece instalarla.</b> Según la guía de criterios de web.dev, Chrome dispara el evento <code>beforeinstallprompt</code> cuando la app no está instalada, se sirve por HTTPS (<code>localhost</code> cuenta como seguro), el manifiesto trae <code>name</code> o <code>short_name</code>, íconos de 192 y de 512 px, <code>start_url</code>, un <code>display</code> de <code>fullscreen</code>, <code>standalone</code>, <code>minimal-ui</code> o <code>window-controls-overlay</code>, y no pide <code>prefer_related_applications</code>, y además la persona tocó la página al menos una vez y la miró 30 segundos. Antes también exigía un Service Worker con un manejador de <code>fetch</code>. Ya no para instalar desde el menú: Chrome quitó ese requisito en la versión 108 en Android y en la 112 en el escritorio. <code>app.js</code> guarda el evento y muestra su propio botón:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">let pedidoDeInstalacion = null;</span>
+<span class="ln">addEventListener("beforeinstallprompt", (e) =&gt; {</span>
+<span class="ln">  e.preventDefault();                  // no mostrar la barra de Chrome todavía</span>
+<span class="ln">  pedidoDeInstalacion = e;</span>
+<span class="ln">  botonInstalar.hidden = false;        // escondido por omisión: no todos lo disparan</span>
+<span class="ln">});</span>
+<span class="ln">botonInstalar.addEventListener("click", () =&gt; pedidoDeInstalacion.prompt());</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><b>En iPhone y iPad no hay evento.</b> Safari no dispara <code>beforeinstallprompt</code>: Renata instala la tienda desde Compartir, con «Agregar a la pantalla de inicio». Desde iOS 26 cambió algo de fondo: según el blog de WebKit (15-09-2025), todo sitio que se agrega a la pantalla de inicio se abre como app web por omisión, con o sin manifiesto, y Safari ya no exige nada para la «instalabilidad». El manifiesto sigue sirviendo: de ahí salen el nombre y los íconos.</p><p>Una PWA también puede llegar a Google Play: una <b>Trusted Web Activity</b> (<i>actividad web de confianza</i>) es una app de Android mínima que abre la PWA en Chrome a pantalla completa, y la herramienta Bubblewrap la genera a partir del manifiesto. La App Store es más estricta: su regla 4.2 pide que una app vaya «más allá de un sitio web reempaquetado».</p></div><figure class="fig fig-esquema" id="05-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:780px" role="img" aria-label="Del manifiesto a la pantalla de inicio. A la izquierda, el archivo manifest.webmanifest de la tienda con name Tienda Ejemplo, short_name Tienda, start_url barra, display standalone, theme_color y los íconos de 192 y 512 píxeles. En el centro, lo que revisa Chrome antes de ofrecer la instalación: HTTPS o localhost, nombre, íconos de 192 y 512, start_url, display standalone, fullscreen o minimal-ui, que prefer_related_applications no sea true, que no esté instalada ya, y que la persona haya tocado la página al menos una vez y la haya mirado 30 segundos. Si cumple, Chrome dispara beforeinstallprompt y la app muestra su botón Instalar la app; también queda Instalar app en el menú. Abajo, en iOS y iPadOS con Safari no hay evento ni botón propio: la persona toca Compartir y luego Agregar a la pantalla de inicio; desde iOS 26 todo sitio agregado así se abre como app web, con o sin manifiesto. A la derecha, el resultado en los dos casos: un ícono en la pantalla de inicio y una ventana propia sin la barra del navegador.">
+<defs>
+<marker id="f05d3-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f05d3-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+</defs>
+<rect x="16" y="16" width="250" height="270" rx="10" class="c-apl"/>
+<text x="30" y="40" class="t t-s t-b k-apl">manifest.webmanifest</text>
+<g class="t t-xs t-mono">
+<text x="30" y="66">{</text>
+<text x="40" y="86">"name": "Tienda Ejemplo",</text>
+<text x="40" y="106">"short_name": "Tienda",</text>
+<text x="40" y="126">"start_url": "/",</text>
+<text x="40" y="146">"display": "standalone",</text>
+<text x="40" y="166">"theme_color": "#2457c5",</text>
+<text x="40" y="186">"icons": [</text>
+<text x="52" y="206">icono-192.png (192x192),</text>
+<text x="52" y="226">icono-512.png (512x512),</text>
+<text x="52" y="246">icono-maskable-512.png ]</text>
+<text x="30" y="266">}</text>
+</g>
+<path d="M266 150L304 150" class="ln" marker-end="url(#f05d3-m)"/>
+<rect x="308" y="16" width="290" height="270" rx="10" class="caja"/>
+<text x="322" y="40" class="t t-s t-b">Chrome revisa (Android y escritorio)</text>
+<g class="t t-xs">
+<text x="322" y="66">✓ HTTPS (o localhost)</text>
+<text x="322" y="88">✓ name o short_name</text>
+<text x="322" y="110">✓ íconos de 192 y de 512 px</text>
+<text x="322" y="132">✓ start_url</text>
+<text x="322" y="154">✓ display: standalone, fullscreen o minimal-ui</text>
+<text x="322" y="176">✓ prefer_related_applications no es true</text>
+<text x="322" y="198">✓ no está instalada todavía</text>
+<text x="322" y="220">✓ un toque en la página y 30 s mirándola</text>
+</g>
+<text x="322" y="250" class="t t-xs t-m">el Service Worker ya no es requisito para</text>
+<text x="322" y="268" class="t t-xs t-m">instalar desde el menú (Chrome 108 y 112)</text>
+<path d="M598 120L636 120" class="ln" style="stroke:var(--good)" marker-end="url(#f05d3-g)"/>
+<rect x="640" y="70" width="240" height="96" rx="10" class="caja"/>
+<text x="654" y="94" class="t t-s t-b">beforeinstallprompt</text>
+<text x="654" y="114" class="t t-xs">la app muestra «Instalar la app»</text>
+<text x="654" y="134" class="t t-xs">y llama a prompt() al tocarlo</text>
+<text x="654" y="154" class="t t-xs t-m">también: menú ⋮ › «Instalar app»</text>
+<rect x="16" y="304" width="582" height="110" rx="10" class="caja"/>
+<text x="30" y="328" class="t t-s t-b">iPhone y iPad con Safari</text>
+<text x="30" y="350" class="t t-xs">no hay beforeinstallprompt ni botón propio: la persona toca</text>
+<text x="30" y="370" class="t t-xs">Compartir › «Agregar a la pantalla de inicio»</text>
+<text x="30" y="396" class="t t-xs t-m">desde iOS 26, todo sitio agregado así se abre como app web, con o sin manifiesto</text>
+<path d="M598 360L700 360L700 290" class="ln" style="stroke:var(--good)" marker-end="url(#f05d3-g)"/>
+<path d="M760 166L760 216" class="ln" style="stroke:var(--good)" marker-end="url(#f05d3-g)"/>
+<rect x="640" y="220" width="240" height="66" rx="10" class="d-sis"/>
+<text x="654" y="244" class="t t-s t-b k-sis">en la pantalla de inicio</text>
+<text x="654" y="264" class="t t-xs">ícono propio y ventana sin la</text>
+<text x="654" y="280" class="t t-xs">barra del navegador (standalone)</text>
+</svg></div><figcaption><b>Del manifiesto a la pantalla de inicio.</b> A la izquierda, el <code>manifest.webmanifest</code> de la tienda. En el centro, lo que revisa Chrome en Android y en el escritorio: HTTPS o <code>localhost</code>, nombre, íconos de 192 y 512 px, <code>start_url</code>, un <code>display</code> de app, que <code>prefer_related_applications</code> no sea <code>true</code>, que no esté instalada y que la persona haya tocado la página y la haya mirado 30 segundos. Si cumple, <code>beforeinstallprompt</code> y el botón «Instalar la app»; también queda «Instalar app» en el menú. Abajo, iPhone y iPad: sin evento ni botón propio, Compartir y «Agregar a la pantalla de inicio»; desde iOS 26, todo sitio agregado así abre como app web. A la derecha, el resultado: ícono propio y ventana sin barra.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>El manifiesto y la instalación en el panel Aplicación</h3></div><p>Con la PWA levantada como en la práctica de la sección siguiente («Levanta la PWA y corre sus pruebas»), vas a ver lo que Chrome lee del manifiesto y a instalar la tienda en tu computadora. No hace falta un teléfono.</p><ol class="steps"><li><span>Abre <code>http://localhost:5173/</code> en Chrome y las DevTools (F12). Ve al panel <b>Aplicación</b> (<i>Application</i>) y elige <b>Manifiesto</b> (<i>Manifest</i>) en la columna de la izquierda.</span></li><li><span>Lee la sección de identidad (nombre, nombre corto), la de presentación (<code>start_url</code>, <code>display</code>, colores) y los íconos. Marca la casilla que muestra la zona segura de los íconos recortables.</span></li><li><span>Busca la sección de instalabilidad (<i>Installability</i>), si tu versión la muestra.</span></li><li><span>En la barra de direcciones, toca el ícono de instalar (o el botón «Instalar la app» de la tienda). Abre la app instalada y luego desinstálala desde su menú.</span></li></ol><p><b>Qué observar:</b> Chrome muestra «Tienda Ejemplo», «Tienda», <code>start_url</code> <code>/</code> y <code>display</code> <code>standalone</code>, y cuatro íconos: 192, 512, el recortable de 512 y el SVG. Con la zona segura activa, el círculo cae dentro del fondo azul del ícono recortable sin cortar la bolsa. No aparece ningún error de instalabilidad: la misma revisión, hecha por el protocolo de las DevTools en Chrome 158, devolvió una lista vacía. El botón «Instalar la app» puede tardar unos segundos en aparecer: Chrome espera a que hayas tocado la página. La app instalada abre en su ventana propia, sin barra de direcciones.</p></div></section>
+<section><h2>Service Workers: interceptar peticiones y guardar en caché</h2><div class="prose"><p>La segunda pieza es la que hace que la tienda abra sin señal. Un <b>Service Worker</b> (<i>trabajador de servicio</i>) es un archivo JavaScript que el navegador instala aparte de la página y que se pone <b>entre la app y la red</b>: cada petición de la página, sea un HTML, una imagen o una llamada a la API, pasa primero por él, y él decide qué responder.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en la recepcionista de una oficina. Cuando alguien pide un documento, ella decide: si es el formulario de siempre, lo saca del cajón sin llamar a nadie; si es el estado de un trámite, llama a la oficina central y, si no contestan, entrega la última copia que archivó con la fecha bien visible. Quien pidió el documento no sabe si hubo llamada o cajón. El Service Worker es esa recepcionista, y la caché es su cajón.</p></div><div class="prose"><p>Tres reglas lo definen. Solo funciona en un <b>contexto seguro</b> (<i>secure context</i>): HTTPS, o <code>localhost</code> para desarrollar. Tiene un <b>alcance</b> (<i>scope</i>): controla las páginas de la carpeta donde vive y de las de abajo, por eso <code>sw.js</code> está en la raíz de la app. Y no toca la página: no ve el DOM ni las variables de <code>app.js</code>, y habla con ella solo por mensajes y por las respuestas que entrega.</p><p>Su ciclo de vida tiene cinco pasos. La página lo <b>registra</b>; el navegador lo descarga y lo <b>instala</b>, y ahí la tienda guarda en la caché su <b>cascarón</b> (<i>app shell</i>), lo mínimo para dibujar la app sin red: el HTML, el JavaScript, el CSS y los íconos, doce archivos. Si ya hay una versión anterior controlando pestañas abiertas, la nueva <b>espera</b>. Cuando le toca, se <b>activa</b> y borra las cachés de versiones viejas. Desde ahí <b>controla</b>: cada petición dispara su evento <code>fetch</code>.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// app.js: registrarlo (como módulo, para que pueda importar estrategias.mjs)</span>
+<span class="ln">navigator.serviceWorker.register("/sw.js", { type: "module" });</span>
+<span class="ln"></span>
+<span class="ln">// sw.js: al instalarse, guardar el cascarón</span>
+<span class="ln">self.addEventListener("install", (evento) =&gt; {</span>
+<span class="ln">  evento.waitUntil(caches.open("cascaron-v1").then((c) =&gt; c.addAll(CASCARON)));</span>
+<span class="ln">});</span>
+<span class="ln"></span>
+<span class="ln">// sw.js: cada petición de la app pasa por aquí</span>
+<span class="ln">self.addEventListener("fetch", (evento) =&gt; {</span>
+<span class="ln">  const { estrategia, cache } = elegir(evento.request.url, evento.request.method, evento.request.mode);</span>
+<span class="ln">  if (estrategia === "primero-red") evento.respondWith(primeroRed(evento.request, cache, dep));</span>
+<span class="ln">  // … y las demás</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Las copias van en la <b>Cache API</b> (<i>API de caché</i>), un almacén de pares petición y respuesta que el Service Worker abre con <code>caches.open(nombre)</code>. No es la caché HTTP del navegador, que decide sola con las cabeceras <code>Cache-Control</code>: esta la maneja tu código, y nada sale de ahí si tu código no lo saca. El Service Worker de la tienda es de tipo módulo; según los datos de compatibilidad de MDN, Chrome los acepta desde la versión 91, Safari desde la 15 y Firefox desde la 147. <code>waitUntil</code> le dice al navegador que no dé por terminado el paso hasta que la promesa se cumpla; si un archivo del cascarón falla, la instalación entera falla y queda la versión anterior.</p></div><figure class="fig fig-flujo" id="05-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 500" style="min-width:780px" role="img" aria-label="El Service Worker entre la app y la red. Arriba, su ciclo de vida en cinco pasos: registrar desde app.js; instalar, que guarda los 12 archivos del cascarón en cascaron-v1; esperar, si otra versión controla todavía las pestañas; activar, que borra las cachés de versiones viejas; y controlar, cuando cada petición de la página pasa por su evento fetch. Abajo, un diagrama de secuencia con cuatro participantes: la pantalla Mis pedidos, el Service Worker, la caché pedidos-v1 y la red con la API. Uno, la pantalla pide GET /api/v1/pedidos?clienteId=1042. Dos, el Service Worker elige la estrategia primero la red y la pide a la red. Tres, no hay señal: la red falla. Cuatro, el Service Worker busca en la caché pedidos-v1 y encuentra la copia de la última vez. Cinco, responde a la pantalla con esa copia y la cabecera X-Origen cache, y la pantalla dice copia guardada en el teléfono. A la derecha: la pantalla nunca supo que no había red; solo leyó la cabecera.">
+<defs>
+<marker id="f05d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>
+<marker id="f05d4-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+<marker id="f05d4-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f05d4-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<text x="16" y="24" class="t t-xs t-m">EL CICLO DE VIDA</text>
+<g>
+<rect x="16" y="34" width="150" height="62" rx="8" class="caja"/><text x="28" y="56" class="t t-s t-b">1 registrar</text><text x="28" y="76" class="t t-xs t-m">app.js: register("/sw.js",</text><text x="28" y="90" class="t t-xs t-m">{ type: "module" })</text>
+<path d="M166 65H190" class="ln" marker-end="url(#f05d4-m)"/>
+<rect x="194" y="34" width="160" height="62" rx="8" class="c-tra"/><text x="206" y="56" class="t t-s t-b k-tra">2 instalar</text><text x="206" y="76" class="t t-xs">guarda el cascarón:</text><text x="206" y="90" class="t t-xs">12 archivos en cascaron-v1</text>
+<path d="M354 65H378" class="ln" marker-end="url(#f05d4-m)"/>
+<rect x="382" y="34" width="160" height="62" rx="8" class="caja"/><text x="394" y="56" class="t t-s t-b">3 esperar</text><text x="394" y="76" class="t t-xs t-m">si la versión anterior</text><text x="394" y="90" class="t t-xs t-m">controla pestañas abiertas</text>
+<path d="M542 65H566" class="ln" marker-end="url(#f05d4-m)"/>
+<rect x="570" y="34" width="150" height="62" rx="8" class="c-tra"/><text x="582" y="56" class="t t-s t-b k-tra">4 activar</text><text x="582" y="76" class="t t-xs">borra las cachés</text><text x="582" y="90" class="t t-xs">de versiones viejas</text>
+<path d="M720 65H744" class="ln" marker-end="url(#f05d4-m)"/>
+<rect x="748" y="34" width="136" height="62" rx="8" class="c-apl"/><text x="760" y="56" class="t t-s t-b k-apl">5 controlar</text><text x="760" y="76" class="t t-xs">cada petición pasa</text><text x="760" y="90" class="t t-xs">por el evento fetch</text>
+</g>
+<text x="16" y="132" class="t t-xs t-m">UNA PETICIÓN SIN SEÑAL</text>
+<rect x="16" y="142" width="150" height="40" rx="8" class="c-apl"/><text x="91" y="167" class="t t-s t-b k-apl" text-anchor="middle">Mis pedidos</text>
+<path d="M91 182V470" class="vida"/>
+<rect x="236" y="142" width="150" height="40" rx="8" class="c-tra"/><text x="311" y="167" class="t t-s t-b k-tra" text-anchor="middle">Service Worker</text>
+<path d="M311 182V470" class="vida"/>
+<rect x="456" y="142" width="150" height="40" rx="8" class="caja"/><text x="531" y="167" class="t t-s t-b" text-anchor="middle">caché pedidos-v1</text>
+<path d="M531 182V470" class="vida"/>
+<rect x="676" y="142" width="150" height="40" rx="8" class="d-sis"/><text x="751" y="167" class="t t-s t-b k-sis" text-anchor="middle">red y API</text>
+<path d="M751 182V470" class="vida"/>
+<text x="100" y="208" class="t t-xs t-mono">① GET /api/v1/pedidos?clienteId=1042</text>
+<path d="M91 218H307" class="ln" style="stroke:var(--accent)" marker-end="url(#f05d4-a)"/>
+<text x="320" y="246" class="t t-xs">② elegir(): primero la red</text>
+<path d="M311 258H747" class="ln" style="stroke:var(--accent)" marker-end="url(#f05d4-a)"/>
+<path d="M751 290H320" class="ln" style="stroke:var(--warm)" marker-end="url(#f05d4-w)"/>
+<path d="M600 283L614 297M614 283L600 297" class="ln" style="stroke:var(--warm);stroke-width:2.5"/>
+<text x="560" y="314" class="t t-xs" style="fill:var(--warm)">③ sin señal: fetch falla</text>
+<path d="M311 344H527" class="ln" style="stroke:var(--accent)" marker-end="url(#f05d4-a)"/>
+<text x="320" y="338" class="t t-xs">④ cache.match(petición)</text>
+<path d="M531 376H315" class="ln" style="stroke:var(--good)" marker-end="url(#f05d4-g)"/>
+<text x="340" y="370" class="t t-xs" style="fill:var(--good)">la copia de la última vez</text>
+<path d="M311 418H95" class="ln" style="stroke:var(--good)" marker-end="url(#f05d4-g)"/>
+<text x="104" y="410" class="t t-xs" style="fill:var(--good)">⑤ 200 · X-Origen: cache</text>
+<text x="104" y="446" class="t t-xs t-m">«Copia guardada en el teléfono»</text>
+<rect x="640" y="380" width="244" height="80" rx="8" class="caja"/>
+<text x="654" y="404" class="t t-xs">La pantalla no supo que no había</text>
+<text x="654" y="422" class="t t-xs">red: pidió como siempre y solo</text>
+<text x="654" y="440" class="t t-xs">leyó la cabecera X-Origen.</text>
+</svg></div><figcaption><b>El Service Worker entre la app y la red.</b> Arriba, el ciclo de vida: 1 registrar desde <code>app.js</code>; 2 instalar, que guarda los 12 archivos del cascarón en <code>cascaron-v1</code>; 3 esperar, si la versión anterior controla pestañas; 4 activar, que borra las cachés viejas; 5 controlar. Abajo, una petición sin señal con cuatro participantes: la pantalla Mis pedidos, el Service Worker, la caché <code>pedidos-v1</code> y la red. ① La pantalla pide <code>GET /api/v1/pedidos?clienteId=1042</code>. ② <code>elegir()</code> dice «primero la red» y el Service Worker la intenta. ③ Sin señal, <code>fetch</code> falla. ④ Busca la petición en la caché. ⑤ Responde la copia de la última vez con la cabecera <code>X-Origen: cache</code>, y la pantalla avisa «Copia guardada en el teléfono». La pantalla nunca supo que no había red.</figcaption></figure><div class="prose"><p>La pantalla no sabe nada de cachés. <code>app.js</code> llama a la API con el cliente de <code>comun/api.js</code>, el mismo sobre <code>data</code> y el mismo <code>ErrorDeApi</code> del <a href="https://aaramirez.github.io/frontend/05-consumir-apis.html" target="_blank" rel="noopener">panel de Frontend</a>. Lo único que agrega es leer la cabecera <code>X-Origen</code> que pone el Service Worker, para decirle la verdad a Renata: «recién traído» o «copia guardada».</p></div><div class="lab" id="05-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Una PWA que funciona sin conexión: activa el modo avión y mira qué responde el Service Worker</h3></div><p class="hint">El teléfono simulado tiene la PWA de la tienda. Ábrela una primera vez con red, visita el catálogo y «Mis pedidos», y activa el modo avión. Recarga la app, recorre las cuatro pestañas, agrega algo al carrito e intenta comprar. Luego apaga el Service Worker y repite. Mira qué cachés se llenan, qué responde cada petición y cuántas se resolvieron sin red. Simulado, con las mismas reglas de <code>estrategias.mjs</code>.</p><style>
+[id="05-lab-1"] .c5a-wrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){[id="05-lab-1"] .c5a-wrap{grid-template-columns:minmax(0,1fr)}}
+[id="05-lab-1"] .c5a-fila{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:10px}
+[id="05-lab-1"] .c5a-tel{width:min(100%,340px);height:600px;margin:0 auto;border:10px solid var(--ink);border-radius:34px;background:var(--paper);overflow:hidden;display:flex;flex-direction:column;position:relative}
+[id="05-lab-1"] .c5a-estado{display:flex;justify-content:space-between;font:600 11px var(--f-mono);padding:6px 14px;color:var(--muted)}
+[id="05-lab-1"] .c5a-url{margin:0 10px 6px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:500 11px var(--f-mono);color:var(--muted);background:var(--card);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+[id="05-lab-1"] .c5a-barra{background:var(--accent);color:var(--card);padding:8px 12px;font:700 14px var(--f-display);display:flex;justify-content:space-between;align-items:center}
+[id="05-lab-1"] .c5a-barra small{font:600 10px var(--f-mono);background:var(--card);color:var(--ink);border-radius:99px;padding:2px 8px}
+[id="05-lab-1"] .c5a-barra small.fuera{background:var(--warm);color:var(--card)}
+[id="05-lab-1"] .c5a-cont{flex:1;overflow:auto;padding:8px 10px;font:400 13px var(--f-body)}
+[id="05-lab-1"] .c5a-cont h4{margin:4px 0;font:700 14px var(--f-display)}
+[id="05-lab-1"] .c5a-origen{font-size:11px;color:var(--muted);margin:0 0 6px}
+[id="05-lab-1"] .c5a-item{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin-bottom:6px}
+[id="05-lab-1"] .c5a-img{width:30px;height:30px;border-radius:6px;flex:none;background:var(--accent-soft);display:grid;place-items:center;font:700 12px var(--f-mono);color:var(--accent)}
+[id="05-lab-1"] .c5a-img.rota{background:var(--paper);border:1px dashed var(--muted);color:var(--muted)}
+[id="05-lab-1"] .c5a-pest{display:flex;border-top:1px solid var(--line);background:var(--card)}
+[id="05-lab-1"] .c5a-pest button{flex:1;border:0;background:none;padding:10px 2px;font:600 11px var(--f-display);color:var(--muted);cursor:pointer;min-height:40px}
+[id="05-lab-1"] .c5a-pest button[aria-current="page"]{color:var(--accent)}
+[id="05-lab-1"] .c5a-error{text-align:center;padding:40px 12px;color:var(--muted)}
+[id="05-lab-1"] .c5a-error b{display:block;font:700 15px var(--f-display);color:var(--ink);margin:10px 0}
+[id="05-lab-1"] .c5a-log{list-style:none;margin:0;padding:0;font:500 12px var(--f-mono);max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+[id="05-lab-1"] .c5a-log li{padding:5px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+[id="05-lab-1"] .c5a-log .ok{color:var(--good)} [id="05-lab-1"] .c5a-log .mal{color:var(--warm)} [id="05-lab-1"] .c5a-log .cache{color:var(--accent)}
+[id="05-lab-1"] .c5a-cajas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:6px;margin:8px 0}
+[id="05-lab-1"] .c5a-cajas div{border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:var(--card);font:400 12px var(--f-body)}
+[id="05-lab-1"] .c5a-cajas b{display:block;font:600 13px var(--f-mono)}
+[id="05-lab-1"] .readout.texto{display:block;line-height:1.55}
+</style>
+<div class="c5a-fila">
+  <label><input type="checkbox" id="c5a-sw" checked> con Service Worker</label>
+  <label><input type="checkbox" id="c5a-avion"> modo avión</label>
+</div>
+<div class="btns">
+  <button type="button" id="c5a-abrir">Abrir la app (recargar)</button>
+  <button type="button" id="c5a-borrar">Borrar los datos del sitio</button>
+</div>
+<div class="c5a-wrap">
+  <div class="c5a-tel" aria-label="Teléfono simulado con la PWA de Tienda Ejemplo">
+    <div class="c5a-estado"><span>9:41</span><span id="c5a-senal">4G ▮▮▮</span></div>
+    <div class="c5a-url" id="c5a-url">localhost:5173/</div>
+    <div class="c5a-barra" id="c5a-barra"><span>Tienda Ejemplo</span><small id="c5a-red">en línea</small></div>
+    <div class="c5a-cont" id="c5a-cont"></div>
+    <div class="c5a-pest" id="c5a-pest">
+      <button type="button" data-p="catalogo" aria-current="page">Catálogo</button>
+      <button type="button" data-p="carrito">Carrito</button>
+      <button type="button" data-p="pedidos">Mis pedidos</button>
+      <button type="button" data-p="ayuda">Ayuda</button>
+    </div>
+  </div>
+  <div>
+    <div class="c5a-cajas" aria-label="Cachés guardadas">
+      <div>cascaron-v1<b id="c5a-k1">vacía</b></div>
+      <div>catalogo-v1<b id="c5a-k2">vacía</b></div>
+      <div>imagenes-v1<b id="c5a-k3">vacía</b></div>
+      <div>pedidos-v1<b id="c5a-k4">vacía</b></div>
+    </div>
+    <p class="hint">Lo que pasó por el Service Worker (lo último arriba):</p>
+    <ul class="c5a-log" id="c5a-log" aria-label="Peticiones"></ul>
+  </div>
+</div>
+<div class="readout texto" id="c5a-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Levanta la PWA y corre sus pruebas</h3></div><p>Vas a descargar el proyecto, levantar la API de pedidos y servir la carpeta del capítulo, y a correr las pruebas de las estrategias. Necesitas Node 22.18 o más nuevo y Chrome; no hay <code>npm install</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test "cap05_hibridas_y_pwa/*.test.mjs"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node --test "cap05_hibridas_y_pwa/*.test.mjs"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Deja esa terminal abierta. En otra, desde <code>tienda-movil</code>, escribe <code>npm run servir -- cap05_hibridas_y_pwa</code> y abre <code>http://localhost:5173/</code> en Chrome.</p><ol class="steps"><li><span>Lee el final de la salida de las pruebas.</span></li><li><span>En Chrome, abre las DevTools (F12), el panel <b>Aplicación</b> y, a la izquierda, <b>Service Workers</b>. Lee el estado.</span></li><li><span>Recarga la página y mira la terminal de <code>servir</code>: anota qué archivos se piden ahora.</span></li><li><span>Agrega una «Cafetera modelo A» y una «Olla modelo E», ve al carrito y toca «Comprar». Después abre «Mis pedidos».</span></li></ol><p><b>Qué observar:</b> las pruebas terminan con <code>ℹ tests 12</code>, <code>ℹ pass 12</code> y <code>ℹ fail 0</code>. El panel muestra <code>sw.js</code> con el estado <i>activated and is running</i> (activado y corriendo). En la primera carga, la terminal anota las peticiones de la página y, después de <code>/sw.js</code> y <code>/estrategias.mjs</code>, las de los doce archivos del cascarón: es la instalación. Al recargar, el cascarón ya no se pide (sale de la caché); sí se piden <code>/api/v1/productos</code>, que se revalida por detrás, y las imágenes, que se guardan esa vez y no se vuelven a pedir. El carrito dice «Total: 90,80 USD» y la compra, «Pedido 60234 creado: 90,80 USD.». En «Mis pedidos» aparece el 60234 <code>creado</code> arriba del 59521 <code>entregado</code>, con la línea «Recién traído de la API.».</p></div></section>
+<section><h2>Estrategias de caché: primero la caché, primero la red y obsoleto mientras revalida</h2><div class="prose"><p>Cada recurso de la tienda tiene una pregunta distinta. El HTML del cascarón casi nunca cambia y tiene que estar ya. El catálogo cambia poco, y un precio de ayer por unos segundos no le hace daño a nadie. El estado de un pedido es justo lo que Renata abrió la app para ver. Por eso no hay una sola estrategia: hay una por tipo de recurso.</p><p><b>Primero la caché</b> (<i>cache first</i>): si está guardado, se responde sin tocar la red; si no, se va a la red y se guarda. Es instantáneo y funciona sin señal, pero el dato solo cambia cuando cambia el nombre de la caché, con una versión nueva del Service Worker. La tienda la usa para el cascarón y para las imágenes del catálogo, que se guardan la primera vez que se ven.</p><p><b>Primero la red</b> (<i>network first</i>): se pide a la red y, si responde, se guarda la respuesta; si falla, o tarda más de un plazo, se responde la copia. Con red, el dato está al día; sin red, queda la última versión. El costo es la espera: con una red lenta, la pantalla tarda lo que tarde la red, hasta el plazo. La tienda la usa para «Mis pedidos», con un plazo de 3 segundos, y trata un <code>502</code> o un <code>503</code> como si no hubiera red.</p><p><b>Obsoleto mientras revalida</b> (<i>stale-while-revalidate</i>): se responde la copia al instante y, al mismo tiempo, se pide a la red la versión nueva y se guarda para la próxima vez. La pantalla aparece sin esperar y se pone al día sola, con una visita de atraso. La tienda la usa para el catálogo. El nombre viene de la directiva de HTTP del mismo nombre.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export async function obsoletoMientrasRevalida(peticion, nombre, dep, alActualizar = () =&gt; {}) {</span>
+<span class="ln">  const cache = await dep.caches.open(nombre);</span>
+<span class="ln">  const guardada = await cache.match(peticion);</span>
+<span class="ln">  const actualizacion = dep.fetch(peticion)            // la red, en paralelo</span>
+<span class="ln">    .then(async (nueva) =&gt; { if (nueva.ok) await cache.put(peticion, nueva.clone()); return nueva; })</span>
+<span class="ln">    .catch(() =&gt; null);</span>
+<span class="ln">  alActualizar(actualizacion);                          // en sw.js: evento.waitUntil(...)</span>
+<span class="ln">  if (guardada) return marcar(guardada, "cache");       // lo viejo, ya</span>
+<span class="ln">  const nueva = await actualizacion;                    // la primera vez no hay copia: espera</span>
+<span class="ln">  if (nueva) return marcar(nueva, "red");</span>
+<span class="ln">  throw new Error("sin copia guardada y sin red");</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Las tres reciben la caché y <code>fetch</code> como parámetros (<code>dep</code>). En el Service Worker son los del navegador; en <code>estrategias.test.mjs</code>, una caché y una red falsas, y por eso las pruebas corren en Node sin abrir Chrome. Una cuarta estrategia completa la tabla: <b>solo la red</b> (<i>network only</i>). Comprar es un <code>POST</code>, y la Cache API ni siquiera acepta guardar uno (<code>cache.put</code> lanza un error). Sin red, la compra falla y la app lo dice. Guardar el pedido para mandarlo después, sin duplicarlo, es la cola de cambios del <a href="07-datos-sin-conexion.html">capítulo 7</a>, con la clave de idempotencia de <a href="https://aaramirez.github.io/backend/16-idempotencia.html" target="_blank" rel="noopener">Backend y APIs</a>.</p><div class="tbl"><table><thead><tr><th>Recurso</th><th>Estrategia</th><th>Por qué</th></tr></thead><tbody><tr><td>El cascarón</td><td>primero la caché, guardado al instalar</td><td>sin él no hay app; cambia solo con una versión nueva</td></tr><tr><td>Las imágenes</td><td>primero la caché, al verlas</td><td>pesan y casi nunca cambian</td></tr><tr><td>El catálogo</td><td>obsoleto mientras revalida</td><td>aparece ya; un precio con una visita de atraso se tolera</td></tr><tr><td>Mis pedidos</td><td>primero la red, 3 s como máximo</td><td>el estado tiene que estar al día; sin red, la última copia</td></tr><tr><td>Comprar</td><td>solo la red</td><td>una compra no se inventa</td></tr></tbody></table></div></div><figure class="fig fig-comparacion" id="05-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:780px" role="img" aria-label="Las tres estrategias de caché, lado a lado. Primero la caché: uno, buscar en la caché; si está, responder ya sin tocar la red; si no está, dos, pedir a la red, guardar y responder. En la tienda se usa para el cascarón y las imágenes. Sin red funciona si ya se guardó; el dato nuevo solo llega con una versión nueva o al borrar la caché. Primero la red: uno, pedir a la red, con un plazo de 3 segundos; si responde, guardar y responder; si falla o tarda, dos, responder la copia de la caché. Se usa para mis pedidos. Sin red responde la copia; con red, siempre el dato nuevo, pero la espera es la de la red. Obsoleto mientras revalida: uno, responder ya la copia de la caché; dos, al mismo tiempo, pedir a la red y guardar la respuesta para la próxima vez. Se usa para el catálogo. Sin red responde la copia; el dato nuevo se ve en la visita siguiente. Abajo, una cuarta fila: solo la red, para comprar, porque un POST no se guarda ni se inventa.">
+<defs>
+<marker id="f05d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>
+<marker id="f05d5-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+<marker id="f05d5-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<g>
+<rect x="16" y="16" width="280" height="330" rx="10" class="caja"/>
+<text x="30" y="42" class="t t-s t-b">Primero la caché</text>
+<text x="30" y="60" class="t t-xs t-m t-mono">cache first</text>
+<rect x="30" y="76" width="110" height="34" rx="6" class="c-tra"/><text x="85" y="98" class="t t-xs" text-anchor="middle">① ¿en la caché?</text>
+<path d="M140 93H176" class="ln" style="stroke:var(--good)" marker-end="url(#f05d5-g)"/><text x="148" y="86" class="t t-xs" style="fill:var(--good)">sí</text>
+<rect x="180" y="76" width="104" height="34" rx="6" class="c-apl"/><text x="232" y="98" class="t t-xs" text-anchor="middle">responde ya</text>
+<path d="M85 110V140" class="ln" style="stroke:var(--warm)" marker-end="url(#f05d5-w)"/><text x="92" y="130" class="t t-xs" style="fill:var(--warm)">no</text>
+<rect x="30" y="144" width="254" height="34" rx="6" class="d-sis"/><text x="157" y="166" class="t t-xs" text-anchor="middle">② red → guarda → responde</text>
+<text x="30" y="210" class="t t-xs t-b">en la tienda:</text><text x="30" y="228" class="t t-xs">el cascarón y las imágenes</text>
+<text x="30" y="258" class="t t-xs t-b">sin red:</text><text x="30" y="276" class="t t-xs" style="fill:var(--good)">funciona, si ya se guardó</text>
+<text x="30" y="306" class="t t-xs t-b">el dato nuevo:</text><text x="30" y="324" class="t t-xs" style="fill:var(--warm)">solo con una versión nueva</text>
+</g>
+<g>
+<rect x="310" y="16" width="280" height="330" rx="10" class="caja"/>
+<text x="324" y="42" class="t t-s t-b">Primero la red</text>
+<text x="324" y="60" class="t t-xs t-m t-mono">network first</text>
+<rect x="324" y="76" width="120" height="34" rx="6" class="d-sis"/><text x="384" y="98" class="t t-xs" text-anchor="middle">① red (≤ 3 s)</text>
+<path d="M444 93H474" class="ln" style="stroke:var(--good)" marker-end="url(#f05d5-g)"/><text x="448" y="86" class="t t-xs" style="fill:var(--good)">ok</text>
+<rect x="478" y="76" width="100" height="34" rx="6" class="c-apl"/><text x="528" y="92" class="t t-xs" text-anchor="middle">guarda y</text><text x="528" y="105" class="t t-xs" text-anchor="middle">responde</text>
+<path d="M384 110V140" class="ln" style="stroke:var(--warm)" marker-end="url(#f05d5-w)"/><text x="391" y="130" class="t t-xs" style="fill:var(--warm)">falla o tarda</text>
+<rect x="324" y="144" width="254" height="34" rx="6" class="c-tra"/><text x="451" y="166" class="t t-xs" text-anchor="middle">② responde la copia guardada</text>
+<text x="324" y="210" class="t t-xs t-b">en la tienda:</text><text x="324" y="228" class="t t-xs">mis pedidos</text>
+<text x="324" y="258" class="t t-xs t-b">sin red:</text><text x="324" y="276" class="t t-xs" style="fill:var(--good)">la copia de la última vez</text>
+<text x="324" y="306" class="t t-xs t-b">el dato nuevo:</text><text x="324" y="324" class="t t-xs" style="fill:var(--good)">siempre, pero espera a la red</text>
+</g>
+<g>
+<rect x="604" y="16" width="280" height="330" rx="10" class="caja"/>
+<text x="618" y="42" class="t t-s t-b">Obsoleto mientras revalida</text>
+<text x="618" y="60" class="t t-xs t-m t-mono">stale-while-revalidate</text>
+<rect x="618" y="76" width="254" height="34" rx="6" class="c-tra"/><text x="745" y="98" class="t t-xs" text-anchor="middle">① responde ya la copia guardada</text>
+<path d="M745 110V140" class="ln" style="stroke:var(--accent)" marker-end="url(#f05d5-a)"/><text x="752" y="130" class="t t-xs" style="fill:var(--accent)">a la vez</text>
+<rect x="618" y="144" width="254" height="34" rx="6" class="d-sis"/><text x="745" y="166" class="t t-xs" text-anchor="middle">② red → guarda para la próxima</text>
+<text x="618" y="210" class="t t-xs t-b">en la tienda:</text><text x="618" y="228" class="t t-xs">el catálogo</text>
+<text x="618" y="258" class="t t-xs t-b">sin red:</text><text x="618" y="276" class="t t-xs" style="fill:var(--good)">la copia, al instante</text>
+<text x="618" y="306" class="t t-xs t-b">el dato nuevo:</text><text x="618" y="324" class="t t-xs" style="fill:var(--warm)">en la visita siguiente</text>
+</g>
+<rect x="16" y="362" width="868" height="44" rx="10" class="caja" style="opacity:.8"/>
+<text x="30" y="389" class="t t-s"><tspan class="t-b">Solo la red</tspan> (<tspan class="t-mono">network only</tspan>): comprar. Un POST no se guarda en la caché ni se inventa su respuesta.</text>
+<text x="16" y="436" class="t t-xs t-m">Lo que cambia entre las tres: qué se responde primero y cuándo llega el dato nuevo. Workbox las llama CacheFirst,</text>
+<text x="16" y="454" class="t t-xs t-m">NetworkFirst y StaleWhileRevalidate; el proyecto las escribe a mano en estrategias.mjs.</text>
+</svg></div><figcaption><b>Las tres estrategias de caché, lado a lado.</b> Primero la caché: ① ¿está guardado?; si sí, responde ya; si no, ② red, guarda y responde. Sirve para el cascarón y las imágenes; sin red funciona si ya se guardó; el dato nuevo solo llega con una versión nueva. Primero la red: ① red con un plazo de 3 s; si responde, guarda y responde; si falla o tarda, ② la copia guardada. Sirve para mis pedidos; sin red, la copia; con red, siempre lo nuevo, pero espera a la red. Obsoleto mientras revalida: ① responde ya la copia y, a la vez, ② pide a la red y guarda para la próxima. Sirve para el catálogo; el dato nuevo, en la visita siguiente. Abajo, solo la red, para comprar.</figcaption></figure><div class="prose"><p>Nada de esto hay que escribirlo a mano en un proyecto real. <b>Workbox</b>, la biblioteca de Google para Service Workers, trae las mismas estrategias con los nombres <code>CacheFirst</code>, <code>NetworkFirst</code>, <code>StaleWhileRevalidate</code>, <code>NetworkOnly</code> y <code>CacheOnly</code>, y genera la lista del cascarón al compilar. Los marcos web con soporte de PWA suelen usarla por debajo. El proyecto las escribe en menos de cien líneas para que se vea cada decisión.</p></div><div class="lab" id="05-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Elige la estrategia de caché para cada recurso y mira el resultado con red lenta</h3></div><p class="hint">Para cada recurso de la tienda (el cascarón, el catálogo, las imágenes, mis pedidos y comprar), elige una estrategia. Cambia la red entre Wi-Fi, lenta, colgada y sin conexión, decide si es la primera visita o la segunda, y si el servidor cambió el precio de la cafetera y el estado del pedido 60234. Mira cuánto tarda en aparecer el catálogo, qué recursos funcionan y cuántos datos viejos ve Renata. Tiempos simulados: la caché tarda 0,05 s y «primero la red» espera 3 s como máximo, como el proyecto.</p><style>
+[id="05-lab-2"] .c5b-tabla{width:100%;border-collapse:collapse;font:400 .86rem var(--f-body)}
+[id="05-lab-2"] .c5b-tabla th,[id="05-lab-2"] .c5b-tabla td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+[id="05-lab-2"] .c5b-tabla th{font:600 .8rem var(--f-display);color:var(--muted)}
+[id="05-lab-2"] .c5b-tabla select{width:100%;max-width:210px}
+[id="05-lab-2"] .c5b-scroll{overflow-x:auto}
+[id="05-lab-2"] .c5b-bien{color:var(--good)} [id="05-lab-2"] .c5b-mal{color:var(--warm)}
+[id="05-lab-2"] .c5b-barra{height:10px;border-radius:5px;background:var(--accent);min-width:2px;margin-top:3px}
+[id="05-lab-2"] .c5b-barra.lenta{background:var(--warm)}
+[id="05-lab-2"] .c5b-num{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:10px 0}
+[id="05-lab-2"] .c5b-num div{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);font:400 .8rem var(--f-body)}
+[id="05-lab-2"] .c5b-num b{display:block;font:600 1.05rem var(--f-mono)}
+[id="05-lab-2"] .c5b-fila{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:8px}
+[id="05-lab-2"] .readout.texto{display:block;line-height:1.55}
+@media (max-width:560px){
+  [id="05-lab-2"] .c5b-tabla thead{display:none}
+  [id="05-lab-2"] .c5b-tabla tr{display:block;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;padding:4px}
+  [id="05-lab-2"] .c5b-tabla td{display:block;border:0;padding:3px 6px}
+  [id="05-lab-2"] .c5b-tabla td[data-r]::before{content:attr(data-r) ": ";color:var(--muted);font-size:.78rem}
+}
+</style>
+<div class="ctls">
+  <div class="ctl"><label for="c5b-red">La red del teléfono</label>
+    <select id="c5b-red">
+      <option value="0.2">Wi-Fi: 0,2 s por respuesta</option>
+      <option value="2" selected>red lenta: 2 s por respuesta</option>
+      <option value="10">red colgada: 10 s sin respuesta</option>
+      <option value="off">sin conexión</option>
+    </select></div>
+</div>
+<div class="c5b-fila">
+  <label><input type="checkbox" id="c5b-copia" checked> segunda visita (ya hay copias guardadas)</label>
+  <label><input type="checkbox" id="c5b-cambio" checked> el servidor cambió el precio de la cafetera y el pedido 60234 ya está «pagado»</label>
+</div>
+<div class="btns">
+  <button type="button" id="c5b-todo-red">Todo «solo la red»</button>
+  <button type="button" id="c5b-todo-cache">Todo «primero la caché»</button>
+  <button type="button" id="c5b-proyecto">La configuración del proyecto</button>
+</div>
+<div class="c5b-scroll">
+<table class="c5b-tabla">
+  <thead><tr><th>Recurso</th><th>Estrategia</th><th>Tarda</th><th>Qué ve Renata</th></tr></thead>
+  <tbody id="c5b-filas"></tbody>
+</table>
+</div>
+<div class="c5b-num">
+  <div>el catálogo aparece en<b id="c5b-t">—</b></div>
+  <div>recursos que funcionan<b id="c5b-ok">—</b></div>
+  <div>datos viejos a la vista<b id="c5b-viejo">—</b></div>
+  <div>coinciden con el proyecto<b id="c5b-igual">—</b></div>
+</div>
+<div class="readout texto" id="c5b-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Sin conexión y con red lenta</h3></div><p>Con la PWA abierta en <code>http://localhost:5173/</code> y el Service Worker activo, como en la práctica anterior, vas a cortar la red desde las DevTools, a frenarla y a mirar qué guardó cada caché.</p><ol class="steps"><li><span>En el panel <b>Aplicación</b>, abre <b>Almacenamiento en caché</b> (<i>Cache storage</i>) y toca cada caché: <code>cascaron-v1</code>, <code>catalogo-v1</code>, <code>imagenes-v1</code> y <code>pedidos-v1</code>. Anota cuántas entradas tiene cada una.</span></li><li><span>Ve al panel <b>Red</b> (<i>Network</i>) y cambia «Sin limitación» (<i>No throttling</i>) por <b>Sin conexión</b> (<i>Offline</i>). Recarga la página y recorre «Catálogo», «Mis pedidos» y «Ayuda». Intenta comprar algo.</span></li><li><span>Vuelve a poner la red y elige en la misma lista el perfil más lento que traiga tu Chrome (en las versiones recientes, «3G»). Con la caché del navegador desactivada (casilla <i>Disable cache</i>), recarga y abre «Mis pedidos». Mira la columna «Tamaño» (<i>Size</i>) de cada petición.</span></li><li><span>Al terminar, vuelve a «Sin limitación».</span></li></ol><p><b>Qué observar:</b> las cachés tienen 12, 1, 6 y 1 entradas. Sin conexión, la barra dice «sin conexión», el catálogo y «Mis pedidos» aparecen con la línea «Copia guardada en el teléfono. Se actualiza cuando haya red.», y «Ayuda» muestra «Esta página no está guardada en el teléfono» en lugar del error del navegador. Comprar responde «Sin conexión: el pedido no se envió. Tu carrito sigue aquí…». Con la red lenta, los archivos del cascarón dicen <i>(ServiceWorker)</i> en «Tamaño» y llegan al instante, mientras que la petición de pedidos sí va a la red y tarda: es «primero la red». La casilla <i>Disable cache</i> apaga la caché HTTP, no la del Service Worker.</p></div></section>
+<section><h2>Lo que una PWA todavía no puede hacer en iOS y en Android</h2><div class="prose"><p>Una PWA corre en el navegador, y el navegador decide qué le presta. En Android, Chrome presta casi todo. En iPhone y iPad todos los navegadores usan WebKit (fuera de la Unión Europea, donde Apple permite otros motores desde iOS 17.4), así que lo que Safari no tiene, no lo tiene ninguna PWA en iOS.</p><p><b>Lo que ya se puede en iOS.</b> Las notificaciones <i>push</i> llegaron con iOS y iPadOS 16.4, en marzo de 2023: según el anuncio de WebKit (16-02-2023), solo para apps web agregadas a la pantalla de inicio y con un permiso que se pide después de un toque de la persona. La misma versión trajo la <b>Badging API</b>, el número sobre el ícono. El recorrido completo de un <i>push</i> por APNs y FCM es del <a href="06-ciclo-de-vida.html">capítulo 6</a>. Y una app web en la pantalla de inicio guarda sus datos aparte: WebKit explicó en 2020 que Safari borra el almacenamiento de un sitio tras siete días de uso sin visitarlo, pero que una app de la pantalla de inicio lleva su propia cuenta de días.</p><p><b>Lo que no.</b> La tabla de abajo resume los datos de compatibilidad de MDN, consultados el 4-12-2026. Lo que falta en iOS es, sobre todo, trabajo en segundo plano y hardware: no hay sincronización en segundo plano (Background Sync, ni Background Fetch), ni Bluetooth, USB o NFC desde la web, ni evento de instalación. Del lado de Android, Chrome no tiene Badging API, y Web NFC existe solo en Chrome para Android, desde la versión 89.</p></div><figure class="fig fig-comparacion" id="05-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:780px" role="img" aria-label="Lo que una PWA puede hacer en Android con Chrome y en iPhone con Safari, según los datos de compatibilidad de MDN consultados el 4 de diciembre de 2026. Botón de instalación propio con beforeinstallprompt: Android sí; iPhone no, se instala desde Compartir. Notificaciones push: Android sí; iPhone sí desde iOS 16.4, solo si la app está en la pantalla de inicio. Número en el ícono, Badging API: Android no en Chrome; iPhone sí desde 16.4, instalada. Sincronizar en segundo plano, Background Sync y Background Fetch: Android sí; iPhone no. Bluetooth y USB: Android sí; iPhone no. NFC: Android sí desde Chrome 89; iPhone no. Elegir contactos: Android sí; iPhone solo con una opción experimental. Publicar en la tienda: Android, en Google Play con una Trusted Web Activity; iPhone, la App Store pide más que un sitio empaquetado. Abajo, nota: Web Push en iOS pide un toque de la persona y la app en la pantalla de inicio; en la Unión Europea, Apple anunció en febrero de 2024 que quitaría las apps web de la pantalla de inicio con iOS 17.4 y dio marcha atrás el 1 de marzo de 2024.">
+<rect x="16" y="16" width="868" height="36" rx="8" class="caja"/>
+<text x="30" y="39" class="t t-s t-b">Capacidad</text>
+<text x="420" y="39" class="t t-s t-b">Android (Chrome)</text>
+<text x="650" y="39" class="t t-s t-b">iPhone (Safari)</text>
+<g class="t t-xs">
+<text x="30" y="78">Botón de instalación propio (beforeinstallprompt)</text>
+<text x="420" y="78" style="fill:var(--good)">sí</text>
+<text x="650" y="78" style="fill:var(--warm)">no: Compartir › Agregar</text>
+<path d="M16 90H884" class="ln" style="stroke:var(--line)"/>
+<text x="30" y="114">Notificaciones push (Push API)</text>
+<text x="420" y="114" style="fill:var(--good)">sí</text>
+<text x="650" y="114" style="fill:var(--good)">sí, desde iOS 16.4,</text>
+<text x="650" y="130" class="t-m">solo instalada en la pantalla de inicio</text>
+<path d="M16 142H884" class="ln" style="stroke:var(--line)"/>
+<text x="30" y="166">Número en el ícono (Badging API)</text>
+<text x="420" y="166" style="fill:var(--warm)">no en Chrome para Android</text>
+<text x="650" y="166" style="fill:var(--good)">sí, desde 16.4, instalada</text>
+<path d="M16 178H884" class="ln" style="stroke:var(--line)"/>
+<text x="30" y="202">Sincronizar en segundo plano (Background Sync y Fetch)</text>
+<text x="420" y="202" style="fill:var(--good)">sí</text>
+<text x="650" y="202" style="fill:var(--warm)">no</text>
+<path d="M16 214H884" class="ln" style="stroke:var(--line)"/>
+<text x="30" y="238">Bluetooth y USB (Web Bluetooth, WebUSB)</text>
+<text x="420" y="238" style="fill:var(--good)">sí</text>
+<text x="650" y="238" style="fill:var(--warm)">no</text>
+<path d="M16 250H884" class="ln" style="stroke:var(--line)"/>
+<text x="30" y="274">NFC (Web NFC)</text>
+<text x="420" y="274" style="fill:var(--good)">sí, desde Chrome 89</text>
+<text x="650" y="274" style="fill:var(--warm)">no</text>
+<path d="M16 286H884" class="ln" style="stroke:var(--line)"/>
+<text x="30" y="310">Elegir contactos (Contact Picker)</text>
+<text x="420" y="310" style="fill:var(--good)">sí</text>
+<text x="650" y="310" style="fill:var(--warm)">solo con una opción experimental</text>
+<path d="M16 322H884" class="ln" style="stroke:var(--line)"/>
+<text x="30" y="346">Publicar en la tienda</text>
+<text x="420" y="346">Google Play, con una</text>
+<text x="420" y="362">Trusted Web Activity</text>
+<text x="650" y="346">la App Store pide más que</text>
+<text x="650" y="362">un sitio empaquetado (4.2)</text>
+</g>
+<rect x="16" y="380" width="868" height="74" rx="8" class="caja" style="opacity:.85"/>
+<text x="30" y="402" class="t t-xs t-m">Datos de compatibilidad de MDN, consultados el 4-12-2026. Web Push en iOS pide además un toque de la persona.</text>
+<text x="30" y="422" class="t t-xs t-m">Unión Europea: en febrero de 2024 Apple anunció que iOS 17.4 quitaría las apps web de la pantalla de inicio</text>
+<text x="30" y="442" class="t t-xs t-m">para cumplir la Ley de Mercados Digitales, y el 1 de marzo de 2024 dio marcha atrás.</text>
+</svg></div><figcaption><b>Lo que una PWA puede hacer en Android con Chrome y en iPhone con Safari.</b> Una tabla de ocho filas. Botón de instalación propio: Android sí, iPhone no (Compartir y «Agregar»). Notificaciones <i>push</i>: Android sí; iPhone sí desde iOS 16.4, solo instalada. Número en el ícono: Android no en Chrome; iPhone sí desde 16.4, instalada. Sincronizar en segundo plano: Android sí, iPhone no. Bluetooth y USB: Android sí, iPhone no. NFC: Android sí desde Chrome 89, iPhone no. Elegir contactos: Android sí, iPhone solo con una opción experimental. Publicar en la tienda: Google Play con una Trusted Web Activity; la App Store pide más que un sitio empaquetado. Abajo, la nota de la Unión Europea en 2024.</figcaption></figure><div class="prose"><p><b>Lo que pasó en la Unión Europea en 2024.</b> En febrero de 2024, con las versiones de prueba de iOS 17.4, Apple anunció que quitaría las apps web de la pantalla de inicio en la Unión Europea: decía que no era práctico mantenerlas con las obligaciones de la Ley de Mercados Digitales (<i>Digital Markets Act</i>), que permite otros motores de navegador. Tras las quejas de desarrolladores, el 1 de marzo de 2024 dio marcha atrás: las apps web siguieron funcionando, construidas sobre WebKit (lo cuenta, entre otros, 9to5Mac en su nota de ese día). La lección para Esteban no es europea: lo que una PWA puede hacer en iOS depende de una decisión de Apple, y conviene revisar el estado actual antes de prometer una función.</p><p>¿Qué hace entonces la tienda? Lo de siempre: decidir por los requisitos, como en el <a href="01-panorama.html">capítulo 1</a>. Si Renata necesita catálogo, carrito, pedidos y un aviso cuando su pedido sale, una PWA alcanza en los dos sistemas, con la condición de que en iPhone la instale. Si necesita leer una etiqueta NFC en la tienda física o sincronizar en segundo plano en iOS, hace falta un contenedor nativo, y Capacitor deja empezar por la misma web.</p></div><div class="ml"><b>En la práctica</b><p>Los dos caminos de este capítulo se combinan más de lo que parece. Muchos equipos publican la misma base web como PWA y, envuelta con Capacitor, en las tiendas: la PWA sirve para quien llega por un enlace, y la app de la tienda para quien quiere las funciones que la web no tiene. Lo que más se rompe en producción no es el código de las estrategias, que bibliotecas como Workbox resuelven bien, sino el cambio de versión. Un Service Worker viejo que sigue sirviendo un cascarón viejo deja a los usuarios en una versión que el equipo ya olvidó, a veces contra una API que cambió. Por eso la tienda versiona sus cachés (<code>cascaron-v1</code>), borra las viejas al activarse y le muestra a Renata «Hay una versión nueva» en lugar de cambiarle la app a mitad de una compra. Y como Lighthouse quitó su categoría PWA en la versión 12 (abril de 2024), la revisión de instalabilidad se hace en el panel Aplicación de Chrome o, en una prueba automática, con el protocolo de las DevTools, como la que verificó la carpeta de este capítulo.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>El Service Worker como intermediario entre la app y la red.</b> Una app híbrida mete la web en un WebView y le presta el hardware por un puente: Cordova, heredero de PhoneGap, lo inventó, y Capacitor lo moderniza con proyectos nativos propios, plugins con promesas y la misma web como PWA. Una PWA se salta el contenedor: el manifiesto le da nombre, ícono y ventana propia, y el Service Worker se pone entre la pantalla y la red para responder cada petición con la estrategia que le toca. Primero la caché para el cascarón y las imágenes, que tienen que estar ya. Primero la red, con un plazo, para lo que tiene que estar al día, como el estado de un pedido. Obsoleto mientras revalida para lo que puede llegar con una visita de atraso, como el catálogo. Y solo la red para una compra, que no se inventa. La pantalla no sabe de cachés: pide como siempre y dice de dónde vinieron los datos. Lo que la PWA no puede hacer depende del navegador de cada sistema, y en iOS de Apple: se revisa con fecha antes de elegir. El <a href="06-ciclo-de-vida.html">capítulo 6</a> sigue con lo que pasa cuando el sistema manda la app al fondo, y con el <i>push</i> de «Tu pedido 59521 salió».</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué diferencia hay entre una app híbrida y una PWA?</summary><p>La híbrida es una app nativa que muestra la web en un WebView y accede al hardware por un puente con plugins; se publica en las tiendas. La PWA corre en el navegador del sistema, se instala desde él y no necesita contenedor.</p></details><details><summary>¿Qué cambió Capacitor respecto de Cordova en los proyectos nativos?</summary><p>Cordova los regenera en cada compilación; Capacitor los crea una vez, se guardan en el repositorio y se abren en Xcode y Android Studio como proyectos normales.</p></details><details><summary>¿Por qué la página de compra usa «solo la red»?</summary><p>Porque una compra no puede responderse desde una copia: sería mentir. Además, la Cache API no guarda peticiones <code>POST</code>.</p></details><details><summary>Con red lenta, ¿qué estrategia hace esperar más a «Mis pedidos» y cuánto como máximo en la tienda?</summary><p>Primero la red: espera a la red hasta el plazo de 3 s y, si no responde, entrega la copia.</p></details><details><summary>Renata abre el catálogo y ve un precio viejo, pero la vez siguiente ve el nuevo. ¿Qué estrategia es?</summary><p>Obsoleto mientras revalida: respondió la copia y, en paralelo, guardó la respuesta nueva para la próxima visita.</p></details><details><summary>¿Por qué Lighthouse ya no sirve para revisar si la tienda es instalable?</summary><p>Porque la versión 12 quitó la categoría PWA; la revisión de instalabilidad quedó en el panel Aplicación de las DevTools.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la <b>Content Security Policy</b> y por qué Cordova y Capacitor recomiendan declararla en el HTML de la app?<small>Pista: busca «Cordova Content-Security-Policy whitelist».</small></li><li>¿Qué cuota de espacio le da cada navegador a la Cache API y qué pasa cuando se llena?<small>Pista: busca «storage quotas and eviction criteria» en MDN y <code>navigator.storage.estimate()</code>.</small></li><li>¿Cómo valida Android que una Trusted Web Activity y el sitio son del mismo dueño?<small>Pista: busca «Digital Asset Links assetlinks.json».</small></li><li>¿Qué es la <i>navigation preload</i> de un Service Worker y qué problema de la estrategia «primero la red» ataca?<small>Pista: busca «NavigationPreloadManager».</small></li><li>¿Qué son las <i>Isolated Web Apps</i> que propone Chrome y en qué se diferencian de una PWA?<small>Pista: busca «Isolated Web Apps explainer».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://web.dev/learn/pwa/" target="_blank" rel="noopener">Learn PWA <small>el curso de web.dev sobre manifiesto, Service Workers, caché e instalación, en inglés</small></a><a class="vid" href="https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers" target="_blank" rel="noopener">Using Service Workers <small>la guía de MDN, con el ciclo de vida y la Cache API, en inglés</small></a><a class="vid" href="https://developer.chrome.com/docs/workbox/modules/workbox-strategies" target="_blank" rel="noopener">workbox-strategies <small>las estrategias de caché de Workbox, con un diagrama de cada una, en inglés</small></a><a class="vid" href="https://capacitorjs.com/docs" target="_blank" rel="noopener">Capacitor <small>la documentación oficial, con la guía de migración desde Cordova, en inglés</small></a><a class="vid" href="https://cordova.apache.org/announcements/2020/08/14/goodbye-phonegap.html" target="_blank" rel="noopener">Goodbye PhoneGap <small>el anuncio del proyecto Cordova del 14 de agosto de 2020, en inglés</small></a><a class="vid" href="https://webkit.org/blog/17333/webkit-features-in-safari-26-0/" target="_blank" rel="noopener">WebKit Features in Safari 26.0 <small>las apps web en la pantalla de inicio de iOS 26, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="05-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  // Muestra del catálogo (los mismos nombres y precios de datos/tienda.json) y de los pedidos de Renata.
+  const PRODUCTOS=[['Lámpara de mesa modelo A','Hogar','37,90'],['Cafetera modelo A','Cocina','22,90'],['Olla modelo E','Cocina','67,90'],['Parlante modelo D','Electrónica','79,90'],['Agenda modelo A','Papelería','7,90'],['Bloques modelo B','Juguetes','48,90']];
+  const PEDIDOS=[['59521','entregado','173,70'],['59534','entregado','—'],['59531','pagado','—']];
+  const st={pantalla:'catalogo',cascaron:false,catalogo:false,imagenes:false,pedidos:false,carrito:0,abierta:false,peticiones:0,sinRed:0};
+  const log=[];
+  function anotar(txt,clase){log.unshift({txt,clase});if(log.length>40)log.pop();}
+  const sw=()=>$('#c5a-sw').checked, red=()=>!$('#c5a-avion').checked;
+  // Una petición: devuelve 'red', 'cache' o null (falló). Aplica la misma regla que estrategias.mjs.
+  function pedir(ruta,tipo){
+    st.peticiones++;
+    if(!sw()){
+      if(red()){anotar('GET '+ruta+' → sin Service Worker: red','ok');return 'red';}
+      anotar('GET '+ruta+' → sin Service Worker: falla (no hay red)','mal');return null;
+    }
+    const tiene=st[tipo];
+    if(tipo==='cascaron'||tipo==='imagenes'){ // primero la caché
+      if(tiene){if(!red())st.sinRed++;anotar('GET '+ruta+' → primero la caché: de '+tipo+'-v1','cache');return 'cache';}
+      if(red()){st[tipo]=true;anotar('GET '+ruta+' → primero la caché: no estaba, red y la guarda','ok');return 'red';}
+      anotar('GET '+ruta+' → primero la caché: no estaba y no hay red','mal');return null;
+    }
+    if(tipo==='catalogo'){ // obsoleto mientras revalida
+      if(tiene){if(!red())st.sinRed++;anotar('GET '+ruta+' → obsoleto mientras revalida: copia ya'+(red()?' y actualiza por detrás':'; la red falla, la copia sirve'),'cache');return 'cache';}
+      if(red()){st.catalogo=true;anotar('GET '+ruta+' → obsoleto mientras revalida: sin copia, espera a la red y la guarda','ok');return 'red';}
+      anotar('GET '+ruta+' → obsoleto mientras revalida: sin copia y sin red','mal');return null;
+    }
+    if(tipo==='pedidos'){ // primero la red
+      if(red()){st.pedidos=true;anotar('GET '+ruta+' → primero la red: respuesta nueva, la guarda','ok');return 'red';}
+      if(tiene){st.sinRed++;anotar('GET '+ruta+' → primero la red: falla; responde la copia','cache');return 'cache';}
+      anotar('GET '+ruta+' → primero la red: falla y no hay copia','mal');return null;
+    }
+    if(tipo==='nav'){ // otra página
+      if(red()){anotar('GET '+ruta+' → navegación: red','ok');return 'red';}
+      if(st.cascaron){st.sinRed++;anotar('GET '+ruta+' → navegación sin red: sin-conexion.html','cache');return 'offline';}
+      anotar('GET '+ruta+' → navegación: falla','mal');return null;
+    }
+    if(tipo==='post'){
+      if(red()){anotar('POST /api/v1/pedidos → solo la red: 201, pedido 60234','ok');return 'red';}
+      anotar('POST /api/v1/pedidos → solo la red: falla, no se guarda ni se inventa','mal');return null;
+    }
+  }
+  const origenTxt=o=>o==='cache'?'Copia guardada en el teléfono.':o==='red'?(sw()?'Recién traído de la API.':'Directo de la API.'):'';
+  function errorNavegador(){return '<div class="c5a-error">( ×_× )<b>No hay conexión a Internet</b>El navegador no pudo abrir la página: nadie la guardó.</div>';}
+  function pintar(html){$('#c5a-cont').innerHTML=html;}
+  function abrir(){
+    st.abierta=true;
+    const o=pedir('/ (index.html, app.js, estilos.css…)','cascaron');
+    if(o&&sw()&&o==='red')anotar('install: guarda los 12 archivos del cascarón','ok');
+    if(!o){$('#c5a-barra').style.visibility='hidden';$('#c5a-pest').style.visibility='hidden';pintar(errorNavegador());return false;}
+    $('#c5a-barra').style.visibility='';$('#c5a-pest').style.visibility='';
+    return true;
+  }
+  function pantalla(p){
+    st.pantalla=p;
+    raiz.querySelectorAll('#c5a-pest button').forEach(b=>b.dataset.p===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+    $('#c5a-url').textContent='localhost:5173/'+(p==='ayuda'?'ayuda.html':'#'+p);
+    if(p==='catalogo'){
+      const o=pedir('/api/v1/productos','catalogo');
+      if(!o){pintar('<h4>Catálogo</h4><p class="c5a-origen">No se pudo cargar el catálogo: no hay conexión y todavía no hay una copia guardada.</p>');return;}
+      const im=pedir('/img/*.svg (6 imágenes)','imagenes');
+      pintar('<h4>Catálogo</h4><p class="c5a-origen">'+origenTxt(o)+'</p>'+PRODUCTOS.map(p=>'<div class="c5a-item"><span class="c5a-img'+(im?'':' rota')+'">'+(im?p[1][0]:'?')+'</span><span style="flex:1">'+p[0]+'<br><small style="color:var(--muted)">'+p[1]+' · '+p[2]+' USD</small></span><button type="button" data-add="1">+</button></div>').join(''));
+      $('#c5a-cont').querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>{st.carrito++;anotar('carrito: +1 en localStorage (sin red, sin Service Worker)','cache');explicar();pintarLog();}));
+    }else if(p==='carrito'){
+      pintar('<h4>Carrito</h4><p class="c5a-origen">Vive en el teléfono (localStorage): funciona con o sin red.</p><div class="c5a-item">'+(st.carrito?st.carrito+' producto(s) en el carrito':'El carrito está vacío.')+'</div><button type="button" id="c5a-comprar"'+(st.carrito?'':' disabled')+'>Comprar</button><p class="c5a-origen" id="c5a-compra"></p>');
+      const b=$('#c5a-comprar');
+      b.addEventListener('click',()=>{const o=pedir('','post');$('#c5a-compra').textContent=o?'Pedido 60234 creado.':'Sin conexión: el pedido no se envió. Tu carrito sigue aquí.';if(o)st.carrito=0;explicar();pintarLog();});
+    }else if(p==='pedidos'){
+      const o=pedir('/api/v1/pedidos?clienteId=1042','pedidos');
+      pintar('<h4>Mis pedidos</h4>'+(o?'<p class="c5a-origen">'+origenTxt(o)+'</p>'+PEDIDOS.map(x=>'<div class="c5a-item"><b style="flex:1">Pedido '+x[0]+'</b><small>'+x[1]+'</small></div>').join(''):'<p class="c5a-origen">No se pudieron cargar tus pedidos: no hay conexión y todavía no hay una copia guardada.</p>'));
+    }else{
+      const o=pedir('/ayuda.html','nav');
+      if(o==='red')pintar('<h4>Ayuda</h4><p>Android: «Instalar la app» o el menú ⋮. iPhone: Compartir › «Agregar a la pantalla de inicio».</p>');
+      else if(o==='offline')pintar('<h4>Esta página no está guardada en el teléfono</h4><p class="c5a-origen">sin-conexion.html: el Service Worker la responde en lugar del error del navegador.</p>');
+      else{pintar(errorNavegador());}
+    }
+    explicar();pintarLog();
+  }
+  function pintarLog(){
+    $('#c5a-log').innerHTML=log.length?log.map(l=>'<li class="'+l.clase+'">'+l.txt+'</li>').join(''):'<li>Toca «Abrir la app».</li>';
+    const k=(id,v,n)=>{$(id).textContent=sw()&&v?n:'vacía';};
+    k('#c5a-k1',st.cascaron,'12 archivos');k('#c5a-k2',st.catalogo,'1 respuesta');k('#c5a-k3',st.imagenes,'6 imágenes');k('#c5a-k4',st.pedidos,'1 respuesta');
+    $('#c5a-red').textContent=red()?'en línea':'sin conexión';$('#c5a-red').classList.toggle('fuera',!red());
+    $('#c5a-senal').textContent=red()?'4G ▮▮▮':'✈ modo avión';
+  }
+  function explicar(){
+    let t;
+    if(!sw())t='<b>Sin Service Worker</b>, la app es una página web más: con red funciona y en modo avión el navegador muestra su error, porque nadie guardó nada. Solo el carrito, que vive en localStorage, sobrevive.';
+    else if(!st.cascaron)t='<b>Con Service Worker, pero sin cascarón todavía.</b> La primera visita tiene que ser con red: ahí se instala y guarda los 12 archivos. Si abres la app en modo avión antes de eso, no hay nada que responder.';
+    else if(red())t='<b>Con red y con Service Worker.</b> El cascarón y las imágenes salen de la caché (primero la caché), el catálogo responde la copia y se actualiza por detrás, y los pedidos van primero a la red. Visita «Mis pedidos» con red para que quede una copia, y después activa el modo avión.';
+    else t='<b>En modo avión con Service Worker:</b> la app abre, el catálogo y las imágenes salen de la caché'+(st.pedidos?' y «Mis pedidos» muestra la copia de la última vez':', pero «Mis pedidos» no tiene copia porque nunca se visitó con red')+'. «Ayuda» no está guardada: el Service Worker responde la página «sin conexión». Comprar falla con un mensaje claro: un POST va solo por la red.';
+    t+=' <b>Peticiones:</b> '+st.peticiones+'; respondidas sin red desde la caché: '+st.sinRed+'.';
+    $('#c5a-out').innerHTML=t;
+  }
+  $('#c5a-abrir').addEventListener('click',()=>{if(abrir())pantalla(st.pantalla==='ayuda'?'catalogo':st.pantalla);else{explicar();pintarLog();}});
+  $('#c5a-borrar').addEventListener('click',()=>{st.cascaron=st.catalogo=st.imagenes=st.pedidos=false;st.carrito=0;anotar('se borraron las cachés, el Service Worker y localStorage','mal');pintar('<div class="c5a-error">Datos borrados. Toca «Abrir la app».</div>');explicar();pintarLog();});
+  $('#c5a-pest').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!st.abierta&&!abrir()){explicar();pintarLog();return;}pantalla(b.dataset.p);});
+  $('#c5a-sw').addEventListener('change',()=>{anotar(sw()?'Service Worker registrado de nuevo':'Service Worker desregistrado','mal');st.abierta=false;pintar('<div class="c5a-error">Toca «Abrir la app» para recargar.</div>');explicar();pintarLog();});
+  $('#c5a-avion').addEventListener('change',()=>{anotar(red()?'se apagó el modo avión':'modo avión: sin red','mal');explicar();pintarLog();});
+  pintar('<div class="c5a-error">Toca «Abrir la app» para la primera visita, con red.</div>');
+  explicar();pintarLog();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="05-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const EST=[['red','solo la red'],['cache','primero la caché'],['primero-red','primero la red'],['swr','obsoleto mientras revalida']];
+  // Simulado: leer la caché tarda 0,05 s; primero la red espera 3 s como máximo (ESPERA_RED_MS del proyecto).
+  const LEER=0.05, PLAZO=3;
+  const REC=[
+    {id:'cascaron',nombre:'El cascarón (index.html, app.js, estilos)',proyecto:'cache',viejo:'la versión anterior de la app, hasta que se active la nueva',nuevo:'la app'},
+    {id:'catalogo',nombre:'El catálogo (/api/v1/productos)',proyecto:'swr',viejo:'la cafetera a 22,90 USD (el precio viejo)',nuevo:'la cafetera a 19,90 USD (el precio nuevo)'},
+    {id:'imagenes',nombre:'Las imágenes (/img/*.svg)',proyecto:'cache',viejo:'las imágenes guardadas (casi nunca cambian)',nuevo:'las imágenes'},
+    {id:'pedidos',nombre:'Mis pedidos (/api/v1/pedidos)',proyecto:'primero-red',viejo:'el 60234 «creado», aunque ya está «pagado»',nuevo:'el 60234 «pagado»'},
+    {id:'comprar',nombre:'Comprar (POST /api/v1/pedidos)',proyecto:'red',viejo:'',nuevo:'«Pedido 60235 creado»'}
+  ];
+  const sel={};REC.forEach(r=>sel[r.id]=r.proyecto);
+  const fmt=n=>(Math.round(n*100)/100).toFixed(2).replace('.',',')+' s';
+  function filas(){
+    $('#c5b-filas').innerHTML=REC.map(r=>'<tr><td data-r="Recurso"><b>'+r.nombre+'</b></td><td data-r="Estrategia"><select data-id="'+r.id+'" aria-label="Estrategia para '+r.nombre+'">'+EST.map(e=>'<option value="'+e[0]+'"'+(sel[r.id]===e[0]?' selected':'')+'>'+e[1]+'</option>').join('')+'</select></td><td data-r="Tarda" id="c5b-t-'+r.id+'"></td><td data-r="Qué ve Renata" id="c5b-v-'+r.id+'"></td></tr>').join('');
+    raiz.querySelectorAll('#c5b-filas select').forEach(s=>s.addEventListener('change',()=>{sel[s.dataset.id]=s.value;calcular();}));
+  }
+  // Resultado de una petición: { t: segundos, ok, viejo, texto }
+  function resolver(r,e){
+    const v=$('#c5b-red').value, off=v==='off', L=off?Infinity:Number(v);
+    const copia=$('#c5b-copia').checked && r.id!=='comprar', cambio=$('#c5b-cambio').checked;
+    const cambia=cambio&&(r.id==='catalogo'||r.id==='pedidos'); // solo cambiaron el precio y el estado del pedido
+    const nuevo={ok:true,viejo:false,texto:r.nuevo}, viejo={ok:true,viejo:cambia,texto:cambia?r.viejo:r.nuevo};
+    if(r.id==='comprar'&&e!=='red') return {t:off?0:L,ok:false,viejo:false,texto:'error: la Cache API no guarda un POST (cache.put lanza TypeError). Para comprar, solo la red.'};
+    const porRed=()=> off?{t:0,ok:false,viejo:false,texto:'falla: no hay red'}:(L>PLAZO*3?{t:L,ok:false,viejo:false,texto:'se queda esperando a la red'}:{t:L,...nuevo});
+    if(e==='red') return porRed();
+    if(e==='cache') return copia?{t:LEER,...viejo,texto:viejo.texto+' (de la caché)'}:porRed();
+    if(e==='swr') return copia?{t:LEER,...viejo,texto:viejo.texto+(off?' (de la caché)':' (de la caché; lo nuevo, la próxima vez)')}:porRed();
+    if(e==='primero-red'){
+      if(!off&&L<=PLAZO) return {t:L,...nuevo};
+      const espera=off?0:PLAZO;
+      return copia?{t:espera+LEER,...viejo,texto:viejo.texto+' (copia, tras '+(off?'fallar la red':'esperar 3 s')+')'}:{t:espera,ok:false,viejo:false,texto:'falla: '+(off?'no hay red':'la red no respondió en 3 s')+' y no hay copia'};
+    }
+  }
+  function calcular(){
+    let ok=0,viejos=0,igual=0;const res={};
+    REC.forEach(r=>{
+      const x=resolver(r,sel[r.id]);res[r.id]=x;
+      if(x.ok)ok++; if(x.ok&&x.viejo)viejos++; if(sel[r.id]===r.proyecto)igual++;
+      const ancho=Math.min(100,(x.t===Infinity?100:x.t/10*100));
+      $('#c5b-t-'+r.id).innerHTML=(x.t===Infinity?'∞':fmt(x.t))+'<div class="c5b-barra'+(x.t>1?' lenta':'')+'" style="width:'+ancho+'%"></div>';
+      $('#c5b-v-'+r.id).innerHTML='<span class="'+(!x.ok?'c5b-mal':x.viejo?'c5b-mal':'c5b-bien')+'">'+x.texto+'</span>';
+    });
+    const pant=['cascaron','catalogo','imagenes'].map(k=>res[k]);
+    const listo=pant.every(x=>x.ok)?Math.max(...pant.map(x=>x.t)):null;
+    $('#c5b-t').textContent=listo===null?'no aparece':fmt(listo);
+    $('#c5b-ok').textContent=ok+' de 5';
+    $('#c5b-viejo').textContent=viejos;
+    $('#c5b-igual').textContent=igual+' de 5';
+    const v=$('#c5b-red').value;
+    let t='';
+    if(sel.cascaron==='red'||sel.cascaron==='primero-red')t+='<b>El cascarón por la red</b> hace esperar a la pantalla en blanco lo que tarde la red'+(v==='off'?', y sin conexión la app ni abre':'')+'. ';
+    if(sel.pedidos==='cache'||sel.pedidos==='swr')t+='<b>Mis pedidos desde la caché</b> responde rápido, pero el estado de un pedido es justo lo que Renata quiere ver al día: '+($('#c5b-cambio').checked?'ve el 60234 «creado» cuando ya está «pagado». ':'hoy coincide, pero el día que cambie verá el viejo. ');
+    if(sel.catalogo==='cache')t+='<b>El catálogo con primero la caché</b> no se actualiza nunca solo: el precio viejo queda hasta que salga otra versión del Service Worker. ';
+    if(sel.catalogo==='primero-red'&&v!=='0.2')t+='<b>El catálogo con primero la red</b> está al día, pero con red lenta la lista tarda. ';
+    if(sel.comprar!=='red')t+='<b>Comprar</b> no puede ir a la caché: una compra que «funciona» sin red sería mentira. ';
+    if(!t)t=igual===5?'Es la configuración del proyecto: el cascarón y las imágenes no esperan a la red, el catálogo aparece al instante y se pone al día por detrás, y los pedidos van primero a la red porque su estado importa. ':'Sin problemas graves con esta red. ';
+    t+='Prueba la misma configuración con las cuatro redes: una estrategia se juzga con la peor. Tiempos simulados: la caché tarda 0,05 s y «primero la red» espera 3 s como máximo, como el proyecto.';
+    $('#c5b-out').innerHTML=t;
+  }
+  function todos(v){REC.forEach(r=>sel[r.id]=r.id==='comprar'?'red':v);filas();calcular();}
+  $('#c5b-todo-red').addEventListener('click',()=>todos('red'));
+  $('#c5b-todo-cache').addEventListener('click',()=>todos('cache'));
+  $('#c5b-proyecto').addEventListener('click',()=>{REC.forEach(r=>sel[r.id]=r.proyecto);filas();calcular();});
+  ['#c5b-red','#c5b-copia','#c5b-cambio'].forEach(s=>$(s).addEventListener('change',calcular));
+  filas();calcular();
+})();
+</script>
+</body>
+</html>

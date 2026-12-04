@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ciclo de vida y permisos · Aplicaciones móviles · Aplicaciones móviles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo se construye una app para el teléfono: nativa, multiplataforma, híbrida o PWA, con su ciclo de vida, sus datos sin conexión, sus patrones de arquitectura, su seguridad y el camino hasta la tienda.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="ciclo-de-vida">
+<header class="topbar"><a class="brand" href="index.html">Aplicaciones <b>móviles</b></a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 06 DE 11</span><h1>Ciclo de vida, permisos y notificaciones</h1><p class="lede">Renata arma su carrito en la app de Tienda Ejemplo, contesta una llamada, abre la cámara para fotografiar un recibo y vuelve veinte minutos después. Mientras tanto, el sistema pudo pausar la app, congelarla o cerrarla para darle memoria a otra, sin avisarle a nadie. Este capítulo enseña a Esteban Arango a construir una app que sobrevive a eso: los estados del ciclo de vida en iOS y en Android, el estado que se guarda y se restaura, el giro de la pantalla, los permisos pedidos en el momento justo y el «no» aceptado, el trabajo en segundo plano y sus límites, el recorrido de la notificación «Tu pedido 59521 salió» por APNs y FCM, y el enlace profundo que abre el detalle del pedido. Todo se ve también en el navegador, con una página que se corre de verdad.</p></header>
+<section><h2>El ciclo de vida en iOS y en Android: activa, en segundo plano, suspendida y cerrada</h2><div class="prose"><p>Esteban Arango ya tiene la pantalla del carrito de la app de Tienda Ejemplo en Swift y en Kotlin, como vieron los <a href="02-ios.html">capítulos 2</a> y <a href="03-android.html">3</a>. En el simulador funciona: agrega la «Cafetera modelo A» y la «Olla modelo E» y muestra 90,80 USD. Pero Renata Ortiz usa un teléfono con poca memoria libre y una batería que el sistema cuida como si fuera suya. Agrega los dos productos, contesta una llamada, abre la cámara y al rato vuelve a la tienda. ¿Sigue ahí su carrito?</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en un hotel con pocas habitaciones. El huésped que está en su cuarto tiene prioridad. El que salió a pasear conserva su habitación un rato, pero si llega alguien y no hay lugar, el administrador vacía el cuarto del ausente sin llamarlo. El huésped sensato deja la maleta hecha cada vez que sale. Una app es ese huésped, el sistema operativo es el administrador y la maleta hecha es el estado guardado.</p></div><div class="prose"><p>El <b>ciclo de vida</b> (<i>lifecycle</i>) es la lista de estados por los que pasa una app desde que se abre hasta que desaparece, y los avisos que el sistema le da en cada cambio. En un teléfono, el sistema decide, y la app solo se entera de una parte.</p><p><b>En iOS</b>, desde iOS 13 la unidad del ciclo de vida es la <b>escena</b> (<i>scene</i>), una instancia de la interfaz de la app. La documentación de Apple (<i>Managing your app's life cycle</i>) describe cinco: <b>no conectada</b> (<i>unattached</i>), <b>en primer plano e inactiva</b> (<i>foreground inactive</i>), <b>en primer plano y activa</b> (<i>foreground active</i>), <b>en segundo plano</b> (<i>background</i>) y <b>suspendida</b> (<i>suspended</i>). Cuando la persona sale de la app, la escena pasa a segundo plano y, poco después, a suspendida: sigue en memoria, pero no corre código. Y la frase que importa: el sistema puede desconectar una escena en segundo plano o suspendida en cualquier momento para recuperar recursos. SwiftUI resume todo en tres valores de <b><code>scenePhase</code></b>: <code>.active</code>, <code>.inactive</code> y <code>.background</code>. La documentación de <code>ScenePhase</code> advierte que, al entrar en <code>.background</code>, hay que esperar que la app termine poco después.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">@Environment(\.scenePhase) private var fase</span>
+<span class="ln"></span>
+<span class="ln">// en la escena de la app:</span>
+<span class="ln">.onChange(of: fase) { _, nueva in</span>
+<span class="ln">    if nueva == .background { carrito.guardar() }   // quizás no vuelva a correr</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><b>En Android</b>, la pantalla es una <b><code>Activity</code></b> y su ciclo tiene seis callbacks: <code>onCreate</code>, <code>onStart</code>, <code>onResume</code>, <code>onPause</code>, <code>onStop</code> y <code>onDestroy</code>, más <code>onRestart</code> al volver de detenida. Según la guía oficial, <code>onPause</code> es la primera señal de que la persona se va y es tan breve que no conviene guardar ahí; <code>onStop</code> llega cuando ya no se ve y es el lugar para el trabajo de cierre pesado; <code>onDestroy</code>, cuando termina o cuando el sistema la recrea por un cambio de configuración. Con Compose, la lógica no va en esos métodos sino en componentes que observan el ciclo, como <code>collectAsStateWithLifecycle</code>.</p></div><figure class="fig fig-esquema" id="06-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 480" style="min-width:760px" role="img" aria-label="Los estados del ciclo de vida en iOS y en Android. A la izquierda, iOS, con los estados de la escena: no conectada, en primer plano inactiva, en primer plano activa, en segundo plano y suspendida. La escena pasa de no conectada a inactiva y de inactiva a activa; una interrupción la devuelve a inactiva; al salir pasa a segundo plano y poco después a suspendida, donde no corre código. Desde segundo plano o suspendida, el sistema puede desconectarla en cualquier momento para recuperar memoria, sin avisar. SwiftUI resume esto en tres fases de scenePhase: active, inactive y background. A la derecha, Android, con los estados de la Activity: creada, iniciada, reanudada, pausada, detenida y destruida, unidos por los callbacks onCreate, onStart, onResume, onPause, onStop, onRestart y onDestroy. Desde detenida, el sistema puede matar el proceso sin llamar a ningún callback. Abajo, la regla: guardar al salir del primer plano, porque desde el fondo la app puede morir sin aviso.">
+<defs>
+<marker id="f06d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f06d1-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f06d1-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+</defs>
+<text x="20" y="28" class="t t-b">iOS · estados de la escena</text>
+<text x="470" y="28" class="t t-b">Android · estados de la Activity</text>
+<path d="M450 44V392" class="ln ln-d"/>
+
+
+<rect x="50" y="48" width="180" height="44" rx="8" class="caja"/>
+<text x="140" y="68" class="t t-s t-b" text-anchor="middle">no conectada</text>
+<text x="140" y="84" class="t t-xs t-mono t-m" text-anchor="middle">unattached</text>
+<path d="M140 92V138" class="ln" marker-end="url(#f06d1-a)"/>
+<rect x="50" y="140" width="180" height="44" rx="8" class="c-tra"/>
+<text x="140" y="160" class="t t-s t-b k-tra" text-anchor="middle">primer plano, inactiva</text>
+<text x="140" y="176" class="t t-xs t-mono k-tra" text-anchor="middle">foregroundInactive</text>
+<rect x="260" y="140" width="170" height="44" rx="8" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="345" y="160" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">primer plano, activa</text>
+<text x="345" y="176" class="t t-xs t-mono" text-anchor="middle" style="fill:var(--good)">foregroundActive</text>
+<path d="M230 154H257" class="ln" style="stroke:var(--good)" marker-end="url(#f06d1-g)"/>
+<path d="M260 172H233" class="ln" marker-end="url(#f06d1-a)"/>
+<text x="345" y="206" class="t t-xs t-m" text-anchor="middle">una llamada o el centro de</text>
+<text x="345" y="220" class="t t-xs t-m" text-anchor="middle">control la vuelven inactiva</text>
+<path d="M140 184V238" class="ln" marker-end="url(#f06d1-a)"/>
+<path d="M118 238V186" class="ln" marker-end="url(#f06d1-a)"/>
+<text x="148" y="214" class="t t-xs t-m">sale</text>
+<text x="66" y="214" class="t t-xs t-m">vuelve</text>
+<rect x="50" y="240" width="180" height="44" rx="8" class="c-apl"/>
+<text x="140" y="260" class="t t-s t-b k-apl" text-anchor="middle">segundo plano</text>
+<text x="140" y="276" class="t t-xs t-mono k-apl" text-anchor="middle">background</text>
+<path d="M140 284V318" class="ln" marker-end="url(#f06d1-a)"/>
+<text x="148" y="306" class="t t-xs t-m">poco después</text>
+<rect x="50" y="320" width="180" height="44" rx="8" class="caja" style="opacity:.8"/>
+<text x="140" y="340" class="t t-s t-b" text-anchor="middle">suspendida</text>
+<text x="140" y="356" class="t t-xs t-mono t-m" text-anchor="middle">suspended</text>
+<path d="M50 342H30V70H47" class="ln" style="stroke:var(--warm)" marker-end="url(#f06d1-w)"/>
+<path d="M50 262H30" class="ln" style="stroke:var(--warm)"/>
+<text x="36" y="384" class="t t-xs" style="fill:var(--warm)">el sistema la desconecta sin aviso para recuperar memoria</text>
+<rect x="260" y="246" width="170" height="92" rx="8" class="caja"/>
+<text x="272" y="266" class="t t-xs t-m">SWIFTUI: scenePhase</text>
+<text x="272" y="288" class="t t-s t-mono" style="fill:var(--good)">.active</text>
+<text x="272" y="308" class="t t-s t-mono k-tra">.inactive</text>
+<text x="272" y="328" class="t t-s t-mono k-apl">.background</text>
+
+
+<rect x="480" y="48" width="150" height="40" rx="8" class="caja"/>
+<text x="555" y="73" class="t t-s t-b" text-anchor="middle">creada · Created</text>
+<path d="M555 88V138" class="ln" marker-end="url(#f06d1-a)"/>
+<text x="563" y="118" class="t t-xs t-mono">onStart()</text>
+<text x="640" y="66" class="t t-xs t-mono t-m">onCreate(estado guardado)</text>
+<rect x="480" y="140" width="150" height="40" rx="8" class="c-tra"/>
+<text x="555" y="165" class="t t-s t-b k-tra" text-anchor="middle">iniciada · Started</text>
+<rect x="710" y="140" width="170" height="40" rx="8" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="795" y="165" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">reanudada · Resumed</text>
+<path d="M630 160H707" class="ln" style="stroke:var(--good)" marker-end="url(#f06d1-g)"/>
+<text x="668" y="152" class="t t-xs t-mono" text-anchor="middle">onResume()</text>
+<path d="M780 180V238" class="ln" marker-end="url(#f06d1-a)"/>
+<path d="M812 238V182" class="ln" style="stroke:var(--good)" marker-end="url(#f06d1-g)"/>
+<text x="774" y="214" class="t t-xs t-mono" text-anchor="end">onPause()</text>
+<text x="818" y="214" class="t t-xs t-mono">onResume()</text>
+<rect x="710" y="240" width="170" height="40" rx="8" class="c-tra"/>
+<text x="795" y="265" class="t t-s t-b k-tra" text-anchor="middle">pausada · Paused</text>
+<path d="M710 260H633" class="ln" marker-end="url(#f06d1-a)"/>
+<text x="670" y="252" class="t t-xs t-mono" text-anchor="middle">onStop()</text>
+<rect x="480" y="240" width="150" height="40" rx="8" class="c-apl"/>
+<text x="555" y="265" class="t t-s t-b k-apl" text-anchor="middle">detenida · Stopped</text>
+<path d="M530 240V182" class="ln" marker-end="url(#f06d1-a)"/>
+<text x="536" y="214" class="t t-xs t-mono">onRestart()</text>
+<path d="M555 280V318" class="ln" marker-end="url(#f06d1-a)"/>
+<text x="563" y="304" class="t t-xs t-mono">onDestroy()</text>
+<rect x="480" y="320" width="150" height="40" rx="8" class="caja" style="opacity:.8"/>
+<text x="555" y="345" class="t t-s t-b" text-anchor="middle">destruida · Destroyed</text>
+<path d="M630 272L708 330" class="ln ln-d" style="stroke:var(--warm)" marker-end="url(#f06d1-w)"/>
+<rect x="710" y="314" width="170" height="52" rx="8" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="795" y="336" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">proceso muerto</text>
+<text x="795" y="354" class="t t-xs" text-anchor="middle" style="fill:var(--warm)">sin ningún callback</text>
+<text x="480" y="384" class="t t-xs t-m">un giro o un cambio de idioma: onDestroy() y onCreate() otra vez</text>
+
+<rect x="20" y="410" width="860" height="52" rx="8" class="caja" style="opacity:.85"/>
+<text x="36" y="432" class="t t-s t-b">La regla de las dos plataformas</text>
+<text x="36" y="451" class="t t-s t-m">Guardar al salir del primer plano (.background, onStop): desde ahí, la app puede morir sin que nadie le avise.</text>
+</svg></div><figcaption><b>Los estados del ciclo de vida en iOS y en Android.</b> A la izquierda, iOS: la escena pasa de no conectada a inactiva y a activa; una llamada la devuelve a inactiva; al salir va a segundo plano y poco después a suspendida, donde no corre código. Desde segundo plano o suspendida, una flecha naranja vuelve a no conectada: el sistema la desconecta sin aviso. Al lado, las tres fases de <code>scenePhase</code>. A la derecha, Android: creada, iniciada, reanudada, pausada, detenida y destruida, unidas por sus callbacks, con <code>onRestart</code> de detenida a iniciada. Desde detenida, una flecha punteada naranja lleva a «proceso muerto, sin ningún callback». Abajo, la regla de las dos plataformas.</figcaption></figure><div class="prose"><p>Las dos plataformas comparten la parte incómoda: <b>la muerte del proceso</b> (<i>process death</i>). Cuando falta memoria, Android termina el proceso entero, y la probabilidad depende del estado: según la guía oficial, es la más baja en primer plano y alta para una app detenida en el fondo. Esa muerte <b>no llama a ningún callback</b>: <code>onDestroy</code> no llega. iOS hace lo mismo con una app suspendida. Por eso lo importante se guarda al salir del primer plano (<code>.background</code>, <code>onStop</code>).</p><p>En la web pasa lo mismo, en pequeño. La <b>Page Lifecycle API</b>, cuyos eventos nuevos llegaron con Chrome 68, define los estados de una página: <b>activa</b> (visible y con foco), <b>pasiva</b> (visible sin foco), <b>oculta</b>, <b>congelada</b> (el navegador suspende sus tareas), <b>terminada</b> y <b>descartada</b> (el navegador la sacó de la memoria). Los eventos son <code>focus</code>, <code>blur</code>, <code>visibilitychange</code> y <code>pagehide</code>, más <code>freeze</code> y <code>resume</code>, que hoy solo tienen Chrome y Edge. La guía de Chrome da el mismo consejo que Apple y Google: tratar el estado oculto como el probable final de la sesión y guardar ahí. Y pide no usar nunca el evento <code>unload</code>.</p></div><figure class="fig fig-esquema" id="06-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="El ciclo de vida de una página web y su par en el teléfono. Cinco estados en fila: activa, visible y con foco, como la app en primer plano; pasiva, visible sin foco, como la app inactiva o pausada; oculta, que no se ve, como la app en segundo plano o detenida; congelada, donde no corre código, como la app suspendida; y descartada, cuando el navegador la saca de la memoria, como la muerte del proceso. Entre activa y pasiva, los eventos blur y focus; entre pasiva y oculta, visibilitychange; entre oculta y congelada, freeze y resume, que solo existen en Chrome y Edge; de congelada a descartada no hay evento. Desde oculta, pagehide lleva a terminada, como cerrar la app. Una marca en oculta dice: guardar aquí, en sessionStorage, porque es el último momento seguro. Al volver, document.wasDiscarded dice si la página había sido descartada.">
+<defs>
+<marker id="f06d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f06d6-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<text x="20" y="26" class="t t-xs t-m">LA PÁGINA (PAGE LIFECYCLE API)</text>
+<rect x="16" y="40" width="140" height="56" rx="8" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="86" y="64" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">activa</text>
+<text x="86" y="82" class="t t-xs" text-anchor="middle" style="fill:var(--good)">visible, con foco</text>
+<rect x="196" y="40" width="140" height="56" rx="8" class="c-tra"/>
+<text x="266" y="64" class="t t-s t-b k-tra" text-anchor="middle">pasiva</text>
+<text x="266" y="82" class="t t-xs k-tra" text-anchor="middle">visible, sin foco</text>
+<rect x="376" y="40" width="140" height="56" rx="8" class="c-apl"/>
+<text x="446" y="64" class="t t-s t-b k-apl" text-anchor="middle">oculta</text>
+<text x="446" y="82" class="t t-xs k-apl" text-anchor="middle">no se ve</text>
+<rect x="556" y="40" width="140" height="56" rx="8" class="caja"/>
+<text x="626" y="64" class="t t-s t-b" text-anchor="middle">congelada</text>
+<text x="626" y="82" class="t t-xs t-m" text-anchor="middle">no corre código</text>
+<rect x="736" y="40" width="150" height="56" rx="8" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="811" y="64" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">descartada</text>
+<text x="811" y="82" class="t t-xs" text-anchor="middle" style="fill:var(--warm)">fuera de la memoria</text>
+
+<path d="M156 60H192" class="ln" marker-end="url(#f06d6-a)"/><path d="M196 78H160" class="ln" marker-end="url(#f06d6-a)"/>
+<text x="176" y="116" class="t t-xs t-mono" text-anchor="middle">blur / focus</text>
+<path d="M336 60H372" class="ln" marker-end="url(#f06d6-a)"/><path d="M376 78H340" class="ln" marker-end="url(#f06d6-a)"/>
+<text x="356" y="130" class="t t-xs t-mono" text-anchor="middle">visibilitychange</text>
+<path d="M516 60H552" class="ln" marker-end="url(#f06d6-a)"/><path d="M556 78H520" class="ln" marker-end="url(#f06d6-a)"/>
+<text x="536" y="116" class="t t-xs t-mono" text-anchor="middle">freeze / resume</text>
+<text x="536" y="130" class="t t-xs t-m" text-anchor="middle">(Chrome y Edge)</text>
+<path d="M696 68H732" class="ln" style="stroke:var(--warm)" marker-end="url(#f06d6-w)"/>
+<text x="716" y="116" class="t t-xs" text-anchor="middle" style="fill:var(--warm)">sin evento</text>
+
+<path d="M446 96V194" class="ln" marker-end="url(#f06d6-a)"/>
+<text x="454" y="160" class="t t-xs t-mono">pagehide</text>
+<rect x="376" y="196" width="140" height="44" rx="8" class="caja" style="opacity:.8"/>
+<text x="446" y="223" class="t t-s t-b" text-anchor="middle">terminada</text>
+<rect x="196" y="150" width="160" height="56" rx="8" class="caja" style="stroke:var(--accent)"/>
+<text x="206" y="172" class="t t-xs t-b" style="fill:var(--accent)">guardar aquí, al ocultarse:</text>
+<text x="206" y="192" class="t t-xs t-mono" style="fill:var(--accent)">sessionStorage</text>
+<path d="M356 178H410V100" class="ln" style="stroke:var(--accent)"/>
+<text x="736" y="160" class="t t-xs t-m">al volver:</text>
+<text x="736" y="178" class="t t-xs t-mono">document.wasDiscarded</text>
+<text x="736" y="196" class="t t-xs t-m">dice que pasó</text>
+
+<path d="M16 262H886" class="ln ln-d"/>
+<text x="20" y="286" class="t t-xs t-m">SU PAR EN EL TELÉFONO</text>
+<text x="86" y="314" class="t t-s t-b" text-anchor="middle">primer plano</text>
+<text x="86" y="334" class="t t-xs t-mono t-m" text-anchor="middle">.active · RESUMED</text>
+<text x="266" y="314" class="t t-s t-b" text-anchor="middle">inactiva, pausada</text>
+<text x="266" y="334" class="t t-xs t-mono t-m" text-anchor="middle">.inactive · PAUSED</text>
+<text x="446" y="314" class="t t-s t-b" text-anchor="middle">segundo plano</text>
+<text x="446" y="334" class="t t-xs t-mono t-m" text-anchor="middle">.background · STOPPED</text>
+<text x="626" y="314" class="t t-s t-b" text-anchor="middle">suspendida</text>
+<text x="626" y="334" class="t t-xs t-mono t-m" text-anchor="middle">iOS: suspended</text>
+<text x="811" y="314" class="t t-s t-b" text-anchor="middle">muerte del proceso</text>
+<text x="811" y="334" class="t t-xs t-mono t-m" text-anchor="middle">sin callback</text>
+<text x="20" y="376" class="t t-s t-m">Cerrar la pestaña (pagehide → terminada) es como cerrar la app desde las recientes: se pierde también sessionStorage.</text>
+</svg></div><figcaption><b>El ciclo de vida de una página web y su par en el teléfono.</b> Cinco estados en fila: activa, pasiva, oculta, congelada y descartada, con los eventos entre ellos (<code>blur</code> y <code>focus</code>, <code>visibilitychange</code>, <code>freeze</code> y <code>resume</code>, que solo existen en Chrome y Edge; entre congelada y descartada no hay evento). Desde oculta, <code>pagehide</code> lleva a terminada. Una marca azul en oculta dice «guardar aquí, en <code>sessionStorage</code>». Abajo, el par de cada estado en el teléfono: primer plano, inactiva o pausada, segundo plano, suspendida y muerte del proceso. Al pie: cerrar la pestaña es como cerrar la app desde las recientes.</figcaption></figure><div class="lab" id="06-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un teléfono simulado: mándalo al fondo, gíralo o deja que el sistema lo cierre</h3></div><p class="hint">Elige la plataforma y dónde vive el carrito de Renata: solo en la vista, en el <code>ViewModel</code>, en el estado guardado o en el disco. Después haz que le entre una llamada, mándalo al fondo, gíralo, deja que el sistema necesite memoria o ciérralo desde las recientes, y vuelve a la app. Mira cada estado, los callbacks que recibe (o que no recibe) y si el carrito de 90,80 USD sobrevive. Simulado, con los estados y callbacks de la documentación de Apple y de Android.</p><style>
+[id="06-lab-1"] .c6a-fila{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:8px}
+[id="06-lab-1"] .c6a-fila label{font:500 .9rem var(--f-body)}
+[id="06-lab-1"] .c6a-fila select{font:inherit;max-width:100%}
+[id="06-lab-1"] .c6a-zona{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin:10px 0}
+[id="06-lab-1"] .c6a-marco{flex:0 0 auto;width:min(100%,310px);display:flex;justify-content:center;align-items:center;min-height:500px}
+[id="06-lab-1"] .c6a-tel{width:240px;height:494px;border:10px solid var(--ink);border-radius:30px;background:var(--paper);overflow:hidden;position:relative;transition:transform .35s,width .35s,height .35s;box-sizing:border-box}
+[id="06-lab-1"] .c6a-tel.h{width:min(100%,310px);height:190px;border-radius:24px}
+[id="06-lab-1"] .c6a-pant{position:absolute;inset:0;padding:10px;font:400 .78rem/1.35 var(--f-body);color:var(--ink);overflow:auto}
+[id="06-lab-1"] .c6a-barra{display:flex;justify-content:space-between;font:600 .7rem var(--f-mono);color:var(--muted);margin-bottom:8px}
+[id="06-lab-1"] .c6a-app h4{margin:0 0 6px;font:700 .9rem var(--f-body)}
+[id="06-lab-1"] .c6a-app .c6a-l{border-bottom:1px solid var(--line);padding:3px 0}
+[id="06-lab-1"] .c6a-app button{font:inherit;margin-top:8px;padding:4px 8px;border-radius:6px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--ink);cursor:pointer}
+[id="06-lab-1"] .c6a-inicio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding-top:20px;text-align:center;font-size:.7rem}
+[id="06-lab-1"] .c6a-ico{width:44px;height:44px;border-radius:12px;margin:0 auto 4px;background:var(--line)}
+[id="06-lab-1"] .c6a-ico.t{background:var(--accent)}
+[id="06-lab-1"] .c6a-llamada{position:absolute;left:8px;right:8px;top:8px;padding:8px;border-radius:12px;background:var(--good-soft);border:1px solid var(--good);font:600 .75rem var(--f-body)}
+[id="06-lab-1"] .c6a-lado{flex:1 1 260px;min-width:0}
+[id="06-lab-1"] .c6a-estados{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+[id="06-lab-1"] .c6a-estados span{border:1px solid var(--line);border-radius:99px;padding:2px 9px;font:500 .78rem var(--f-mono);color:var(--muted)}
+[id="06-lab-1"] .c6a-estados span.on{border-color:var(--accent);background:var(--accent-soft);color:var(--ink);font-weight:700}
+[id="06-lab-1"] .c6a-estados span.muerto.on{border-color:var(--warm);background:var(--warm-soft)}
+[id="06-lab-1"] .c6a-reg{list-style:none;margin:0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);font:500 .76rem/1.5 var(--f-mono);max-height:220px;overflow:auto}
+[id="06-lab-1"] .c6a-reg li{overflow-wrap:anywhere}
+[id="06-lab-1"] .c6a-reg .n{color:var(--warm)}
+[id="06-lab-1"] .c6a-reg .s{color:var(--muted)}
+[id="06-lab-1"] .readout.texto{display:block;line-height:1.55}
+[id="06-lab-1"] .c6a-ok{color:var(--good);font-weight:700}
+[id="06-lab-1"] .c6a-mal{color:var(--warm);font-weight:700}
+@media (prefers-reduced-motion:reduce){[id="06-lab-1"] .c6a-tel{transition:none}}
+</style>
+<div class="c6a-fila">
+  <div class="btns" role="group" aria-label="Plataforma" id="c6a-plat">
+    <button type="button" data-p="ios" aria-pressed="true">iOS</button>
+    <button type="button" data-p="android" aria-pressed="false">Android</button>
+  </div>
+  <label>Dónde vive el carrito
+    <select id="c6a-donde">
+      <option value="vista">solo en la vista (@State · remember)</option>
+      <option value="vm">en el ViewModel u objeto observable</option>
+      <option value="guardado" selected>en el estado guardado (@SceneStorage · SavedStateHandle)</option>
+      <option value="disco">en el disco (SwiftData · Room)</option>
+    </select>
+  </label>
+</div>
+<div class="btns" role="group" aria-label="Lo que le pasa al teléfono" id="c6a-acc">
+  <button type="button" data-a="llamada">Llega una llamada</button>
+  <button type="button" data-a="colgar">Colgar</button>
+  <button type="button" data-a="fondo">Mandar al fondo</button>
+  <button type="button" data-a="volver">Volver a la app</button>
+  <button type="button" data-a="girar">Girar</button>
+  <button type="button" data-a="memoria">El sistema necesita memoria</button>
+  <button type="button" data-a="cerrar">Cerrarla desde recientes</button>
+  <button type="button" data-a="reiniciar">Empezar de nuevo</button>
+</div>
+<div class="c6a-zona">
+  <div class="c6a-marco"><div class="c6a-tel" id="c6a-tel" role="img" aria-label="Teléfono simulado"><div class="c6a-pant" id="c6a-pant"></div></div></div>
+  <div class="c6a-lado">
+    <div><b id="c6a-titulo-est">Estado</b></div>
+    <div class="c6a-estados" id="c6a-estados"></div>
+    <div><b>Lo que el sistema le dijo a la app</b></div>
+    <ol class="c6a-reg" id="c6a-reg" aria-live="polite"></ol>
+  </div>
+</div>
+<div class="readout texto" id="c6a-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira el ciclo de vida de la página en la Consola</h3></div><p>Vas a correr la página del capítulo, que anota cada evento del ciclo de vida. Necesitas Node 22.18 o más nuevo; no hay <code>npm install</code>. Si ya tienes <code>tienda-movil</code>, entra a la carpeta y empieza por <code>npm run api</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -L -o tienda-movil.zip https://aaramirez.github.io/aplicaciones-moviles/tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip tienda-movil.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd tienda-movil</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Deja esa terminal abierta. En otra, desde <code>tienda-movil</code>, escribe <code>npm run servir -- cap06_ciclo_de_vida</code> y abre <code>http://localhost:5173</code> en Chrome.</p><ol class="steps"><li><span>Abre las herramientas de desarrollador (F12), la pestaña <b>Consola</b> (<i>Console</i>), y activa la <b>barra de dispositivos</b> (<i>Device Toolbar</i>, Ctrl+Mayús+M o Cmd+Mayús+M) con un teléfono de la lista.</span></li><li><span>Cambia a otra pestaña, espera unos segundos y vuelve. Minimiza la ventana y vuelve.</span></li><li><span>En la barra de dispositivos, toca el botón de girar. Recarga la página.</span></li></ol><p><b>Qué observar:</b> al irte, la Consola anota <code>[ciclo] … blur → pasiva</code> y <code>[ciclo] … visibilitychange → oculta · hidden · carrito guardado en sessionStorage</code>; al volver, <code>visibilitychange → pasiva</code> y <code>focus → activa</code>. El registro de la página agrega el par en el teléfono (<code>STOPPED</code>, <code>RESUMED</code>). Al girar aparece <code>cambio de orientación … la página no se recrea y el carrito sigue igual</code>. Al recargar, <code>pageshow → activa · carga normal</code>. Si Chrome congela la pestaña oculta, verás también <code>freeze</code> y <code>resume</code>; no ocurre siempre.</p></div></section>
+<section><h2>Guardar y restaurar el estado cuando el sistema cierra la app</h2><div class="prose"><p>Que el sistema cierre la app no es un error: es el trato. El error es que Renata lo note. Al volver, debe encontrar la pantalla como la dejó.</p><p>Hay cuatro lugares donde puede vivir un dato, y cada uno sobrevive a cosas distintas:</p><ol class="steps"><li><span><b>Solo en la vista</b>: una variable de la pantalla, <code>remember</code> en Compose, <code>@State</code> en SwiftUI. Muere con la pantalla.</span></li><li><span><b>En un objeto que vive con el proceso</b>: el <b><code>ViewModel</code></b> de Android o un objeto <code>@Observable</code> que la app mantiene. Sobrevive a que la pantalla se recree, pero no a la muerte del proceso.</span></li><li><span><b>En el estado guardado</b> (<i>saved instance state</i>): un pequeño paquete de pares clave y valor que el sistema conserva <b>fuera</b> del proceso y le devuelve a la app cuando la vuelve a crear.</span></li><li><span><b>En el disco</b>: archivos, preferencias y bases locales (el <a href="07-datos-sin-conexion.html">capítulo 7</a> es entero sobre esto). Sobrevive a todo.</span></li></ol><p>El estado guardado es la maleta hecha de la analogía. En Android, por omisión guarda cosas como el texto de un campo o la posición del desplazamiento; se escribe en <code>onSaveInstanceState</code> y vuelve como el <code>Bundle</code> de <code>onCreate(savedInstanceState)</code>, que es <code>null</code> la primera vez. Con Compose se usa <b><code>rememberSaveable</code></b> para el estado de la vista y <b><code>SavedStateHandle</code></b> para el del <code>ViewModel</code>. La guía pone el límite: solo para una cantidad trivial de datos, porque se serializa en el hilo principal y ocupa memoria del sistema.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// El ViewModel sobrevive al giro; SavedStateHandle, a la muerte del proceso.</span>
+<span class="ln">class CarritoViewModel(private val guardado: SavedStateHandle) : ViewModel() {</span>
+<span class="ln">    val productos = guardado.getStateFlow("carrito", emptyList&lt;Int&gt;())</span>
+<span class="ln">    fun agregar(productoId: Int) { guardado["carrito"] = productos.value + productoId }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La documentación de <code>SavedStateHandle</code> agrega un matiz: el estado guardado <b>está atado a la pila de tareas</b>. Si la persona cierra la app desde las recientes o reinicia el teléfono, desaparece: solo vuelve cuando el que cerró fue el sistema. Un carrito que Renata espera encontrar mañana va en el disco. En iOS, SwiftUI ofrece <b><code>@SceneStorage</code></b>, que guarda valores simples por escena y los devuelve cuando el sistema restaura la escena.</p><p>El proyecto trae el caso en Kotlin puro: <code>EstadoGuardado.kt</code> simula un <code>ViewModel</code>, una pantalla con una nota para el repartidor y un mapa que hace de estado guardado. Compilado con <code>kotlinc</code> 2.5.0, imprime:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">Antes:          2 productos, nota='Dejar en portería'</span>
+<span class="ln">Tras girar:     2 productos, nota=''</span>
+<span class="ln">Tras la muerte: 2 productos, nota=''</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El carrito sobrevive al giro (el <code>ViewModel</code> es el mismo objeto) y a la muerte del proceso (el nuevo <code>ViewModel</code> lo lee del mapa). La nota vivía solo en la pantalla y se pierde; con <code>rememberSaveable</code> volvería.</p></div><figure class="fig fig-comparacion" id="06-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Qué sobrevive a qué. Una tabla con cuatro lugares donde puede vivir un dato y cuatro situaciones. Solo en la vista (remember en Compose, @State en SwiftUI, una variable en la web): se pierde al girar en Android, aunque no en iOS ni en la web, sobrevive a ir al fondo y volver, y se pierde con la muerte del proceso y cuando la persona cierra la app. En el ViewModel u objeto observable: sobrevive al giro y a ir al fondo, se pierde con la muerte del proceso y al cerrar. En el estado guardado (SavedStateHandle, @SceneStorage, sessionStorage): sobrevive al giro, al fondo y a la muerte del proceso; se pierde cuando la persona cierra la app a propósito. En el disco (Room o DataStore, SwiftData, localStorage o IndexedDB): sobrevive a todo. Abajo: en la web, el descarte de una pestaña equivale a la muerte del proceso.">
+<text x="20" y="34" class="t t-xs t-m">DÓNDE VIVE EL DATO</text>
+<text x="415" y="34" class="t t-s t-b" text-anchor="middle">girar la pantalla</text>
+<text x="550" y="34" class="t t-s t-b" text-anchor="middle">al fondo y volver</text>
+<text x="685" y="34" class="t t-s t-b" text-anchor="middle">muerte del proceso</text>
+<text x="820" y="34" class="t t-s t-b" text-anchor="middle">la persona la cierra</text>
+<rect x="16" y="52" width="872" height="64" rx="8" class="caja"/>
+<text x="30" y="78" class="t t-s t-b">Solo en la vista</text>
+<text x="30" y="98" class="t t-xs t-mono t-m">remember · @State · una variable</text>
+<rect x="350" y="64" width="130" height="40" rx="6" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="415" y="81" class="t t-xs t-b" text-anchor="middle" style="fill:var(--warm)">✕ en Android</text>
+<text x="415" y="97" class="t t-xs" text-anchor="middle" style="fill:var(--good)">✓ en iOS y web</text>
+<rect x="485" y="64" width="130" height="40" rx="6" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="550" y="89" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">✓ sobrevive</text>
+<rect x="620" y="64" width="130" height="40" rx="6" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="685" y="89" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">✕ se pierde</text>
+<rect x="755" y="64" width="130" height="40" rx="6" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="820" y="89" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">✕ se pierde</text>
+<rect x="16" y="124" width="872" height="64" rx="8" class="caja"/>
+<text x="30" y="150" class="t t-s t-b">En el ViewModel u objeto observable</text>
+<text x="30" y="170" class="t t-xs t-mono t-m">ViewModel · @Observable · un módulo</text>
+<rect x="350" y="136" width="130" height="40" rx="6" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="415" y="161" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">✓ sobrevive</text>
+<rect x="485" y="136" width="130" height="40" rx="6" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="550" y="161" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">✓ sobrevive</text>
+<rect x="620" y="136" width="130" height="40" rx="6" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="685" y="161" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">✕ se pierde</text>
+<rect x="755" y="136" width="130" height="40" rx="6" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="820" y="161" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">✕ se pierde</text>
+<rect x="16" y="196" width="872" height="64" rx="8" class="caja"/>
+<text x="30" y="222" class="t t-s t-b">En el estado guardado</text>
+<text x="30" y="242" class="t t-xs t-mono t-m">SavedStateHandle · @SceneStorage · sessionStorage</text>
+<rect x="350" y="208" width="130" height="40" rx="6" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="415" y="233" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">✓ sobrevive</text>
+<rect x="485" y="208" width="130" height="40" rx="6" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="550" y="233" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">✓ sobrevive</text>
+<rect x="620" y="208" width="130" height="40" rx="6" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="685" y="233" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">✓ sobrevive</text>
+<rect x="755" y="208" width="130" height="40" rx="6" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="820" y="233" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">✕ se pierde</text>
+<rect x="16" y="268" width="872" height="64" rx="8" class="caja"/>
+<text x="30" y="294" class="t t-s t-b">En el disco</text>
+<text x="30" y="314" class="t t-xs t-mono t-m">Room, DataStore · SwiftData · localStorage, IndexedDB</text>
+<rect x="350" y="280" width="130" height="40" rx="6" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="415" y="305" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">✓ sobrevive</text>
+<rect x="485" y="280" width="130" height="40" rx="6" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="550" y="305" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">✓ sobrevive</text>
+<rect x="620" y="280" width="130" height="40" rx="6" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="685" y="305" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">✓ sobrevive</text>
+<rect x="755" y="280" width="130" height="40" rx="6" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="820" y="305" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">✓ sobrevive</text>
+<rect x="16" y="346" width="872" height="44" rx="8" class="caja" style="opacity:.85"/>
+<text x="30" y="366" class="t t-s t-m">En la web, la pestaña que el navegador descarta para ahorrar memoria es la «muerte del proceso»:</text>
+<text x="30" y="382" class="t t-s t-m">sessionStorage vuelve con ella y document.wasDiscarded dice que pasó.</text>
+</svg></div><figcaption><b>Qué sobrevive a qué.</b> Una tabla con cuatro filas, una por lugar donde puede vivir el dato (solo en la vista, en el <code>ViewModel</code> u objeto observable, en el estado guardado, en el disco), y cuatro columnas (girar la pantalla, al fondo y volver, muerte del proceso, la persona la cierra). Las celdas verdes dicen «sobrevive» y las naranjas «se pierde». La vista se pierde al girar solo en Android. El <code>ViewModel</code> no sobrevive a la muerte del proceso. El estado guardado sobrevive a todo menos a que la persona cierre la app. El disco sobrevive a todo. Al pie, el par en la web: el descarte de una pestaña es la muerte del proceso y <code>sessionStorage</code> vuelve con ella.</figcaption></figure><div class="prose"><p>En la página del capítulo, el carrito va en <b><code>sessionStorage</code></b>, que se parece mucho al estado guardado: es por pestaña, sobrevive a recargar y a que el navegador descarte la pestaña, y desaparece cuando la persona la cierra. La página lo escribe en cada cambio y al ocultarse, y al arrancar lo <b>valida</b>: un dato roto o de una versión vieja no debe tumbar la app. Las pruebas de <code>ciclo.test.mjs</code> lo cubren.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">document.addEventListener("visibilitychange", () =&gt; {</span>
+<span class="ln">  if (document.visibilityState === "hidden") {</span>
+<span class="ln">    guardarCarrito(sessionStorage, carrito);  // el último momento seguro</span>
+<span class="ln">  }</span>
+<span class="ln">});</span>
+<span class="ln">// al arrancar: versión distinta, JSON roto o producto inexistente → vacío</span>
+<span class="ln">let carrito = leerCarrito(sessionStorage);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La clave de idempotencia del pedido (<a href="https://aaramirez.github.io/backend/16-idempotencia.html" target="_blank" rel="noopener">Backend y APIs, capítulo 16</a>) se guarda con el carrito: si la página muere justo después de «Comprar» y Renata lo toca otra vez, el reintento lleva la misma clave y no hay dos pedidos. Y <code>document.wasDiscarded</code> dice si el navegador había descartado la pestaña: enterarse, al volver, de que el proceso murió.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Guarda el carrito y recupéralo tras un descarte</h3></div><p>Con la API y la página levantadas como en la práctica anterior, vas a mirar el estado guardado y a provocar el equivalente web de la muerte del proceso.</p><ol class="steps"><li><span>En <code>http://localhost:5173</code>, agrega la «Cafetera modelo A» y la «Olla modelo E». En las DevTools, abre el panel <b>Aplicación</b> (<i>Application</i>) &gt; <b>Almacenamiento de sesión</b> (<i>Session storage</i>) &gt; <code>http://localhost:5173</code> y busca la clave <code>tienda-carrito</code>.</span></li><li><span>Recarga la página. Después ciérrala, abre una pestaña nueva con la misma dirección y vuelve a mirar el panel.</span></li><li><span>Agrega de nuevo los dos productos y cambia a otra pestaña. En ella, abre <code>chrome://discards</code> (si Chrome dice que las páginas de depuración están inhabilitadas, actívalas en <code>chrome://chrome-urls</code> y vuelve), busca la fila de <code>localhost:5173</code> y toca «Urgent Discard». Vuelve a la pestaña de la tienda.</span></li></ol><p><b>Qué observar:</b> la clave <code>tienda-carrito</code> guarda <code>{"version":1,…,"lineas":[{"productoId":40,"cantidad":1},{"productoId":61,"cantidad":1}],"clave":null}</code> y la página muestra «Total: 90,80 USD». Al recargar aparece «Recuperamos tu carrito del almacenamiento de la sesión: 2 producto(s)». En la pestaña nueva, el almacenamiento de sesión está vacío: cerrar la pestaña es cerrar la app. Tras el descarte, la pestaña se recarga sola al volver, el registro anota <code>document.wasDiscarded = true</code> y el carrito sigue ahí, como el estado guardado que el sistema devuelve después de matar el proceso. <code>chrome://discards</code> es una herramienta interna de Chrome y puede cambiar entre versiones.</p></div></section>
+<section><h2>Cambios de configuración: girar la pantalla y cambiar el idioma</h2><div class="prose"><p>Un <b>cambio de configuración</b> (<i>configuration change</i>) es un cambio en el entorno que puede pedir recursos distintos: la orientación, el idioma, el tamaño de la letra, el modo oscuro. En Android, por omisión, el sistema <b>destruye la Activity</b> y crea una nueva con la configuración nueva, para que cargue los textos del idioma correcto o el diseño horizontal. Es la flecha <code>onDestroy()</code> → <code>onCreate()</code> de la figura 1, y por eso el <code>ViewModel</code> existe: la Activity nueva recibe el mismo <code>ViewModel</code> que tenía la vieja, y el carrito pasa intacto. Lo que vivía solo en la vista, se pierde, salvo que vaya en <code>rememberSaveable</code>.</p><p>Se puede declarar en el manifiesto <code>android:configChanges</code> para que la Activity no se recree y Compose solo vuelva a dibujar con la configuración nueva; en una app hecha solo con Compose, la guía actual lo recomienda por rendimiento y para que las animaciones no se corten. Pero la misma guía advierte que no se use como atajo para no perder estado: es imposible desactivar del todo la recreación, y el estado igual se pierde con otro cambio de configuración, con la muerte del proceso o al cerrar la app. Diseñar para la muerte del proceso cubre los cambios de configuración gratis; al revés, no.</p><p>En iOS no hay recreación por girar: SwiftUI vuelve a calcular la misma vista con el nuevo tamaño, y las <b>clases de tamaño</b> (<i>size classes</i>), compacta o regular, dicen si conviene una columna o dos. Con el idioma, los foros de desarrolladores de Apple reportan que el sistema termina la app y la abre de nuevo; la documentación no lo detalla, pero a una app preparada para que la cierren no le hace falta nada especial.</p><p>En la web, girar cambia las medidas y dispara los <i>media queries</i> (<code>matchMedia</code> avisa), pero la página sigue siendo la misma. Por eso, en la primera práctica, el carrito siguió igual al girar.</p></div></section>
+<section><h2>Permisos en tiempo de ejecución: pedir en contexto y aceptar el «no»</h2><div class="prose"><p>Una app vive en una <b>caja de arena</b> (<i>sandbox</i>): no puede ver los contactos, la ubicación, la cámara ni mostrar notificaciones sin permiso. Algunos se conceden al instalar, como usar la red. Los demás son <b>permisos en tiempo de ejecución</b> (<i>runtime permissions</i>): la app los pide mientras se usa, y el sistema muestra un diálogo que la app no puede cambiar. En Android son los permisos «peligrosos» y se piden así desde Android 6.0 (nivel de API 23). En iOS, además, cada permiso exige en el <code>Info.plist</code> una frase que explica para qué se usa (la de la cámara se llama <code>NSCameraUsageDescription</code>), y esa frase aparece en el diálogo.</p><p>Las notificaciones son el permiso que más apps piden mal. Desde <b>Android 13 (nivel de API 33)</b> existe el permiso <b><code>POST_NOTIFICATIONS</code></b>, y la documentación es explícita: en un dispositivo con Android 13 o más nuevo, las notificaciones de una app recién instalada están <b>apagadas por omisión</b> hasta que la persona concede el permiso. Si la app apunta a Android 13, ella decide cuándo aparece el diálogo; si no, el sistema lo muestra solo, normalmente al arrancar. En iOS, la app llama a <code>requestAuthorization(options:)</code>: la primera vez el sistema pregunta y anota la respuesta, y las siguientes llamadas <b>ya no preguntan</b>. iOS ofrece además la <b>autorización provisional</b> (<i>provisional authorization</i>), con la que los avisos llegan en silencio al centro de notificaciones y es la persona la que decide, al verlos, si los conserva.</p><p>Las dos plataformas recomiendan <b>pedir en contexto</b> (<i>in context</i>). La guía de Android da como buen momento «el usuario envía un pedido de comida a domicilio»; la de Apple, después de que la persona programa su primera tarea, y no al abrir la app. Para Tienda Ejemplo: <b>justo después de comprar</b>.</p></div><figure class="fig fig-esquema" id="06-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 450" style="min-width:760px" role="img" aria-label="Pedir el permiso en contexto y aceptar el no. Renata compra el pedido 60234. Justo después, la app muestra su propia tarjeta: ¿Te avisamos cuando tu pedido salga? Si responde Ahora no, la app no llama al sistema y puede volver a ofrecer más adelante. Si responde Sí, avísame, la app pide el permiso al sistema: requestAuthorization en iOS, POST_NOTIFICATIONS desde Android 13, Notification.requestPermission en la web. Si permite, los avisos llegan como notificaciones del sistema. Si no permite, la app sigue funcionando: los avisos se ven dentro de la app, no se vuelve a insistir y la persona puede cambiarlo en los ajustes. Abajo, lo que no se hace: mostrar el diálogo del sistema al abrir la app por primera vez, sin contexto.">
+<defs>
+<marker id="f06d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f06d3-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f06d3-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<rect x="16" y="150" width="160" height="70" rx="8" class="caja"/>
+<text x="96" y="178" class="t t-s t-b" text-anchor="middle">Renata compra</text>
+<text x="96" y="198" class="t t-xs t-mono t-m" text-anchor="middle">pedido 60234 · 90,80 USD</text>
+<path d="M176 185H206" class="ln" marker-end="url(#f06d3-a)"/>
+<rect x="210" y="132" width="210" height="106" rx="10" class="c-apl"/>
+<text x="224" y="154" class="t t-xs k-apl">1 · LA TARJETA DE LA APP</text>
+<text x="224" y="178" class="t t-s t-b k-apl">¿Te avisamos cuando</text>
+<text x="224" y="196" class="t t-s t-b k-apl">tu pedido salga?</text>
+<text x="224" y="222" class="t t-xs t-mono k-apl">[Sí, avísame]  [Ahora no]</text>
+
+<path d="M420 160L456 92" class="ln" marker-end="url(#f06d3-a)"/>
+<text x="446" y="132" class="t t-xs t-mono">Ahora no</text>
+<rect x="460" y="34" width="210" height="80" rx="8" class="caja"/>
+<text x="474" y="58" class="t t-s t-b">sin diálogo del sistema</text>
+<text x="474" y="78" class="t t-xs t-m">el permiso sigue sin usarse</text>
+<text x="474" y="96" class="t t-xs t-m">se puede ofrecer más adelante</text>
+
+<path d="M420 212L456 232" class="ln" marker-end="url(#f06d3-a)"/>
+<text x="426" y="248" class="t t-xs t-mono">Sí, avísame</text>
+<rect x="460" y="196" width="210" height="112" rx="8" class="d-sis"/>
+<text x="474" y="218" class="t t-xs k-sis">2 · EL DIÁLOGO DEL SISTEMA</text>
+<text x="474" y="242" class="t t-xs t-mono k-sis">iOS: requestAuthorization</text>
+<text x="474" y="262" class="t t-xs t-mono k-sis">Android 13+: POST_NOTIFICATIONS</text>
+<text x="474" y="282" class="t t-xs t-mono k-sis">web: requestPermission()</text>
+<text x="474" y="300" class="t t-xs k-sis">dentro del toque de la persona</text>
+
+<path d="M670 226L716 160" class="ln" style="stroke:var(--good)" marker-end="url(#f06d3-g)"/>
+<text x="700" y="206" class="t t-xs" style="fill:var(--good)">permitir</text>
+<rect x="720" y="110" width="166" height="70" rx="8" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="803" y="138" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">notificaciones</text>
+<text x="803" y="158" class="t t-xs" text-anchor="middle" style="fill:var(--good)">«Tu pedido 59521 salió»</text>
+
+<path d="M670 280L716 296" class="ln" style="stroke:var(--warm)" marker-end="url(#f06d3-w)"/>
+<text x="676" y="316" class="t t-xs" style="fill:var(--warm)">no permitir</text>
+<rect x="720" y="230" width="166" height="104" rx="8" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="803" y="254" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">la app sigue igual</text>
+<text x="734" y="276" class="t t-xs" style="fill:var(--warm)">avisos dentro de la app</text>
+<text x="734" y="296" class="t t-xs" style="fill:var(--warm)">no se vuelve a insistir</text>
+<text x="734" y="316" class="t t-xs" style="fill:var(--warm)">se cambia en los ajustes</text>
+
+<rect x="16" y="360" width="870" height="74" rx="8" class="caja" style="opacity:.75"/>
+<text x="32" y="384" class="t t-s t-b t-m">Lo que no se hace</text>
+<text x="32" y="404" class="t t-s t-m">Mostrar el diálogo del sistema al abrir la app por primera vez: la persona no sabe para qué es, dice «no»</text>
+<text x="32" y="422" class="t t-s t-m">y en iOS ese diálogo no vuelve a aparecer. La tarjeta propia es gratis; el diálogo del sistema es caro.</text>
+</svg></div><figcaption><b>Pedir el permiso en contexto y aceptar el «no».</b> Renata compra el pedido 60234 (90,80 USD). La app muestra su propia tarjeta: «¿Te avisamos cuando tu pedido salga?», con «Sí, avísame» y «Ahora no». Por «Ahora no», la app no llama al sistema y puede volver a ofrecer más adelante. Por «Sí, avísame», el diálogo del sistema (<code>requestAuthorization</code> en iOS, <code>POST_NOTIFICATIONS</code> desde Android 13, <code>requestPermission()</code> en la web), siempre dentro del toque de la persona. «Permitir» lleva, en verde, a las notificaciones; «No permitir», en naranja, a una app que sigue igual: avisos dentro de la app, sin insistir, con la opción de cambiarlo en los ajustes. Abajo, en gris, lo que no se hace: el diálogo del sistema al abrir la app por primera vez.</figcaption></figure><div class="prose"><p>La tarjeta propia no es un adorno. El diálogo del sistema es caro: en iOS se muestra una sola vez, y en Android, si la persona toca «No permitir» más de una vez, el sistema lo toma como «no volver a preguntar». La tarjeta propia se puede rechazar sin gastar nada. Android tiene <code>shouldShowRequestPermissionRationale()</code>, que dice cuándo conviene explicar el porqué antes de pedir.</p><p>Después viene <b>aceptar el «no»</b>. La guía de Android lo enumera: perder lo menos posible, señalar dónde falta algo sin bloquear la interfaz y no presionar para que la persona cambie de opinión. Sin notificaciones, la app funciona entera: el estado se ve en «Mis pedidos». La página lo decide en una función que se prueba sola:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// "granted" → avisar · "denied" → avisos dentro de la app</span>
+<span class="ln">// "default" → ofrecer la tarjeta, salvo un «ahora no» de hace menos</span>
+<span class="ln">// de 30 días (decisión de la tienda, no de la plataforma)</span>
+<span class="ln">decidirAviso("default", { respuesta: "ahora-no", en: haceUnaSemana });</span>
+<span class="ln">// → "respetar-no"</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>En la web, <code>Notification.requestPermission()</code> devuelve <code>"granted"</code>, <code>"denied"</code> o <code>"default"</code> (cerró sin elegir). Solo existe en contextos seguros y, según MDN, debe llamarse en respuesta a una acción de la persona. Un <code>"denied"</code> solo lo cambia la persona, desde la configuración del sitio.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Pide el permiso en contexto, recibe un push y revócalo</h3></div><p>Con la API y la página levantadas, vas a recorrer el permiso como Renata y a mandar un <i>push</i> al Service Worker desde las DevTools. Usa una ventana normal de Chrome, no de incógnito.</p><ol class="steps"><li><span>En <code>http://localhost:5173</code>, agrega los dos productos y toca «Comprar». Cuando aparezca la tarjeta, toca «Ahora no». Recarga, agrega un producto, compra otra vez y mira si la tarjeta vuelve.</span></li><li><span>En las DevTools, Aplicación &gt; Almacenamiento local (<i>Local storage</i>), borra la clave <code>tienda-avisos</code>. Compra otra vez, toca «Sí, avísame» y permite las notificaciones. Toca «Simular el aviso del envío del pedido 59521» y después toca la notificación.</span></li><li><span>En Aplicación &gt; <b>Service Workers</b>, escribe en el campo junto al botón «Push» el texto <code>{"titulo":"Tu pedido 60234 salió","cuerpo":"Va en camino.","url":"/pedidos/60234"}</code> y toca «Push».</span></li><li><span>Toca el ícono a la izquierda de la dirección &gt; <b>Configuración del sitio</b> &gt; Notificaciones &gt; «Bloquear». Recarga y toca otra vez el botón de simular.</span></li></ol><p><b>Qué observar:</b> la primera compra crea el pedido 60234 y la tarjeta aparece; «Ahora no» no muestra ningún diálogo del navegador, y en la compra siguiente (60235) la tarjeta no vuelve: la página respeta el «no» durante 30 días. Con el permiso concedido, la línea «Permiso del navegador» dice <code>concedido (granted)</code>, aparece la notificación «Tu pedido 59521 salió» y al tocarla la pestaña pasa a <code>/pedidos/59521</code> con «Se abrió desde: el toque en la notificación». El botón «Push» muestra «Tu pedido 60234 salió», sin pasar por ningún servicio de <i>push</i>. Con el permiso bloqueado, la línea dice <code>negado (denied)</code>, la tarjeta ya no se ofrece y el botón muestra el aviso dentro de la página.</p></div></section>
+<section><h2>Trabajo en segundo plano y sus límites</h2><div class="prose"><p>Esteban quiere que la app revise cada tanto si los pedidos de Renata cambiaron. En un teléfono, un temporizador muere con la suspensión, y con razón: cien apps despertándose cuando quieren vacían la batería. Las plataformas ofrecen trabajo en segundo plano, pero <b>el sistema decide cuándo corre</b>.</p><p>En Android, la herramienta recomendada para el trabajo que debe terminar aunque la app se cierre es <b>WorkManager</b>, de Jetpack. Se le describe el trabajo, las <b>condiciones</b> (<i>constraints</i>) que deben cumplirse (con red, con red sin medir como el Wi-Fi, con batería que no esté baja, cargando, con el teléfono inactivo, con espacio suficiente) y, si se repite, el intervalo. La documentación fija un límite concreto: <b>el intervalo mínimo de un trabajo periódico es de 15 minutos</b>, el mismo de <code>JobScheduler</code>, y el momento exacto depende de las condiciones y de las optimizaciones del sistema. Para lo urgente que la persona inició, como enviar un pago, existe el <b>trabajo acelerado</b> (<i>expedited work</i>), que corre de inmediato pero contra una <b>cuota</b> de tiempo de ejecución que depende del grupo de espera de la app (<i>standby bucket</i>). Lo que la persona ve mientras ocurre, como una navegación, va en un <b>servicio en primer plano</b> (<i>foreground service</i>), con una notificación visible.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">val condiciones = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()</span>
+<span class="ln">val revisar = PeriodicWorkRequestBuilder&lt;RevisarPedidosWorker&gt;(1, TimeUnit.HOURS)</span>
+<span class="ln">    .setConstraints(condiciones)       // «cada hora, como mínimo, y solo con red»</span>
+<span class="ln">    .build()</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>En iOS, el marco <b>BackgroundTasks</b> ofrece dos clases de tareas que se registran con <b><code>BGTaskScheduler</code></b>: <b><code>BGAppRefreshTask</code></b>, para actualizaciones cortas que esperan un resultado rápido, y <b><code>BGProcessingTask</code></b>, para trabajos largos, que según la documentación solo corren con el dispositivo inactivo y se cortan cuando la persona vuelve a usarlo. La app las solicita y el sistema la despierta cuando le parece; SwiftUI las recibe con el modificador <code>.backgroundTask(.appRefresh("com.ejemplo.tienda.actualizar"))</code>. Para terminar algo que ya empezó (escribir un archivo justo cuando la persona sale), está <code>beginBackgroundTask</code>, que pide tiempo extra. La documentación no promete una cantidad: dice que es un tiempo <b>finito</b>, que se puede consultar en <code>backgroundTimeRemaining</code> y que, si la app no avisa que terminó antes de que se acabe, el sistema la mata.</p><p>La consecuencia de diseño es la que importa: <b>ninguna de estas herramientas sirve para avisar a tiempo</b>. Si Renata tiene que enterarse a las 11:05 de que su pedido salió, ni WorkManager ni <code>BGAppRefreshTask</code> lo garantizan. Eso lo resuelve el servidor con una notificación <i>push</i>, la sección que sigue.</p><p>La web es más estricta: una pestaña oculta corre sus temporizadores con menos frecuencia y una congelada no corre nada. La Background Sync API, en el Service Worker, reintenta un envío cuando vuelve la red, pero solo existe en los navegadores basados en Chromium. El Service Worker es tema del <a href="05-hibridas-y-pwa.html">capítulo 5</a>.</p></div></section>
+<section><h2>Notificaciones locales y <i>push</i>: APNs y FCM</h2><div class="prose"><p>Hay dos clases de notificaciones. La <b>notificación local</b> (<i>local notification</i>) la programa la propia app en el teléfono: «recuérdame mañana a las 9». La <b>notificación remota</b> o <b><i>push</b></i> la manda un servidor cuando ocurre algo que el teléfono no puede saber, como que el pedido 59521 salió de la bodega. La app no puede mantener una conexión abierta con el servidor (el sistema la suspendería), así que cada plataforma tiene un servicio intermedio que el sistema mantiene conectado por todas las apps: <b>APNs</b> (<i>Apple Push Notification service</i>, el servicio de notificaciones push de Apple) y <b>FCM</b> (<i>Firebase Cloud Messaging</i>, la mensajería en la nube de Firebase, de Google).</p><p>El recorrido tiene dos partes. Primero, el <b>registro</b>: la app le pide al sistema un <b>token del dispositivo</b> (<i>device token</i>), un identificador que dice «esta app en este teléfono», y se lo manda al servidor de la tienda con la sesión de Renata. El token no depende del permiso: el permiso decide si el aviso se muestra, no si llega. Después, el <b>envío</b>: cuando el servicio de envíos publica el evento <code>envio.creado</code> del pedido 59521, el 15-10-2026 a las 11:05 (los eventos y su sobre son del <a href="https://aaramirez.github.io/backend/20-mensajeria.html" target="_blank" rel="noopener">capítulo 20 de Backend y APIs</a>), el servicio de notificaciones de la tienda busca los tokens de Renata y llama a APNs o a FCM, que lo entregan al teléfono.</p></div><figure class="fig fig-flujo" id="06-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 540" style="min-width:760px" role="img" aria-label="El recorrido de un push por APNs y FCM. Cuatro participantes: la app de la tienda, el sistema del teléfono, APNs o FCM, y el servidor de la tienda. Primero, el registro: uno, la app pide registrarse para recibir push; dos, el sistema obtiene de APNs o FCM un token del dispositivo y se lo entrega a la app; tres, la app manda el token al servidor de la tienda, junto a la sesión de Renata. Después, el 15 de octubre de 2026 a las 11:05, el envío del pedido 59521: cuatro, el servidor manda a APNs o FCM el token y el mensaje Tu pedido 59521 salió con la ruta /pedidos/59521; cinco, APNs o FCM lo entrega al teléfono, o lo guarda si no tiene red; seis, el sistema muestra la notificación aunque la app esté cerrada; siete, Renata la toca y el sistema abre la app con el enlace profundo; ocho, la app pide el detalle a la API con GET /api/v1/pedidos/59521. Abajo: FCM entrega a los iPhone a través de APNs, y la notificación lleva el aviso, no los datos.">
+<defs>
+<marker id="f06d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f06d4-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f06d4-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+</defs>
+<rect x="30" y="14" width="160" height="40" rx="8" class="c-apl"/>
+<text x="110" y="39" class="t t-s t-b k-apl" text-anchor="middle">app de la tienda</text>
+<rect x="250" y="14" width="160" height="40" rx="8" class="c-tra"/>
+<text x="330" y="39" class="t t-s t-b k-tra" text-anchor="middle">sistema del teléfono</text>
+<rect x="470" y="14" width="160" height="40" rx="8" class="caja"/>
+<text x="550" y="39" class="t t-s t-b" text-anchor="middle">APNs o FCM</text>
+<rect x="700" y="14" width="180" height="40" rx="8" class="d-sis"/>
+<text x="790" y="39" class="t t-s t-b k-sis" text-anchor="middle">servidor de la tienda</text>
+<path d="M110 54V470" class="vida"/><path d="M330 54V470" class="vida"/><path d="M550 54V470" class="vida"/><path d="M790 54V470" class="vida"/>
+
+<text x="20" y="78" class="t t-xs t-m">REGISTRO (UNA VEZ, Y CADA VEZ QUE CAMBIA EL TOKEN)</text>
+<path d="M110 100H326" class="ln" marker-end="url(#f06d4-a)"/>
+<text x="118" y="94" class="t t-xs"><tspan style="font-family:var(--f-display)">①</tspan> registrarse para push</text>
+<path d="M330 118H546" class="ln" marker-end="url(#f06d4-a)"/>
+<path d="M550 134H334" class="ln" marker-end="url(#f06d4-a)"/>
+<text x="340" y="150" class="t t-xs"><tspan style="font-family:var(--f-display)">②</tspan> token del dispositivo</text>
+<path d="M330 162H114" class="ln" marker-end="url(#f06d4-a)"/>
+<path d="M110 186H786" class="ln" marker-end="url(#f06d4-a)"/>
+<text x="118" y="180" class="t t-xs"><tspan style="font-family:var(--f-display)">③</tspan> POST el token, con la sesión de Renata (clienta 1042)</text>
+
+<path d="M20 210H880" class="ln ln-d"/>
+<text x="20" y="228" class="t t-xs t-m">15-10-2026 11:05 · EL EVENTO envio.creado DEL PEDIDO 59521</text>
+<path d="M790 256H554" class="ln" style="stroke:var(--accent)" marker-end="url(#f06d4-b)"/>
+<text x="782" y="250" class="t t-xs" text-anchor="end"><tspan style="font-family:var(--f-display)">④</tspan> token + «Tu pedido 59521 salió» + /pedidos/59521</text>
+<path d="M550 290H334" class="ln" style="stroke:var(--accent)" marker-end="url(#f06d4-b)"/>
+<text x="542" y="284" class="t t-xs" text-anchor="end"><tspan style="font-family:var(--f-display)">⑤</tspan> entrega</text>
+<text x="558" y="296" class="t t-xs t-m">sin red: lo guarda</text>
+<text x="558" y="310" class="t t-xs t-m">y entrega después</text>
+<rect x="250" y="304" width="160" height="50" rx="8" class="caja" style="stroke:var(--accent)"/>
+<text x="330" y="324" class="t t-xs t-b" text-anchor="middle"><tspan style="font-family:var(--f-display)">⑥</tspan> muestra el aviso</text>
+<text x="330" y="342" class="t t-xs t-m" text-anchor="middle">aunque la app esté cerrada</text>
+<path d="M330 384H114" class="ln" style="stroke:var(--good)" marker-end="url(#f06d4-g)"/>
+<text x="322" y="378" class="t t-xs" text-anchor="end" style="fill:var(--good)"><tspan style="font-family:var(--f-display)">⑦</tspan> Renata toca: abre /pedidos/59521</text>
+<path d="M110 420H786" class="ln" marker-end="url(#f06d4-a)"/>
+<text x="118" y="414" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">⑧</tspan> GET /api/v1/pedidos/59521</text>
+<path d="M790 444H114" class="ln" style="stroke:var(--good)" marker-end="url(#f06d4-g)"/>
+<text x="560" y="460" class="t t-xs" style="fill:var(--good)">200 · el detalle: entregado, 173,70 USD</text>
+
+<rect x="16" y="484" width="870" height="46" rx="8" class="caja" style="opacity:.85"/>
+<text x="32" y="504" class="t t-s t-m">FCM entrega a los iPhone a través de APNs. La notificación lleva el aviso y la ruta, no los datos del pedido:</text>
+<text x="32" y="521" class="t t-s t-m">el detalle se pide a la API con la sesión de siempre.</text>
+</svg></div><figcaption><b>El recorrido de un <i>push</i> por APNs y FCM.</b> Cuatro participantes: la app de la tienda, el sistema del teléfono, APNs o FCM, y el servidor de la tienda. Arriba, el registro: ① la app pide registrarse; ② el sistema obtiene el token del dispositivo y se lo da a la app; ③ la app lo manda al servidor con la sesión de Renata. Una línea punteada marca el 15-10-2026 a las 11:05 y el evento <code>envio.creado</code> del 59521. ④ El servidor manda a APNs o FCM el token, «Tu pedido 59521 salió» y la ruta; ⑤ APNs o FCM lo entrega, o lo guarda si el teléfono no tiene red; ⑥ el sistema muestra el aviso aunque la app esté cerrada; ⑦ Renata lo toca y se abre <code>/pedidos/59521</code>; ⑧ la app pide <code>GET /api/v1/pedidos/59521</code> y recibe el detalle. Al pie: FCM entrega a los iPhone por APNs, y el aviso no lleva los datos del pedido.</figcaption></figure><div class="prose"><p>APNs se usa por <b>HTTP/2</b> con TLS 1.2 o más nuevo, autenticándose con un token o un certificado de la cuenta de desarrollador de Apple, y su documentación fija el tamaño: el cuerpo JSON de una notificación <b>no puede pasar de 4 KB</b> (4096 bytes). FCM se usa con su API <b>HTTP v1</b> y una cuenta de servicio del proyecto de Firebase; según su documentación de arquitectura, FCM no entrega por sí solo: pasa el mensaje a la capa de transporte de cada plataforma, que es la de Android para los teléfonos Android, <b>APNs para los dispositivos de Apple</b> y el protocolo Web Push para los navegadores. Por eso usar FCM en las dos plataformas igual exige configurar APNs.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">POST https://api.push.apple.com/3/device/&lt;token del iPhone de Renata&gt;</span>
+<span class="ln">apns-push-type: alert</span>
+<span class="ln">apns-topic: com.ejemplo.tienda</span>
+<span class="ln"></span>
+<span class="ln">{"aps": {"alert": {"title": "Tu pedido 59521 salió", "body": "Va en camino a Quito."}},</span>
+<span class="ln"> "url": "https://www.tienda.ejemplo.com/pedidos/59521"}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El mensaje <b>no</b> lleva el total, la dirección ni los productos: lleva el aviso y adónde ir, porque queda visible en la pantalla bloqueada y viaja por los servidores de Apple o de Google. Lo que pasa depende del estado de la app: si está en primer plano, iOS no muestra el banner por omisión y le pasa el aviso a la app, que decide; en Android, un mensaje con notificación tampoco se muestra solo y llega al código de la app. Si está en el fondo o cerrada, lo muestra el sistema sin despertarla.</p></div><div class="lab" id="06-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El recorrido de «Tu pedido 59521 salió», del servidor a la pantalla</h3></div><p class="hint">Elige un iPhone (APNs) o un Android (FCM), si el permiso está concedido o negado, si la app está en primer plano, en el fondo o cerrada, y si el teléfono está en modo avión hasta las 11:20. Avanza paso a paso: el registro del token, el evento <code>envio.creado</code>, la llamada del servidor con su JSON, la entrega, lo que muestra la pantalla, el toque con el enlace profundo y el detalle que se pide a la API. Todo es simulado: no hay cuentas de Apple ni de Google, y los tokens son de mentira.</p><style>
+[id="06-lab-2"] .c6b-fila{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:8px}
+[id="06-lab-2"] .c6b-fila label{font:500 .9rem var(--f-body)}
+[id="06-lab-2"] .c6b-fila select{font:inherit;max-width:100%}
+[id="06-lab-2"] .c6b-svg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+[id="06-lab-2"] .c6b-svg text{font:500 11px var(--f-body);fill:var(--ink)}
+[id="06-lab-2"] .c6b-svg .m{fill:var(--muted)}
+[id="06-lab-2"] .c6b-zona{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin:10px 0}
+[id="06-lab-2"] .c6b-tel{flex:0 0 auto;width:200px;height:300px;border:9px solid var(--ink);border-radius:26px;background:var(--paper);position:relative;overflow:hidden;box-sizing:border-box;margin:0 auto}
+[id="06-lab-2"] .c6b-pant{position:absolute;inset:0;padding:8px;font:400 .74rem/1.35 var(--f-body);color:var(--ink)}
+[id="06-lab-2"] .c6b-hora{text-align:center;font:600 1.6rem var(--f-mono);margin:18px 0 10px;color:var(--muted)}
+[id="06-lab-2"] .c6b-ban{border-radius:12px;padding:8px;background:var(--card);border:1px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.15)}
+[id="06-lab-2"] .c6b-ban b{display:block}
+[id="06-lab-2"] .c6b-ban.dentro{border-color:var(--good);background:var(--good-soft)}
+[id="06-lab-2"] .c6b-lado{flex:1 1 280px;min-width:0}
+[id="06-lab-2"] .c6b-pre{margin:6px 0 0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);font:500 .72rem/1.45 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}
+[id="06-lab-2"] .readout.texto{display:block;line-height:1.55}
+@media (prefers-reduced-motion:reduce){[id="06-lab-2"] .c6b-pkt{display:none}}
+</style>
+<div class="c6b-fila">
+  <div class="btns" role="group" aria-label="Plataforma del teléfono de Renata" id="c6b-plat">
+    <button type="button" data-p="ios" aria-pressed="true">iPhone (APNs)</button>
+    <button type="button" data-p="android" aria-pressed="false">Android (FCM)</button>
+  </div>
+  <label>Permiso de notificaciones
+    <select id="c6b-permiso">
+      <option value="si" selected>concedido</option>
+      <option value="no">negado</option>
+    </select>
+  </label>
+  <label>La app está
+    <select id="c6b-app">
+      <option value="fondo" selected>en segundo plano</option>
+      <option value="cerrada">cerrada (sin proceso)</option>
+      <option value="frente">en primer plano</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="c6b-avion"> modo avión hasta las 11:20</label>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="c6b-paso">Paso</label><input type="range" id="c6b-paso" min="0" max="6" step="1" value="0"><output id="c6b-pv">1 de 7</output></div>
+</div>
+<div class="btns"><button type="button" id="c6b-ant">Paso anterior</button><button type="button" id="c6b-sig">Paso siguiente</button><button type="button" id="c6b-play">Reproducir</button></div>
+<svg class="c6b-svg" id="c6b-svg" viewBox="0 0 640 150" role="img" aria-label="El recorrido del aviso entre el servidor de la tienda, APNs o FCM, el teléfono y la app"></svg>
+<div class="c6b-zona">
+  <div class="c6b-tel" role="img" id="c6b-tel" aria-label="Pantalla del teléfono de Renata"><div class="c6b-pant" id="c6b-pant"></div></div>
+  <div class="c6b-lado">
+    <b id="c6b-tit">Lo que viaja</b>
+    <pre class="c6b-pre" id="c6b-pre"></pre>
+  </div>
+</div>
+<div class="readout texto" id="c6b-out" aria-live="polite"></div></div><div class="prose"><p>La página del capítulo no hace <i>push</i> real: APNs y FCM exigen cuentas. Hace de verdad la mitad del teléfono. La notificación local la muestra el Service Worker con <code>showNotification()</code>, porque, según MDN, el constructor <code>new Notification()</code> lanza un error en casi todos los navegadores móviles. Y el Service Worker escucha el evento <code>push</code>, que el botón «Push» de las DevTools dispara directamente, sin servicio intermedio:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">self.addEventListener("push", (e) =&gt; {</span>
+<span class="ln">  const { titulo, opciones } = notificacionDesdePush(e.data ? e.data.text() : "");</span>
+<span class="ln">  e.waitUntil(self.registration.showNotification(titulo, opciones));</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cada notificación lleva una etiqueta (<code>tag: "envio-59521"</code>): si llega otro aviso del mismo pedido, reemplaza al anterior en lugar de apilarse. Android agrega los <b>canales de notificación</b> (<i>notification channels</i>): la persona apaga «promociones» sin apagar «estado de mis pedidos».</p></div></section>
+<section><h2>Enlaces profundos (<i>deep links</i>)</h2><div class="prose"><p>Un <b>enlace profundo</b> (<i>deep link</i>) es una dirección que abre una pantalla concreta de la app en lugar de su inicio: el detalle del pedido 59521, no el catálogo. Sirve para las notificaciones, un correo o un mensaje reenviado. Hay tres formas, y la diferencia está en quién garantiza que el enlace es de la tienda.</p><p>La más vieja es el <b>esquema propio</b> (<i>custom URL scheme</i>): <code>tiendaejemplo://pedidos/59521</code>. Funciona en las dos plataformas, pero nadie lo verifica: otra app puede declarar el mismo esquema, y si la app no está instalada el enlace no lleva a ninguna parte.</p><p>La forma recomendada usa una dirección web, <code>https://www.tienda.ejemplo.com/pedidos/59521</code>, y una <b>asociación verificada</b> entre la app y el dominio. En iOS se llaman <b>enlaces universales</b> (<i>universal links</i>): el sitio publica un archivo <code>apple-app-site-association</code> en su carpeta <code>.well-known</code>, por HTTPS con un certificado válido y sin redirecciones, y la app declara el dominio en sus capacidades. En Android son los <b>App Links</b>, disponibles desde Android 6 en dispositivos con los servicios de Google: el sitio publica <code>/.well-known/assetlinks.json</code> y el <code>intent-filter</code> de la app lleva <code>android:autoVerify="true"</code>. Una vez verificados, el enlace abre la app sin preguntar; si la app no está instalada, abre la misma dirección en el navegador, donde la web de la tienda muestra el pedido.</p></div><figure class="fig fig-esquema" id="06-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:760px" role="img" aria-label="Tres clases de enlace profundo al pedido 59521. Arriba, el esquema propio tiendaejemplo://pedidos/59521: cualquier app puede declarar el mismo esquema, nadie lo verifica, y si la app no está instalada el enlace no lleva a ninguna parte. En el medio, el enlace universal de iOS y abajo el App Link de Android, los dos con la misma dirección web https://www.tienda.ejemplo.com/pedidos/59521. Ambos se verifican con un archivo que el sitio publica en /.well-known: apple-app-site-association para Apple y assetlinks.json para Android. Con la app instalada, abren el detalle del pedido en la app sin preguntar; sin la app, abren la misma página en el navegador. Abajo, la regla: el enlace es una entrada desde fuera, se valida la ruta y el detalle se pide a la API con la sesión; un enlace nunca ejecuta una acción como cancelar o borrar.">
+<defs>
+<marker id="f06d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f06d5-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f06d5-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<text x="20" y="26" class="t t-xs t-m">EL ENLACE</text>
+<text x="330" y="26" class="t t-xs t-m">QUIÉN LO VERIFICA</text>
+<text x="640" y="26" class="t t-xs t-m">QUÉ PASA AL TOCARLO</text>
+
+<rect x="16" y="40" width="290" height="80" rx="8" class="caja"/>
+<text x="30" y="64" class="t t-s t-b">Esquema propio</text>
+<text x="30" y="86" class="t t-xs t-mono">tiendaejemplo://pedidos/59521</text>
+<text x="30" y="106" class="t t-xs t-m">iOS y Android</text>
+<path d="M306 80H326" class="ln" style="stroke:var(--warm)" marker-end="url(#f06d5-w)"/>
+<rect x="330" y="40" width="280" height="80" rx="8" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="344" y="64" class="t t-s t-b" style="fill:var(--warm)">nadie</text>
+<text x="344" y="86" class="t t-xs" style="fill:var(--warm)">otra app puede declarar el mismo</text>
+<text x="344" y="104" class="t t-xs" style="fill:var(--warm)">esquema y quedarse con el enlace</text>
+<path d="M610 80H636" class="ln" marker-end="url(#f06d5-a)"/>
+<rect x="640" y="40" width="246" height="80" rx="8" class="caja"/>
+<text x="654" y="64" class="t t-xs">con la app: abre el detalle</text>
+<text x="654" y="86" class="t t-xs" style="fill:var(--warm)">sin la app: no lleva a ninguna</text>
+<text x="654" y="104" class="t t-xs" style="fill:var(--warm)">parte (un error o nada)</text>
+
+<rect x="16" y="150" width="290" height="80" rx="8" class="c-apl"/>
+<text x="30" y="174" class="t t-s t-b k-apl">Enlace universal (iOS)</text>
+<text x="30" y="196" class="t t-xs t-mono k-apl">https://www.tienda.ejemplo.com</text>
+<text x="30" y="214" class="t t-xs t-mono k-apl">/pedidos/59521</text>
+<rect x="16" y="250" width="290" height="80" rx="8" class="c-apl"/>
+<text x="30" y="274" class="t t-s t-b k-apl">App Link (Android 6 o más nuevo)</text>
+<text x="30" y="296" class="t t-xs t-mono k-apl">https://www.tienda.ejemplo.com</text>
+<text x="30" y="314" class="t t-xs t-mono k-apl">/pedidos/59521</text>
+<path d="M306 190H326" class="ln" style="stroke:var(--good)" marker-end="url(#f06d5-g)"/>
+<path d="M306 290H326" class="ln" style="stroke:var(--good)" marker-end="url(#f06d5-g)"/>
+<rect x="330" y="150" width="280" height="180" rx="8" class="d-sis"/>
+<text x="344" y="174" class="t t-s t-b k-sis">el sitio de la tienda</text>
+<text x="344" y="194" class="t t-xs k-sis">publica, por HTTPS y sin redirecciones:</text>
+<text x="344" y="220" class="t t-xs t-mono k-sis">/.well-known/</text>
+<text x="344" y="238" class="t t-xs t-mono k-sis">  apple-app-site-association</text>
+<text x="344" y="270" class="t t-xs t-mono k-sis">/.well-known/assetlinks.json</text>
+<text x="344" y="300" class="t t-xs k-sis">y la app declara ese dominio:</text>
+<text x="344" y="318" class="t t-xs t-mono k-sis">com.ejemplo.tienda</text>
+<path d="M610 240H636" class="ln" style="stroke:var(--good)" marker-end="url(#f06d5-g)"/>
+<rect x="640" y="150" width="246" height="180" rx="8" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="654" y="176" class="t t-s t-b" style="fill:var(--good)">con la app instalada</text>
+<text x="654" y="196" class="t t-xs" style="fill:var(--good)">abre el detalle del 59521</text>
+<text x="654" y="214" class="t t-xs" style="fill:var(--good)">en la app, sin preguntar</text>
+<text x="654" y="256" class="t t-s t-b">sin la app</text>
+<text x="654" y="276" class="t t-xs">abre la misma dirección en el</text>
+<text x="654" y="294" class="t t-xs">navegador: la web de la tienda</text>
+<text x="654" y="312" class="t t-xs">muestra el pedido</text>
+
+<rect x="16" y="356" width="870" height="70" rx="8" class="caja" style="opacity:.85"/>
+<text x="32" y="380" class="t t-s t-b">En los tres casos, la app desconfía del enlace</text>
+<text x="32" y="400" class="t t-s t-m">Valida la ruta (/pedidos/ y solo dígitos), pide el detalle a la API con la sesión de Renata y nunca</text>
+<text x="32" y="417" class="t t-s t-m">ejecuta una acción desde un enlace: /pedidos/59521/cancelar no cancela nada.</text>
+</svg></div><figcaption><b>Tres clases de enlace profundo al pedido 59521.</b> Arriba, el esquema propio <code>tiendaejemplo://pedidos/59521</code>: nadie lo verifica, otra app puede quedarse con él y, sin la app, no lleva a ninguna parte. En el medio y abajo, el enlace universal de iOS y el App Link de Android, con la misma dirección <code>https://www.tienda.ejemplo.com/pedidos/59521</code>. Los dos se verifican con archivos que el sitio publica en <code>/.well-known/</code> (<code>apple-app-site-association</code> y <code>assetlinks.json</code>) y con el dominio declarado en la app <code>com.ejemplo.tienda</code>. Con la app instalada abren el detalle sin preguntar; sin ella, la misma página en el navegador. Abajo, la regla: validar la ruta, pedir el detalle a la API y nunca ejecutar una acción desde un enlace.</figcaption></figure><div class="prose"><p>El camino del enlace depende del estado de la app. En SwiftUI, <code>onOpenURL</code> lo recibe siempre. En UIKit, según la documentación de Apple, si la app no estaba corriendo el enlace universal llega a <code>scene(_:willConnectTo:options:)</code> después del arranque, y si estaba corriendo o suspendida, a <code>scene(_:continue:)</code>. En Android llega como el <code>Intent</code> que abre la Activity. La documentación de Apple advierte que un enlace universal es una posible puerta de ataque: hay que validar sus parámetros, descartar las direcciones mal formadas y no dejar que un enlace borre contenido o muestre información sensible.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// /pedidos/59521, /pedidos/59521/ o la URL completa → 59521; cualquier otra cosa → null</span>
+<span class="ln">export function rutaDePedido(ruta) {</span>
+<span class="ln">  let camino = String(ruta);</span>
+<span class="ln">  try { camino = new URL(camino, "http://localhost").pathname; } catch { return null; }</span>
+<span class="ln">  const m = /^\/pedidos\/(\d{1,9})\/?$/.exec(camino);</span>
+<span class="ln">  return m ? Number(m[1]) : null;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>En la página del capítulo, el enlace profundo es <code>http://localhost:5173/pedidos/59521</code>. El servidor local no tiene un archivo en esa ruta: el Service Worker hace de sistema operativo y entrega <code>index.html</code>, y la app lee la ruta, la valida y pide el detalle. Al tocar la notificación, el Service Worker enfoca la pestaña de la tienda o, si no hay, abre una en el detalle: el arranque en frío. Las pruebas comprueban que <code>/pedidos/59521/cancelar</code> o <code>/pedidos/abc</code> no abren nada.</p></div><div class="ml"><b>En la práctica</b><p>Las apps de comercio grandes resuelven estas piezas con servicios del mercado. Para el <i>push</i>, FCM en las dos plataformas o servicios como OneSignal, Braze o Airship, que agregan segmentos y medición encima de APNs y FCM. Para los enlaces, el servicio Firebase Dynamic Links, que muchas apps usaban, dejó de funcionar el 25 de agosto de 2025, y su lugar lo ocuparon los enlaces universales y los App Links propios o servicios como Branch. Ningún servicio decide por Esteban cuándo pedir el permiso ni qué hacer con el «no».</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Diseñar para que el sistema pueda cerrar la app en cualquier momento.</b> En iOS, en Android y en la web, desde el fondo el proceso puede morir sin aviso, así que lo importante se guarda al salir del primer plano. Cada dato vive donde corresponde: la vista para lo efímero, el <code>ViewModel</code> para sobrevivir al giro, el estado guardado (<code>SavedStateHandle</code>, <code>rememberSaveable</code>, <code>@SceneStorage</code>, <code>sessionStorage</code>) para volver tras la muerte del proceso, y el disco para lo que debe durar aunque la persona cierre la app. Un cambio de configuración en Android recrea la Activity, y quien ya diseñó para la muerte del proceso lo tiene resuelto. Los permisos se piden en contexto, con una tarjeta propia antes del diálogo del sistema, y el «no» se acepta sin bloquear nada. El trabajo en segundo plano lo programa el sistema (WorkManager, con un mínimo de 15 minutos entre repeticiones; <code>BGTaskScheduler</code>) y no sirve para avisar a tiempo: eso es un <i>push</i> por APNs o FCM, que lleva el aviso y la ruta, no los datos. Y el enlace profundo es una entrada desde fuera que se valida. El capítulo siguiente lleva el carrito y los pedidos al disco del teléfono y los sincroniza cuando vuelve la señal.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué no conviene guardar el carrito en <code>onPause</code> ni esperar a <code>onDestroy</code>?</summary><p><code>onPause</code> es muy breve y <code>onDestroy</code> no llega cuando el sistema mata el proceso. El lugar es <code>onStop</code> (o cada cambio), como <code>.background</code> en SwiftUI.</p></details><details><summary>Un <code>ViewModel</code> guarda el carrito. ¿Sobrevive a girar la pantalla? ¿Y a que el sistema mate el proceso mientras la app está en el fondo?</summary><p>Al giro sí: la Activity nueva recibe el mismo <code>ViewModel</code>. A la muerte del proceso no; para eso está <code>SavedStateHandle</code> o el disco.</p></details><details><summary>Renata cierra la app desde las recientes y la abre al día siguiente. ¿Encuentra lo que estaba en <code>SavedStateHandle</code>?</summary><p>No. El estado guardado está atado a la pila de tareas y se descarta cuando la persona cierra la app a propósito. Lo que deba durar va en el disco.</p></details><details><summary>¿Por qué la app muestra su propia tarjeta «¿Te avisamos?» antes de llamar al diálogo del sistema?</summary><p>Porque el diálogo del sistema es caro: en iOS aparece una sola vez y en Android dos negativas lo convierten en «no volver a preguntar». La tarjeta propia se puede rechazar sin perder nada.</p></details><details><summary>¿Por qué WorkManager no sirve para avisar a Renata a las 11:05 que su pedido salió?</summary><p>Porque el sistema decide cuándo corre el trabajo según las condiciones y sus optimizaciones, y un trabajo periódico no puede repetirse cada menos de 15 minutos. Un aviso puntual lo manda el servidor por <i>push</i>.</p></details><details><summary>¿Qué gana un enlace universal o un App Link frente a <code>tiendaejemplo://pedidos/59521</code>?</summary><p>La verificación: el dominio demuestra con un archivo en <code>/.well-known/</code> que la app es suya, así que otra app no puede quedarse con el enlace, y si la app no está instalada la misma dirección abre la web.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué son el modo Doze y los grupos de espera de las apps (<i>App Standby Buckets</i>) de Android, y cómo cambian cuándo corre el trabajo en segundo plano?<small>Pista: busca «Android Doze App Standby Buckets».</small></li><li>¿Qué es una notificación silenciosa (<i>background notification</i>, <code>content-available</code>) en iOS y por qué Apple no garantiza que despierte a la app?<small>Pista: busca «pushing background updates to your app».</small></li><li>¿Qué son las claves VAPID y cómo autentica un servidor sus mensajes de Web Push ante el servicio del navegador?<small>Pista: busca «<a href="https://www.rfc-editor.org/rfc/rfc8292" target="_blank" rel="noopener">RFC 8292</a> VAPID».</small></li><li>¿Qué es la caché de atrás y adelante (<i>back/forward cache</i>) del navegador y por qué un manejador de <code>unload</code> puede impedir que una página entre en ella?<small>Pista: busca «bfcache web.dev».</small></li><li>¿Qué son los <i>Live Activities</i> de iOS y en qué se diferencian de una notificación para seguir un pedido en curso?<small>Pista: busca «ActivityKit Live Activities».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://developer.android.com/guide/components/activities/activity-lifecycle" target="_blank" rel="noopener">The activity lifecycle <small>los callbacks, la relación entre el estado y la muerte del proceso, y el estado guardado, en la guía de Android, en inglés</small></a><a class="vid" href="https://developer.android.com/topic/libraries/architecture/viewmodel/viewmodel-savedstate" target="_blank" rel="noopener">Saved State module for ViewModel <small><code>SavedStateHandle</code>, qué guarda y cuándo se descarta, en inglés</small></a><a class="vid" href="https://developer.apple.com/documentation/uikit/managing-your-app-s-life-cycle" target="_blank" rel="noopener">Managing your app's life cycle <small>los estados de la escena en iOS, en la documentación de Apple, en inglés</small></a><a class="vid" href="https://developer.chrome.com/docs/web-platform/page-lifecycle-api" target="_blank" rel="noopener">Page Lifecycle API <small>los estados y eventos de una página, <code>freeze</code>, <code>resume</code> y <code>document.wasDiscarded</code>, en Chrome for Developers, en inglés</small></a><a class="vid" href="https://developer.android.com/develop/ui/views/notifications/notification-permission" target="_blank" rel="noopener">Notification runtime permission <small><code>POST_NOTIFICATIONS</code> en Android 13 y cuándo pedirlo, en inglés</small></a><a class="vid" href="https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications" target="_blank" rel="noopener">Asking permission to use notifications <small><code>requestAuthorization</code>, el pedido en contexto y la autorización provisional, en inglés</small></a><a class="vid" href="https://firebase.google.com/docs/cloud-messaging/fcm-architecture" target="_blank" rel="noopener">FCM architectural overview <small>cómo viaja un mensaje de FCM y por qué pasa por APNs en los dispositivos de Apple, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="06-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  const PROD=['Cafetera modelo A · 22,90','Olla modelo E · 67,90','Reloj de pared modelo C · 13,90','Parlante modelo D · 79,90'];
+  const PRECIO=[2290,6790,1390,7990];
+  const NOMBRE_DONDE={vista:'solo en la vista',vm:'en el ViewModel u objeto observable',guardado:'en el estado guardado',disco:'en el disco'};
+  const ESTADOS={
+    ios:[['cerrada','no conectada'],['inactiva','inactiva'],['activa','activa'],['fondo','segundo plano'],['suspendida','suspendida'],['muerto','proceso terminado']],
+    android:[['cerrada','sin crear'],['activa','RESUMED'],['inactiva','PAUSED'],['fondo','STOPPED'],['destruida','DESTROYED'],['muerto','proceso muerto']]
+  };
+  let s;
+  function inicial(){
+    const plat=s?s.plat:'ios', donde=s?s.donde:$('#c6a-donde').value;
+    // Simulado: Renata ya agregó la cafetera y la olla. «guardado» es lo que el sistema conserva fuera del proceso.
+    s={plat,donde,fase:'activa',vivo:true,horizontal:false,mem:2,guardado:null,disco:donde==='disco'?2:0,reg:[],nota:''};
+    anotar('s','La app está abierta con 2 productos en el carrito.');
+  }
+  function anotar(clase,txt){s.reg.push([clase,txt]);}
+  function cb(ios,android){anotar('',s.plat==='ios'?ios:android);}
+  function fmt(c){return (c/100).toFixed(2).replace('.',',')+' USD';}
+  function total(n){let t=0;for(let i=0;i<n;i++)t+=PRECIO[i%4];return t;}
+  // Lo que se guarda al salir del primer plano (onSaveInstanceState / la restauración de la escena).
+  function guardarEstado(){ if(s.donde==='guardado'){s.guardado=s.mem;anotar('s','  → el sistema guarda el estado: carrito = '+s.mem);} }
+  // Una pantalla o un proceso nuevos: ¿de dónde sale el carrito?
+  function recuperar(porProceso){
+    const antes=s.mem;
+    if(s.donde==='disco') s.mem=s.disco;
+    else if(s.donde==='guardado') s.mem=s.guardado??0;
+    else if(s.donde==='vm') s.mem=porProceso?0:s.mem;
+    else s.mem=0;
+    s.ultimo={antes,despues:s.mem};
+  }
+  const acciones={
+    agregar(){ if(s.fase!=='activa')return; s.mem++; if(s.donde==='disco'){s.disco=s.mem;} anotar('s','Renata agrega un producto: carrito = '+s.mem); s.msg='agregar'; },
+    llamada(){ if(s.fase!=='activa'){s.msg='nada';return;} s.fase='inactiva'; cb('scenePhase → .inactive (sceneWillResignActive)','onPause() · PAUSED'); s.msg='llamada'; },
+    colgar(){ if(s.fase!=='inactiva'){s.msg='nada';return;} s.fase='activa'; cb('scenePhase → .active (sceneDidBecomeActive)','onResume() · RESUMED'); s.msg='colgar'; },
+    fondo(){
+      if(s.fase!=='activa'&&s.fase!=='inactiva'){s.msg='nada';return;}
+      if(s.plat==='ios'){ if(s.fase==='activa')cb('scenePhase → .inactive',''); cb('scenePhase → .background (sceneDidEnterBackground)',''); guardarEstado(); anotar('s','  … poco después el sistema la suspende: ya no corre código'); s.fase='suspendida'; }
+      else { if(s.fase==='activa')cb('','onPause()'); cb('','onStop() · STOPPED'); cb('','onSaveInstanceState(Bundle)'); guardarEstado(); s.fase='fondo'; }
+      s.msg='fondo';
+    },
+    volver(){
+      if(s.fase==='muerto'){ // arranque en frío después de que el sistema mató el proceso
+        s.vivo=true; recuperar(true);
+        if(s.plat==='ios'){cb('la escena se conecta de nuevo: scene(_:willConnectTo:options:)','');cb('scenePhase → .active','');}
+        else{cb('','onCreate(Bundle con el estado guardado)');cb('','onStart()');cb('','onResume() · RESUMED');}
+        anotar('s','  → carrito al reabrir = '+s.mem); s.fase='activa'; s.msg='revivir'; return;
+      }
+      if(s.fase==='cerrada'){ s.vivo=true; recuperar(true);
+        if(s.plat==='ios'){cb('arranque nuevo: no conectada → .inactive → .active','');}
+        else{cb('','onCreate(null): sin estado guardado');cb('','onStart()');cb('','onResume()');}
+        anotar('s','  → carrito al abrir = '+s.mem); s.fase='activa'; s.msg='abrir'; return; }
+      if(s.fase!=='fondo'&&s.fase!=='suspendida'){s.msg='nada';return;}
+      if(s.plat==='ios'){cb('scenePhase → .inactive → .active (sceneWillEnterForeground)','');}
+      else{cb('','onRestart()');cb('','onStart()');cb('','onResume() · RESUMED');}
+      s.fase='activa'; s.msg='volver';
+    },
+    girar(){
+      if(s.fase!=='activa'){s.msg='nada';return;}
+      s.horizontal=!s.horizontal;
+      if(s.plat==='ios'){anotar('s','Ningún evento del ciclo de vida: SwiftUI vuelve a calcular la vista con el tamaño nuevo.'); s.ultimo={antes:s.mem,despues:s.mem}; s.msg='girar-ios';}
+      else{cb('','onPause()');cb('','onStop()');cb('','onSaveInstanceState(Bundle)');guardarEstado();cb('','onDestroy() · isFinishing = false');
+        recuperar(false); cb('','onCreate(Bundle) · una Activity nueva');cb('','onStart()');cb('','onResume()'); anotar('s','  → carrito en la Activity nueva = '+s.mem); s.msg='girar-android';}
+    },
+    memoria(){
+      if(s.fase==='activa'||s.fase==='inactiva'){s.msg='memoria-frente';return;}
+      if(s.fase!=='fondo'&&s.fase!=='suspendida'){s.msg='nada';return;}
+      s.vivo=false; s.fase='muerto';
+      anotar('n','(ningún aviso) el sistema termina el proceso para liberar memoria');
+      s.msg='memoria';
+    },
+    cerrar(){
+      if(s.fase==='cerrada'){s.msg='nada';return;}
+      s.vivo=false; s.fase='cerrada'; s.guardado=null; s.horizontal=false;
+      anotar('n','la persona la cierra desde las recientes: el sistema descarta el estado guardado');
+      s.msg='cerrar';
+    },
+    reiniciar(){ inicial(); s.msg='inicio'; }
+  };
+  function pantalla(){
+    const p=$('#c6a-pant'), tel=$('#c6a-tel');
+    tel.classList.toggle('h',s.horizontal);
+    const barra='<div class="c6a-barra"><span>11:05</span><span>'+(s.plat==='ios'?'iOS':'Android')+'</span></div>';
+    if(s.fase==='activa'||s.fase==='inactiva'){
+      let l='';for(let i=0;i<s.mem;i++)l+='<div class="c6a-l">1 × '+PROD[i%4]+'</div>';
+      if(!s.mem)l='<div class="c6a-l" style="color:var(--muted)">Tu carrito está vacío</div>';
+      p.innerHTML=barra+'<div class="c6a-app"><h4>Tienda Ejemplo · Carrito</h4>'+l+'<div style="margin-top:6px"><b>Total: '+fmt(total(s.mem))+'</b></div><button type="button" data-a="agregar">Agregar otro producto</button></div>'+(s.fase==='inactiva'?'<div class="c6a-llamada">📞 Llamada entrante…</div>':'');
+    }else{
+      p.innerHTML=barra+'<div class="c6a-inicio">'+['Fotos','Mapas','Tienda','Música','Correo','Ajustes'].map(n=>'<div><div class="c6a-ico'+(n==='Tienda'?' t':'')+'"></div>'+n+'</div>').join('')+'</div>';
+    }
+    tel.setAttribute('aria-label','Teléfono simulado: '+(s.fase==='activa'?'la app en pantalla con '+s.mem+' productos':s.fase==='inactiva'?'la app tapada por una llamada':'la pantalla de inicio'));
+  }
+  function estados(){
+    const lista=ESTADOS[s.plat];
+    let actual=s.fase; if(s.plat==='android'&&s.fase==='cerrada'&&s.reg.some(r=>r[1].includes('recientes')))actual='destruida';
+    if(s.plat==='ios'&&s.fase==='suspendida')actual='suspendida';
+    $('#c6a-titulo-est').textContent=s.plat==='ios'?'Estado de la escena (iOS)':'Estado de la Activity (Android)';
+    $('#c6a-estados').innerHTML=lista.map(([k,n])=>'<span class="'+(k==='muerto'?'muerto ':'')+(k===actual?'on':'')+'">'+n+'</span>').join('');
+  }
+  function explicar(){
+    const d=NOMBRE_DONDE[s.donde], u=s.ultimo;
+    const viva=u?(u.despues>=u.antes&&u.antes>0?'<span class="c6a-ok">el carrito sobrevivió ('+u.despues+' productos)</span>':(u.antes>0?'<span class="c6a-mal">el carrito se perdió ('+u.antes+' → '+u.despues+')</span>':'')):'';
+    const T={
+      inicio:'Renata tiene la cafetera y la olla en el carrito (90,80 USD). Manda la app al fondo, gírala o deja que el sistema necesite memoria, y mira qué callbacks recibe y si el carrito vuelve.',
+      agregar:'Un producto más. '+(s.donde==='disco'?'Se escribió en el disco en el momento.':s.donde==='guardado'?'Se guardará en el estado guardado cuando la app salga del primer plano.':'Por ahora solo vive en la memoria del proceso.'),
+      nada:'Esa acción no aplica en este estado. Mira la fila de estados para saber dónde está la app.',
+      llamada:s.plat==='ios'?'La llamada tapa la app: la escena queda inactiva. Sigue en memoria y corriendo, pero no recibe toques.':'La llamada le quita el foco: onPause(). La Activity sigue en memoria; es el momento de soltar la cámara o los sensores, no de guardar en la base.',
+      colgar:'Vuelve al primer plano sin perder nada: nunca salió de la memoria.',
+      fondo:s.plat==='ios'?'En segundo plano y, poco después, suspendida: la app no corre código. Desde aquí el sistema puede terminarla sin avisar, así que .background es el último momento seguro para guardar.':'onStop(): ya no se ve. Aquí el sistema llamó a onSaveInstanceState y es el momento de guardar en el disco lo importante. Desde STOPPED, el proceso puede morir sin otro aviso.',
+      volver:'Vuelve tal como estaba: el proceso seguía vivo y la memoria intacta.',
+      'girar-ios':'En iOS girar no recrea nada: la misma vista se dibuja con otro tamaño. '+viva+'.',
+      'girar-android':'En Android, girar es un cambio de configuración: la Activity se destruye y se crea otra. '+viva+(s.donde==='vista'?': vivía solo en la vista, que era de la Activity vieja.':s.donde==='vm'?': el ViewModel no es de la Activity, así que pasa intacto a la nueva.':'.'),
+      'memoria-frente':'El sistema casi nunca termina la app que está en primer plano: es la que tiene la probabilidad más baja. Mándala al fondo primero.',
+      memoria:'El proceso murió sin ningún callback. En la pantalla no se nota nada: el ícono sigue ahí y, en Android, la tarjeta sigue en las recientes. Toca «Volver a la app».',
+      revivir:'La app arrancó de cero, pero el sistema le devolvió lo guardado. '+viva+' porque vivía '+d+'.'+(s.donde==='vm'?' Un ViewModel sobrevive al giro, no a la muerte del proceso: para eso está SavedStateHandle.':s.donde==='vista'?' Lo que vive solo en la vista no se guarda en ninguna parte.':''),
+      abrir:'La persona la abre de nuevo después de cerrarla ella misma: el estado guardado ya no está. '+viva+(s.donde==='disco'?' Solo lo que estaba en el disco vuelve.':' Solo lo que está en el disco sobrevive a que la persona cierre la app a propósito.'),
+      cerrar:'La persona la cerró a propósito: para ella, la sesión terminó, y el sistema descarta el estado guardado. Toca «Volver a la app» para abrirla de nuevo.'
+    };
+    $('#c6a-out').innerHTML=(T[s.msg]||T.inicio)+' <i>Simulado: estados y callbacks de la documentación de Apple y de Android; el teléfono no es real.</i>';
+  }
+  function pintar(){
+    pantalla(); estados(); explicar();
+    const reg=$('#c6a-reg'); reg.innerHTML=s.reg.slice(-14).map(([c,t])=>'<li class="'+c+'">'+t+'</li>').join('');
+    reg.scrollTop=reg.scrollHeight;
+    raiz.querySelectorAll('#c6a-plat button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===s.plat)));
+    const ok={llamada:s.fase==='activa',colgar:s.fase==='inactiva',fondo:s.fase==='activa'||s.fase==='inactiva',volver:['fondo','suspendida','muerto','cerrada'].includes(s.fase),girar:s.fase==='activa',memoria:s.fase==='fondo'||s.fase==='suspendida',cerrar:s.fase!=='cerrada',reiniciar:true};
+    raiz.querySelectorAll('#c6a-acc button').forEach(b=>{b.setAttribute('aria-disabled',String(!ok[b.dataset.a]));b.style.opacity=ok[b.dataset.a]?'1':'.55';});
+  }
+  function hacer(a){ s.ultimo=null; (acciones[a]||(()=>{}))(); pintar(); }
+  raiz.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)hacer(b.dataset.a);});
+  $('#c6a-plat').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;s.plat=b.dataset.p;inicial();s.msg='inicio';pintar();});
+  $('#c6a-donde').addEventListener('change',()=>{s.donde=$('#c6a-donde').value;inicial();s.msg='inicio';pintar();});
+  inicial(); s.msg='inicio'; pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="06-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const NS='http://www.w3.org/2000/svg';
+  const URL_P='https://www.tienda.ejemplo.com/pedidos/59521';
+  // Tokens de mentira, con forma parecida a los reales. Todo el recorrido es simulado: no hay cuentas ni red.
+  const TOKEN={ios:'7f3a…c41e (token de APNs, simulado)',android:'eXk2…:APA91b… (token de FCM, simulado)'};
+  let plat='ios',reloj=null;
+  const NODOS=[{x:70,t:'servidor de la tienda'},{x:250,t:''},{x:430,t:'sistema del teléfono'},{x:580,t:'app'}];
+  function el(tag,a,txt){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;}
+  function cfg(){return{perm:$('#c6b-permiso').value,app:$('#c6b-app').value,avion:$('#c6b-avion').checked};}
+  function cargaUtil(){
+    if(plat==='ios')return 'POST https://api.push.apple.com/3/device/'+TOKEN.ios.split(' ')[0]+'\napns-push-type: alert\napns-topic: com.ejemplo.tienda\n\n{"aps": {"alert": {"title": "Tu pedido 59521 salió",\n                   "body": "Va en camino a Quito."},\n         "sound": "default"},\n "url": "'+URL_P+'"}\n\n(el cuerpo no puede pasar de 4 KB)';
+    return 'POST https://fcm.googleapis.com/v1/projects/tienda-ejemplo/messages:send\nAuthorization: Bearer <token de la cuenta de servicio>\n\n{"message": {\n  "token": "'+TOKEN.android.split(' ')[0]+'",\n  "notification": {"title": "Tu pedido 59521 salió",\n                   "body": "Va en camino a Quito."},\n  "data": {"url": "'+URL_P+'"}}}';
+  }
+  // Cada paso: [desde, hasta, rótulo, texto, lo que viaja, pantalla]
+  function pasos(){
+    const c=cfg(), svc=plat==='ios'?'APNs':'FCM', hora=c.avion?'11:20':'11:05';
+    const P=[];
+    P.push({de:3,a:0,rot:'registro: token',hora:'antes',
+      txt:'Antes de todo, la app se registró: '+(plat==='ios'?'registerForRemoteNotifications() le pidió a iOS un token de APNs':'FirebaseMessaging le pidió a FCM un token de registro')+' y la app se lo mandó al servidor de la tienda con la sesión de Renata (clienta 1042). '+(c.perm==='no'?'El token existe aunque el permiso esté negado: el permiso decide si se muestra, no si llega.':'Sin ese token, el servidor no sabe a qué teléfono escribir.'),
+      viaja:'POST /api/v1/dispositivos   (ruta ilustrativa; la API del curso no la tiene)\n{"clienteId": 1042, "plataforma": "'+plat+'",\n "token": "'+TOKEN[plat]+'"}',pant:'reposo'});
+    P.push({de:0,a:0,rot:'envio.creado',hora:'11:05',
+      txt:'El 15-10-2026 a las 11:05 el servicio de envíos publica envio.creado del pedido 59521. El servicio de notificaciones de la tienda busca los tokens de Renata y arma el mensaje: título, cuerpo y la ruta /pedidos/59521. No pone los datos del pedido: solo el aviso y adónde ir.',
+      viaja:'{"tipo": "envio.creado", "datos": {"pedidoId": 59521, "clienteId": 1042}}\n→ «Tu pedido 59521 salió» · '+URL_P,pant:'reposo'});
+    P.push({de:0,a:1,rot:'POST a '+svc,hora:'11:05',
+      txt:'El servidor llama a '+svc+'. '+(plat==='ios'?'A APNs se le habla por HTTP/2, con un token de autenticación o un certificado de la cuenta de desarrollador, y el tema es el identificador de la app.':'A FCM se le habla con su API HTTP v1 y una cuenta de servicio del proyecto de Firebase. Si el teléfono fuera un iPhone, FCM se lo pasaría a APNs.'),
+      viaja:cargaUtil(),pant:'reposo'});
+    P.push({de:1,a:2,rot:c.avion?'espera la red':'entrega',hora:hora,
+      txt:c.avion?svc+' no encuentra el teléfono (modo avión). Guarda el mensaje y lo entrega cuando el teléfono vuelve a conectarse, a las 11:20. Por eso un aviso puede llegar tarde, pero no se pierde mientras '+svc+' lo conserve.':svc+' entrega el mensaje al teléfono por la conexión que el sistema mantiene abierta para todas las apps. La app no necesita estar corriendo: el que recibe es el sistema.',
+      viaja:'(cifrado, entre '+svc+' y el sistema del teléfono)',pant:'reposo'});
+    let pant,txt;
+    if(c.perm==='no'){pant='nada';txt='El permiso está negado: el sistema recibe el mensaje y no muestra nada. La app no insiste ni lo pide de nuevo: cuando Renata la abra, verá el pedido 59521 «enviado» en «Mis pedidos». Aceptar el «no» es que la app siga sirviendo sin avisos.';}
+    else if(c.app==='frente'){pant='dentro';txt=plat==='ios'?'La app está en primer plano: por omisión, iOS no muestra el banner y se lo entrega a la app (userNotificationCenter(_:willPresent:)), que decide. Aquí muestra su propio aviso, dentro de la pantalla.':'La app está en primer plano: un mensaje con «notification» no se muestra solo; el SDK se lo pasa a la app (onMessageReceived), que decide. Aquí muestra su propio aviso, dentro de la pantalla.';}
+    else{pant='banner';txt='La app está '+(c.app==='cerrada'?'cerrada, sin proceso':'en segundo plano')+' y no hace falta despertarla: el sistema muestra el aviso con el título y el cuerpo que trae el mensaje. '+(c.avion?'Llega a las 11:20, cuando volvió la red.':'');}
+    P.push({de:2,a:2,rot:c.perm==='no'?'no se muestra':'se muestra',hora:hora,txt:txt,viaja:'título: Tu pedido 59521 salió\ncuerpo: Va en camino a Quito.\nurl: '+URL_P,pant:pant});
+    const toca=c.perm!=='no';
+    P.push({de:2,a:3,rot:toca?'toque → enlace':'sin toque',hora:hora,
+      txt:toca?'Renata toca el aviso. El sistema abre la app con la URL '+(c.app==='cerrada'?'en un arranque en frío: el proceso empieza de cero y la ruta llega al abrir ('+(plat==='ios'?'scene(_:willConnectTo:options:)':'onCreate con el Intent')+').':c.app==='fondo'?'y la trae al frente: la app ya estaba en memoria y recibe la ruta ('+(plat==='ios'?'userNotificationCenter(_:didReceive:)':'un Intent con la ruta')+').':': la app ya estaba en pantalla y solo navega.')+' La app valida la ruta antes de usarla.':'No hubo aviso que tocar. Renata abre la app por su cuenta cuando quiere.',
+      viaja:toca?'enlace profundo: /pedidos/59521\n(validado: /pedidos/ seguido de dígitos)':'—',pant:toca?'abriendo':'nada'});
+    P.push({de:3,a:0,rot:'GET el detalle',hora:hora,
+      txt:'La app pide el detalle a la API con la sesión de Renata y muestra el pedido 59521. El aviso no traía los datos: si los trajera, quedarían en la pantalla bloqueada y en los servidores de '+svc+'. Fin del recorrido.',
+      viaja:'GET /api/v1/pedidos/59521\n200 {"data": {"pedidoId": 59521, "estado": "enviado", …}}\n(en la API del curso ya figura «entregado»: se entregó el 17-10-2026)',pant:'detalle'});
+    return P;
+  }
+  function pintarPantalla(p,hora){
+    const hh=hora==='antes'?'10:58':hora;
+    const ban='<div class="c6b-ban"><b>Tienda Ejemplo · ahora</b>Tu pedido 59521 salió<br><span style="color:var(--muted)">Va en camino a Quito.</span></div>';
+    const app='<div style="font-weight:700;margin:4px 0 6px">Tienda Ejemplo</div>';
+    let h;
+    if(p==='banner')h='<div class="c6b-hora">'+hh+'</div>'+ban;
+    else if(p==='dentro')h=app+'<div class="c6b-ban dentro"><b>Aviso dentro de la app</b>Tu pedido 59521 salió · Ver</div><div style="margin-top:8px;color:var(--muted)">Catálogo…</div>';
+    else if(p==='abriendo')h=app+'<div style="color:var(--muted)">Abriendo /pedidos/59521…</div>';
+    else if(p==='detalle')h=app+'<div><b>Pedido 59521</b></div><div>Estado: enviado</div><div>1 × Reloj de pared modelo C</div><div>2 × Parlante modelo D</div><div style="margin-top:4px"><b>173,70 USD</b></div>';
+    else h='<div class="c6b-hora">'+hh+'</div><div style="text-align:center;color:var(--muted)">'+(p==='nada'?'(sin avisos)':'')+'</div>';
+    $('#c6b-pant').innerHTML=h;
+    $('#c6b-tel').setAttribute('aria-label','Pantalla del teléfono de Renata: '+({banner:'el aviso en la pantalla bloqueada',dentro:'un aviso dentro de la app',abriendo:'la app abriendo el pedido',detalle:'el detalle del pedido 59521',nada:'sin avisos',reposo:'en reposo'}[p]));
+  }
+  function dibujar(){
+    const k=Number($('#c6b-paso').value), P=pasos(), p=P[k], svg=$('#c6b-svg');
+    $('#c6b-pv').textContent=(k+1)+' de '+P.length;
+    NODOS[1].t=plat==='ios'?'APNs (Apple)':'FCM (Google)';
+    svg.innerHTML='';
+    svg.appendChild(el('path',{d:'M70 60H580',style:'stroke:var(--line);stroke-width:2'}));
+    NODOS.forEach((n,i)=>{
+      const act=(i===p.de||i===p.a);
+      svg.appendChild(el('rect',{x:n.x-55,y:40,width:110,height:40,rx:8,style:'fill:'+(act?'var(--accent-soft)':'var(--card)')+';stroke:'+(act?'var(--accent)':'var(--line)')+';stroke-width:1.5'}));
+      svg.appendChild(el('text',{x:n.x,y:64,'text-anchor':'middle'},n.t));
+    });
+    const x1=NODOS[p.de].x,x2=NODOS[p.a].x;
+    if(x1!==x2){
+      const y=p.de<p.a?30:100;
+      svg.appendChild(el('path',{d:'M'+x1+' '+y+'H'+x2,style:'stroke:var(--accent);stroke-width:2;fill:none'+(p.rot.includes('espera')?';stroke-dasharray:5 4':'')}));
+      svg.appendChild(el('circle',{class:'c6b-pkt',cx:x2,cy:y,r:5,style:'fill:var(--accent)'}));
+      svg.appendChild(el('text',{x:(x1+x2)/2,y:p.de<p.a?y-8:y+16,'text-anchor':'middle',style:'fill:var(--accent);font-weight:700'},p.rot));
+    }else{
+      svg.appendChild(el('text',{x:x1,y:100,'text-anchor':'middle',style:'fill:var(--accent);font-weight:700'},p.rot));
+    }
+    svg.appendChild(el('text',{x:620,y:140,'text-anchor':'end',class:'m'},(p.hora==='antes'?'antes del envío':'15-10-2026 '+p.hora)+' · simulado'));
+    $('#c6b-tit').textContent='Lo que viaja en el paso '+(k+1);
+    $('#c6b-pre').textContent=p.viaja;
+    pintarPantalla(p.pant,p.hora);
+    $('#c6b-out').innerHTML='<b>Paso '+(k+1)+'.</b> '+p.txt+' <i>Recorrido simulado: no hay cuentas de Apple ni de Google, ni red; los tokens son de mentira.</i>';
+    raiz.querySelectorAll('#c6b-plat button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===plat)));
+  }
+  function mover(d){const r=$('#c6b-paso');r.value=Math.max(0,Math.min(6,Number(r.value)+d));dibujar();}
+  function parar(){if(reloj){clearInterval(reloj);reloj=null;$('#c6b-play').textContent='Reproducir';}}
+  $('#c6b-plat').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;plat=b.dataset.p;dibujar();});
+  ['#c6b-permiso','#c6b-app','#c6b-avion'].forEach(s=>$(s).addEventListener('change',dibujar));
+  $('#c6b-paso').addEventListener('input',()=>{parar();dibujar();});
+  $('#c6b-ant').addEventListener('click',()=>{parar();mover(-1);});
+  $('#c6b-sig').addEventListener('click',()=>{parar();mover(1);});
+  $('#c6b-play').addEventListener('click',()=>{
+    if(reloj){parar();return;}
+    const r=$('#c6b-paso');if(Number(r.value)>=6)r.value=0;
+    $('#c6b-play').textContent='Pausa';dibujar();
+    reloj=setInterval(()=>{mover(1);if(Number(r.value)>=6)parar();},1600);
+  });
+  dibujar();
+})();
+</script>
+</body>
+</html>
