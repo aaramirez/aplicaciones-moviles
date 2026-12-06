@@ -4,7 +4,7 @@ Cómo se construye una app para el teléfono: nativa, multiplataforma, híbrida 
 
 **Ver en línea:** https://aaramirez.github.io/aplicaciones-moviles/
 
-Este repositorio solo tiene el sitio generado. El curso está en preparación: la tabla de contenido ya está publicada para revisión.
+Este repositorio solo tiene el sitio generado. Curso completo: 11 capítulos con laboratorios interactivos, diagramas, prácticas y el proyecto de ejemplo `tienda-movil.zip`.
 
 | # | Capítulo |
 |---|---|
