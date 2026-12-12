@@ -1,0 +1,37 @@
+# Aplicaciones móviles
+
+> Cómo se construye una app para el teléfono: nativa, multiplataforma, híbrida o PWA, con su ciclo de vida, sus datos sin conexión, sus patrones de arquitectura, su seguridad y el camino hasta la tienda.
+
+Curso visual e interactivo de Alexander A. Ramírez M., con licencia CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.es). Sitio: https://aaramirez.github.io/aplicaciones-moviles/
+
+Cada página tiene su versión en Markdown (el mismo nombre con .md). El curso entero en un solo archivo: https://aaramirez.github.io/aplicaciones-moviles/curso-completo.md
+
+## Tabla de contenido
+
+- [Tabla de contenido](https://aaramirez.github.io/aplicaciones-moviles/temario.md)
+
+## Parte 1 · El panorama
+
+- [01. El panorama](https://aaramirez.github.io/aplicaciones-moviles/01-panorama.md)
+
+## Parte 2 · Nativas
+
+- [02. iOS nativo](https://aaramirez.github.io/aplicaciones-moviles/02-ios.md)
+- [03. Android nativo](https://aaramirez.github.io/aplicaciones-moviles/03-android.md)
+
+## Parte 3 · Multiplataforma, híbridas y PWA
+
+- [04. Multiplataforma](https://aaramirez.github.io/aplicaciones-moviles/04-multiplataforma.md)
+- [05. Híbridas y PWA](https://aaramirez.github.io/aplicaciones-moviles/05-hibridas-y-pwa.md)
+
+## Parte 4 · La app por dentro
+
+- [06. Ciclo de vida y permisos](https://aaramirez.github.io/aplicaciones-moviles/06-ciclo-de-vida.md)
+- [07. Datos y sin conexión](https://aaramirez.github.io/aplicaciones-moviles/07-datos-sin-conexion.md)
+- [08. Patrones móviles](https://aaramirez.github.io/aplicaciones-moviles/08-patrones-moviles.md)
+
+## Parte 5 · Seguridad y publicación
+
+- [09. Seguridad móvil](https://aaramirez.github.io/aplicaciones-moviles/09-seguridad-movil.md)
+- [10. Pruebas y publicación](https://aaramirez.github.io/aplicaciones-moviles/10-pruebas-y-publicacion.md)
+- [11. Prompts de producción](https://aaramirez.github.io/aplicaciones-moviles/11-prompts-movil-produccion.md)
